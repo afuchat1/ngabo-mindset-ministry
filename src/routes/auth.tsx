@@ -1,7 +1,7 @@
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState, type FormEvent } from 'react';
 import { HumanVerification } from '@/components/human-verification';
-import { CheckCircle2, Eye, EyeOff, LogIn, UserPlus } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Eye, EyeOff, LogIn, UserPlus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { AuthBrandHeader } from '@/components/auth-brand-header';
 import { Button } from '@/components/ui/button';
@@ -34,6 +34,7 @@ function AuthPage() {
   const navigate = useNavigate();
   const { mode: requestedMode } = Route.useSearch();
   const [mode, setMode] = useState<'signin' | 'signup'>(requestedMode);
+  const [step, setStep] = useState<'choice' | 'email'>('choice');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -244,47 +245,66 @@ function AuthPage() {
 
   const signup = mode === 'signup';
   return (
-    <div className="flex min-h-screen flex-col bg-muted/40">
+    <div className="flex min-h-screen flex-col bg-muted/30">
       <AuthBrandHeader />
       <main className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-4 py-8 sm:px-6 sm:py-10">
-        <div className="grid w-full max-w-5xl overflow-hidden rounded-3xl border border-border/80 bg-card shadow-[0_24px_70px_-42px_rgba(43,34,27,0.45)] md:grid-cols-[0.9fr_1.1fr]">
-          <section className="hidden flex-col justify-between bg-primary p-10 text-primary-foreground md:flex lg:p-12">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] opacity-80">A place to grow</p>
-              <h1 className="mt-5 max-w-sm text-4xl font-extrabold leading-tight lg:text-[2.7rem]">Learn, reflect, and move forward together.</h1>
-              <p className="mt-5 max-w-sm text-sm leading-relaxed opacity-90">Your courses, quizzes, and member support come together in one secure space.</p>
-            </div>
-            <p className="text-xs leading-relaxed opacity-75">NGABO (MMA) Network &amp; Ministries</p>
-          </section>
-
-          <section className="p-6 sm:p-9 lg:p-11">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Member access</p>
-              <h2 className="mt-2 text-3xl font-extrabold tracking-tight">{signup ? 'Create your account' : 'Welcome back'}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {signup ? 'Create a profile to request access to the member learning space.' : 'Sign in to continue to your member or administrator dashboard.'}
-              </p>
-            </div>
-
-            <div className="mt-7">
+        {step === 'choice' ? (
+          <section className="w-full max-w-md rounded-2xl border border-border/80 bg-card p-6 shadow-sm sm:p-8">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Member access</p>
+            <h1 className="mt-2 text-2xl font-bold tracking-tight">{signup ? 'Create your account' : 'Welcome back'}</h1>
+            <p className="mt-2 text-sm text-muted-foreground">Choose how you’d like to continue.</p>
+            {error && <p role="alert" className="mt-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
+            <div className="mt-6 space-y-3">
+              <Button
+                type="button"
+                className="h-11 w-full font-semibold"
+                disabled={busy}
+                onClick={() => {
+                  setError('');
+                  setMessage('');
+                  setCanResend(false);
+                  setStep('email');
+                }}
+              >
+                Continue with email
+              </Button>
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 w-full gap-3 border-border bg-background text-sm font-semibold shadow-sm transition hover:bg-muted"
+                className="h-11 w-full gap-3 bg-background font-semibold"
                 disabled={busy}
                 onClick={() => void continueWithGoogle()}
               >
                 <GoogleMark />
                 {busy ? 'Connecting…' : 'Continue with Google'}
               </Button>
-              <div className="my-6 flex items-center gap-4" aria-hidden="true">
-                <span className="h-px flex-1 bg-border" />
-                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">or continue with email</span>
-                <span className="h-px flex-1 bg-border" />
-              </div>
+            </div>
+          </section>
+        ) : (
+          <section className="w-full max-w-2xl rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-8">
+            <Button
+              type="button"
+              variant="ghost"
+              className="-ml-3 mb-5 h-9 px-3 text-muted-foreground"
+              onClick={() => {
+                setError('');
+                setMessage('');
+                setCanResend(false);
+                setStep('choice');
+              }}
+            >
+              <ArrowLeft className="size-4" />
+              Back to sign-in options
+            </Button>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Member access</p>
+              <h1 className="mt-2 text-2xl font-bold tracking-tight">{signup ? 'Create your account' : 'Welcome back'}</h1>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                {signup ? 'Create a profile to request access to the member learning space.' : 'Sign in to continue to your member or administrator dashboard.'}
+              </p>
             </div>
 
-            <form onSubmit={submit} className="space-y-4">
+            <form onSubmit={submit} className="mt-6 space-y-4">
               {signup && (
                 <>
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -359,7 +379,7 @@ function AuthPage() {
               </button>
             </p>
           </section>
-        </div>
+        )}
       </main>
     </div>
   );
