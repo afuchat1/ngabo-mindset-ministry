@@ -5,15 +5,22 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  server: {
+    watch: {
+      ignored: ["**/.cache/**", "**/.local/**"],
+    },
+  },
   plugins: [
-    cloudflare({ viteEnvironment: { name: "ssr" } }),
+    ...(command === "build"
+      ? [cloudflare({ viteEnvironment: { name: "ssr" }, inspectorPort: false })]
+      : []),
     tanstackStart({
       // Keep the custom server entry so catastrophic SSR errors are rendered safely.
       server: { entry: "server" },
     }),
     react(),
     tailwindcss(),
-    tsconfigPaths(),
+    tsconfigPaths({ projects: ["./tsconfig.json"] }),
   ],
-});
+}));

@@ -4,6 +4,7 @@ import { ArrowLeft, CheckCircle2, MailCheck, RefreshCw } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { HumanVerification } from '@/components/human-verification';
+import { AuthBrandHeader } from '@/components/auth-brand-header';
 
 const RESEND_COOLDOWN_MS = 60_000;
 
@@ -106,48 +107,51 @@ function VerifyEmailPage() {
   const countdown = `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-muted/50 px-4 py-10">
-      <section className="w-full max-w-md rounded-3xl border bg-card p-7 text-center shadow-lg sm:p-10">
-        <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-primary/10">
-          <MailCheck className="size-8 text-primary" />
-        </div>
-        <p className="mt-6 text-sm font-bold uppercase tracking-widest text-primary">Next step · Email verification</p>
-        <h1 className="mt-2 text-3xl font-extrabold">Check your email</h1>
-        <p className="mt-4 leading-relaxed text-muted-foreground">
-          Your registration has been submitted. We sent a verification link to:
-        </p>
-        {email && <p className="mt-3 break-all font-semibold text-foreground">{email}</p>}
-        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-          Open the email and select the verification link to confirm your address. You will then be directed to your NGABO registration status. If you cannot find the message, check your spam or junk folder.
-        </p>
+    <div className="flex min-h-screen flex-col bg-muted/40">
+      <AuthBrandHeader />
+      <main className="flex flex-1 items-center justify-center px-4 py-10">
+        <section className="w-full max-w-md rounded-3xl border border-border/80 bg-card p-7 text-center shadow-[0_24px_70px_-42px_rgba(43,34,27,0.45)] sm:p-10">
+          <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-primary/10">
+            <MailCheck className="size-8 text-primary" />
+          </div>
+          <p className="mt-6 text-sm font-bold uppercase tracking-widest text-primary">Next step · Email verification</p>
+          <h1 className="mt-2 text-3xl font-extrabold">Check your email</h1>
+          <p className="mt-4 leading-relaxed text-muted-foreground">
+            Your registration has been submitted. We sent a verification link to:
+          </p>
+          {email && <p className="mt-3 break-all font-semibold text-foreground">{email}</p>}
+          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+            Open the email and select the verification link to confirm your address. You will then be directed to your NGABO registration status. If you cannot find the message, check your spam or junk folder.
+          </p>
 
-        <div className="mt-6 space-y-3 text-left">
-          {message && <p role="status" className="flex gap-2 rounded-lg bg-primary/10 p-3 text-sm text-foreground"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />{message}</p>}
-          {notice && <p role="status" className="rounded-lg bg-muted p-3 text-sm leading-relaxed text-muted-foreground">{notice}</p>}
-          {remainingMs > 0 ? (
-            <div className="rounded-xl bg-muted p-4 text-center">
-              <p className="text-sm font-semibold">You can request another email in</p>
-              <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-primary">{countdown}</p>
-              <p className="mt-1 text-xs text-muted-foreground">We limit resend requests to protect your inbox and prevent automated abuse.</p>
-            </div>
-          ) : (
-            <>
-              <HumanVerification onToken={setHumanToken} resetSignal={resetSignal} />
-              <Button type="button" onClick={resendVerification} disabled={busy || !email.trim() || !humanToken} className="w-full">
-                <RefreshCw className={busy ? 'animate-spin' : ''} />
-                {busy ? 'Requesting email…' : 'Resend verification email'}
-              </Button>
-            </>
-          )}
-        </div>
+          <div className="mt-6 space-y-3 text-left">
+            {message && <p role="status" className="flex gap-2 rounded-lg bg-primary/10 p-3 text-sm text-foreground"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />{message}</p>}
+            {notice && <p role="status" className="rounded-lg bg-muted p-3 text-sm leading-relaxed text-muted-foreground">{notice}</p>}
+            {remainingMs > 0 ? (
+              <div className="rounded-xl bg-muted p-4 text-center">
+                <p className="text-sm font-semibold">You can request another email in</p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-primary">{countdown}</p>
+                <p className="mt-1 text-xs text-muted-foreground">We limit resend requests to protect your inbox and prevent automated abuse.</p>
+              </div>
+            ) : (
+              <>
+                <HumanVerification onToken={setHumanToken} resetSignal={resetSignal} />
+                <Button type="button" onClick={resendVerification} disabled={busy || !email.trim() || !humanToken} className="w-full">
+                  <RefreshCw className={busy ? 'animate-spin' : ''} />
+                  {busy ? 'Requesting email…' : 'Resend verification email'}
+                </Button>
+              </>
+            )}
+          </div>
 
-        <Button asChild variant="outline" className="mt-7 w-full">
-          <Link to="/auth" search={{ mode: 'signin' }}>
-            <ArrowLeft /> Return to sign in
-          </Link>
-        </Button>
-        <p className="mt-5 text-xs text-muted-foreground">You can sign in after verifying your email address.</p>
-      </section>
-    </main>
+          <Button asChild variant="outline" className="mt-7 w-full">
+            <Link to="/auth" search={{ mode: 'signin' }}>
+              <ArrowLeft /> Return to sign in
+            </Link>
+          </Button>
+          <p className="mt-5 text-xs text-muted-foreground">You can sign in after verifying your email address.</p>
+        </section>
+      </main>
+    </div>
   );
 }

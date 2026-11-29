@@ -1,8 +1,9 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState, type FormEvent } from 'react';
 import { HumanVerification } from '@/components/human-verification';
-import { ArrowLeft, CheckCircle2, Eye, EyeOff, LogIn, UserPlus } from 'lucide-react';
+import { CheckCircle2, Eye, EyeOff, LogIn, UserPlus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { AuthBrandHeader } from '@/components/auth-brand-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -218,108 +219,159 @@ function AuthPage() {
     }
   }
 
+  async function continueWithGoogle() {
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const redirectTo = new URL('/auth', window.location.origin);
+      redirectTo.searchParams.set('mode', signup ? 'signup' : 'signin');
+      const result = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: redirectTo.toString() },
+      });
+      if (result.error) throw result.error;
+    } catch (err) {
+      const reason = err instanceof Error ? err.message.toLowerCase() : '';
+      setError(
+        reason.includes('provider') || reason.includes('google')
+          ? 'Google sign-in is not enabled yet. Please continue with email.'
+          : 'Could not start Google sign-in. Please try again or continue with email.',
+      );
+      setBusy(false);
+    }
+  }
+
   const signup = mode === 'signup';
   return (
-    <main className="flex min-h-screen items-center justify-center bg-muted/50 px-4 py-10">
-      <div className="grid w-full max-w-5xl overflow-hidden rounded-3xl border bg-card shadow-xl md:grid-cols-[1fr_1fr]">
-        <section className="hidden flex-col justify-between bg-primary p-10 text-primary-foreground md:flex">
-          <Link to="/" className="text-2xl font-black tracking-tight">NGABO (MMA)</Link>
-          <div className="py-12">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] opacity-80">A place to grow</p>
-            <h1 className="mt-4 max-w-sm text-4xl font-extrabold leading-tight">Learn, reflect, and move forward together.</h1>
-            <p className="mt-5 max-w-sm leading-relaxed opacity-90">Access your courses, quizzes, and member support in one secure space.</p>
-          </div>
-          <p className="text-sm opacity-75">NGABO (MMA) Network &amp; Ministries</p>
-        </section>
-
-        <section className="p-6 sm:p-10">
-          <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="size-4" /> Back to website
-          </Link>
-          <div className="mt-9">
-            <p className="text-sm font-bold uppercase tracking-widest text-primary">Member access</p>
-            <h2 className="mt-2 text-3xl font-extrabold">{signup ? 'Create your account' : 'Welcome back'}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              {signup ? 'Create a profile to request access to the member learning space.' : 'Sign in to continue to your member or administrator dashboard.'}
-            </p>
-          </div>
-
-          <form onSubmit={submit} className="mt-7 space-y-4">
-            {signup && (
-              <>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2"><Label htmlFor="first-name">First name</Label><Input id="first-name" autoComplete="given-name" value={firstName} onChange={event => setFirstName(event.target.value)} required /></div>
-                  <div className="space-y-2"><Label htmlFor="last-name">Last name</Label><Input id="last-name" autoComplete="family-name" value={lastName} onChange={event => setLastName(event.target.value)} required /></div>
-                </div>
-                <div className="space-y-2"><Label htmlFor="phone">Phone</Label><Input id="phone" type="tel" autoComplete="tel" value={phone} onChange={event => setPhone(event.target.value)} required /></div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="country">Country</Label>
-                    <Select value={country} onValueChange={setCountry}>
-                      <SelectTrigger id="country" className="w-full">
-                        <SelectValue placeholder="Select your country" />
-                      </SelectTrigger>
-                      <SelectContent className="max-h-72">
-                        {countries.map(option => (
-                          <SelectItem key={option.code} value={option.name}>{option.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2"><Label htmlFor="age">Age</Label><Input id="age" type="number" min="1" max="120" inputMode="numeric" value={age} onChange={event => setAge(event.target.value)} required /></div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="gender">Gender</Label>
-                  <select id="gender" value={gender} onChange={event => setGender(event.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    {genderOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-                  </select>
-                </div>
-              </>
-            )}
-            <div className="space-y-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} required /></div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <div className="relative">
-                <Input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete={signup ? 'new-password' : 'current-password'}
-                  minLength={signup ? 10 : undefined}
-                  value={password}
-                  onChange={event => setPassword(event.target.value)}
-                  className="pr-11"
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(value => !value)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  aria-pressed={showPassword}
-                  className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                </button>
-              </div>
-              {signup && <p className="text-xs text-muted-foreground">Use at least 10 characters.</p>}
+    <div className="flex min-h-screen flex-col bg-muted/40">
+      <AuthBrandHeader />
+      <main className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-4 py-8 sm:px-6 sm:py-10">
+        <div className="grid w-full max-w-5xl overflow-hidden rounded-3xl border border-border/80 bg-card shadow-[0_24px_70px_-42px_rgba(43,34,27,0.45)] md:grid-cols-[0.9fr_1.1fr]">
+          <section className="hidden flex-col justify-between bg-primary p-10 text-primary-foreground md:flex lg:p-12">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] opacity-80">A place to grow</p>
+              <h1 className="mt-5 max-w-sm text-4xl font-extrabold leading-tight lg:text-[2.7rem]">Learn, reflect, and move forward together.</h1>
+              <p className="mt-5 max-w-sm text-sm leading-relaxed opacity-90">Your courses, quizzes, and member support come together in one secure space.</p>
             </div>
-            <HumanVerification onToken={setHumanToken} resetSignal={humanResetSignal} />
-            {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
-            {message && <p role="status" className="flex gap-2 rounded-lg bg-primary/10 p-3 text-sm text-foreground"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />{message}</p>}
-            {canResend && <Button type="button" variant="outline" className="w-full" disabled={busy || !email.trim()} onClick={resendVerification}>Resend verification email</Button>}
-            <Button disabled={busy || !humanToken} className="w-full">
-              {signup ? <UserPlus /> : <LogIn />}
-              {busy ? 'Please wait…' : signup ? 'Create account' : 'Sign in'}
-            </Button>
-          </form>
+            <p className="text-xs leading-relaxed opacity-75">NGABO (MMA) Network &amp; Ministries</p>
+          </section>
 
-          <p className="mt-6 text-center text-sm text-muted-foreground">
-            {signup ? 'Already have an account?' : 'New to the member space?'}{' '}
-            <button type="button" onClick={() => { setMode(signup ? 'signin' : 'signup'); setError(''); setMessage(''); setCanResend(false); }} className="font-bold text-primary underline-offset-4 hover:underline">
-              {signup ? 'Sign in' : 'Create an account'}
-            </button>
-          </p>
-        </section>
-      </div>
-    </main>
+          <section className="p-6 sm:p-9 lg:p-11">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Member access</p>
+              <h2 className="mt-2 text-3xl font-extrabold tracking-tight">{signup ? 'Create your account' : 'Welcome back'}</h2>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                {signup ? 'Create a profile to request access to the member learning space.' : 'Sign in to continue to your member or administrator dashboard.'}
+              </p>
+            </div>
+
+            <div className="mt-7">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 w-full gap-3 border-border bg-background text-sm font-semibold shadow-sm transition hover:bg-muted"
+                disabled={busy}
+                onClick={() => void continueWithGoogle()}
+              >
+                <GoogleMark />
+                {busy ? 'Connecting…' : 'Continue with Google'}
+              </Button>
+              <div className="my-6 flex items-center gap-4" aria-hidden="true">
+                <span className="h-px flex-1 bg-border" />
+                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">or continue with email</span>
+                <span className="h-px flex-1 bg-border" />
+              </div>
+            </div>
+
+            <form onSubmit={submit} className="space-y-4">
+              {signup && (
+                <>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2"><Label htmlFor="first-name">First name</Label><Input id="first-name" autoComplete="given-name" value={firstName} onChange={event => setFirstName(event.target.value)} required /></div>
+                    <div className="space-y-2"><Label htmlFor="last-name">Last name</Label><Input id="last-name" autoComplete="family-name" value={lastName} onChange={event => setLastName(event.target.value)} required /></div>
+                  </div>
+                  <div className="space-y-2"><Label htmlFor="phone">Phone</Label><Input id="phone" type="tel" autoComplete="tel" value={phone} onChange={event => setPhone(event.target.value)} required /></div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="country">Country</Label>
+                      <Select value={country} onValueChange={setCountry}>
+                        <SelectTrigger id="country" className="w-full">
+                          <SelectValue placeholder="Select your country" />
+                        </SelectTrigger>
+                        <SelectContent className="max-h-72">
+                          {countries.map(option => (
+                            <SelectItem key={option.code} value={option.name}>{option.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2"><Label htmlFor="age">Age</Label><Input id="age" type="number" min="1" max="120" inputMode="numeric" value={age} onChange={event => setAge(event.target.value)} required /></div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="gender">Gender</Label>
+                    <select id="gender" value={gender} onChange={event => setGender(event.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      {genderOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                    </select>
+                  </div>
+                </>
+              )}
+              <div className="space-y-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} required /></div>
+              <div className="space-y-2">
+                <Label htmlFor="password">Password</Label>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete={signup ? 'new-password' : 'current-password'}
+                    minLength={signup ? 10 : undefined}
+                    value={password}
+                    onChange={event => setPassword(event.target.value)}
+                    className="pr-11"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(value => !value)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-pressed={showPassword}
+                    className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                </div>
+                {signup && <p className="text-xs text-muted-foreground">Use at least 10 characters.</p>}
+              </div>
+              <HumanVerification onToken={setHumanToken} resetSignal={humanResetSignal} />
+              {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
+              {message && <p role="status" className="flex gap-2 rounded-lg bg-primary/10 p-3 text-sm text-foreground"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />{message}</p>}
+              {canResend && <Button type="button" variant="outline" className="w-full" disabled={busy || !email.trim()} onClick={resendVerification}>Resend verification email</Button>}
+              <Button disabled={busy || !humanToken} className="w-full">
+                {signup ? <UserPlus /> : <LogIn />}
+                {busy ? 'Please wait…' : signup ? 'Create account with email' : 'Sign in with email'}
+              </Button>
+            </form>
+
+            <p className="mt-6 text-center text-sm text-muted-foreground">
+              {signup ? 'Already have an account?' : 'New to the member space?'}{' '}
+              <button type="button" onClick={() => { setMode(signup ? 'signin' : 'signup'); setError(''); setMessage(''); setCanResend(false); }} className="font-bold text-primary underline-offset-4 hover:underline">
+                {signup ? 'Sign in' : 'Create an account'}
+              </button>
+            </p>
+          </section>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function GoogleMark() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 48 48" className="size-[18px] shrink-0">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" transform="translate(0 4)" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.75 7.18l7.73 5.99c4.51-4.16 7.06-10.28 7.06-17.64Z" />
+      <path fill="#FBBC05" d="M10.53 28.59A14.5 14.5 0 0 1 9.75 24c0-1.59.28-3.13.77-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.88.93 7.55 2.56 10.78l7.97-6.19Z" transform="translate(1 0)" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.81l-7.73-5.99c-2.14 1.44-4.89 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" transform="translate(0 -3)" />
+    </svg>
   );
 }
