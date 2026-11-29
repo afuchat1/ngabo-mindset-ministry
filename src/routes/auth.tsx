@@ -257,7 +257,7 @@ function AuthPage() {
             <div className="mt-6 space-y-3">
               <Button
                 type="button"
-                className="h-11 w-full font-semibold"
+                className="h-14 w-full text-base font-bold sm:h-16 sm:text-lg"
                 disabled={busy}
                 onClick={() => {
                   setError('');
@@ -271,7 +271,7 @@ function AuthPage() {
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 w-full gap-3 bg-background font-semibold"
+                className="h-14 w-full gap-3 bg-background text-base font-bold sm:h-16 sm:text-lg"
                 disabled={busy}
                 onClick={() => void continueWithGoogle()}
               >
