@@ -13,18 +13,18 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as MemberRouteRouteImport } from './routes/_member/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as MemberSupportRouteImport } from './routes/member-support'
 import { Route as PendingApprovalRouteImport } from './routes/pending-approval'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
-import { Route as MemberSupportRouteImport } from './routes/member-support'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
-import { Route as AuthenticatedAdminSectionRouteImport } from './routes/_authenticated/admin.$section'
 import { Route as MemberDashboardRouteRouteImport } from './routes/_member/dashboard/route'
+import { Route as AuthenticatedAdminSectionRouteImport } from './routes/_authenticated/admin.$section'
 import { Route as MemberDashboardIndexRouteImport } from './routes/_member/dashboard/index'
 import { Route as MemberDashboardCoursesRouteImport } from './routes/_member/dashboard/courses'
+import { Route as MemberDashboardNetworkRouteImport } from './routes/_member/dashboard/network'
 import { Route as MemberDashboardProfileRouteImport } from './routes/_member/dashboard/profile'
 import { Route as MemberDashboardQuizzesRouteImport } from './routes/_member/dashboard/quizzes'
 import { Route as MemberDashboardSupportRouteImport } from './routes/_member/dashboard/support'
-import { Route as MemberDashboardNetworkRouteImport } from './routes/_member/dashboard/network'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -44,6 +44,11 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MemberSupportRoute = MemberSupportRouteImport.update({
+  id: '/member-support',
+  path: '/member-support',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PendingApprovalRoute = PendingApprovalRouteImport.update({
   id: '/pending-approval',
   path: '/pending-approval',
@@ -54,26 +59,22 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
   path: '/verify-email',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MemberSupportRoute = MemberSupportRouteImport.update({
-  id: '/member-support',
-  path: '/member-support',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedAdminSectionRoute = AuthenticatedAdminSectionRouteImport.update({
-  id: '/$section',
-  path: '/$section',
-  getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
 const MemberDashboardRouteRoute = MemberDashboardRouteRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
   getParentRoute: () => MemberRouteRoute,
 } as any)
+const AuthenticatedAdminSectionRoute =
+  AuthenticatedAdminSectionRouteImport.update({
+    id: '/$section',
+    path: '/$section',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const MemberDashboardIndexRoute = MemberDashboardIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -82,6 +83,11 @@ const MemberDashboardIndexRoute = MemberDashboardIndexRouteImport.update({
 const MemberDashboardCoursesRoute = MemberDashboardCoursesRouteImport.update({
   id: '/courses',
   path: '/courses',
+  getParentRoute: () => MemberDashboardRouteRoute,
+} as any)
+const MemberDashboardNetworkRoute = MemberDashboardNetworkRouteImport.update({
+  id: '/network',
+  path: '/network',
   getParentRoute: () => MemberDashboardRouteRoute,
 } as any)
 const MemberDashboardProfileRoute = MemberDashboardProfileRouteImport.update({
@@ -99,41 +105,36 @@ const MemberDashboardSupportRoute = MemberDashboardSupportRouteImport.update({
   path: '/support',
   getParentRoute: () => MemberDashboardRouteRoute,
 } as any)
-const MemberDashboardNetworkRoute = MemberDashboardNetworkRouteImport.update({
-  id: '/network',
-  path: '/network',
-  getParentRoute: () => MemberDashboardRouteRoute,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/member-support': typeof MemberSupportRoute
   '/pending-approval': typeof PendingApprovalRoute
   '/verify-email': typeof VerifyEmailRoute
-  '/member-support': typeof MemberSupportRoute
   '/dashboard': typeof MemberDashboardRouteRouteWithChildren
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/admin/$section': typeof AuthenticatedAdminSectionRoute
   '/dashboard/courses': typeof MemberDashboardCoursesRoute
+  '/dashboard/network': typeof MemberDashboardNetworkRoute
   '/dashboard/profile': typeof MemberDashboardProfileRoute
   '/dashboard/quizzes': typeof MemberDashboardQuizzesRoute
   '/dashboard/support': typeof MemberDashboardSupportRoute
-  '/dashboard/network': typeof MemberDashboardNetworkRoute
   '/dashboard/': typeof MemberDashboardIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/member-support': typeof MemberSupportRoute
   '/pending-approval': typeof PendingApprovalRoute
   '/verify-email': typeof VerifyEmailRoute
-  '/member-support': typeof MemberSupportRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/admin/$section': typeof AuthenticatedAdminSectionRoute
   '/dashboard/courses': typeof MemberDashboardCoursesRoute
+  '/dashboard/network': typeof MemberDashboardNetworkRoute
   '/dashboard/profile': typeof MemberDashboardProfileRoute
   '/dashboard/quizzes': typeof MemberDashboardQuizzesRoute
   '/dashboard/support': typeof MemberDashboardSupportRoute
-  '/dashboard/network': typeof MemberDashboardNetworkRoute
   '/dashboard': typeof MemberDashboardIndexRoute
 }
 export interface FileRoutesById {
@@ -142,16 +143,17 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/_member': typeof MemberRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/member-support': typeof MemberSupportRoute
   '/pending-approval': typeof PendingApprovalRoute
   '/verify-email': typeof VerifyEmailRoute
   '/_member/dashboard': typeof MemberDashboardRouteRouteWithChildren
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/admin/$section': typeof AuthenticatedAdminSectionRoute
   '/_member/dashboard/courses': typeof MemberDashboardCoursesRoute
+  '/_member/dashboard/network': typeof MemberDashboardNetworkRoute
   '/_member/dashboard/profile': typeof MemberDashboardProfileRoute
   '/_member/dashboard/quizzes': typeof MemberDashboardQuizzesRoute
   '/_member/dashboard/support': typeof MemberDashboardSupportRoute
-  '/_member/dashboard/network': typeof MemberDashboardNetworkRoute
   '/_member/dashboard/': typeof MemberDashboardIndexRoute
 }
 export interface FileRouteTypes {
@@ -159,31 +161,32 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/member-support'
     | '/pending-approval'
     | '/verify-email'
-    | '/member-support'
     | '/dashboard'
     | '/admin'
     | '/admin/$section'
     | '/dashboard/courses'
+    | '/dashboard/network'
     | '/dashboard/profile'
     | '/dashboard/quizzes'
     | '/dashboard/support'
-    | '/dashboard/network'
     | '/dashboard/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
+    | '/member-support'
     | '/pending-approval'
     | '/verify-email'
-    | '/member-support'
     | '/admin'
+    | '/admin/$section'
     | '/dashboard/courses'
+    | '/dashboard/network'
     | '/dashboard/profile'
     | '/dashboard/quizzes'
     | '/dashboard/support'
-    | '/dashboard/network'
     | '/dashboard'
   id:
     | '__root__'
@@ -191,17 +194,17 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/_member'
     | '/auth'
+    | '/member-support'
     | '/pending-approval'
     | '/verify-email'
-    | '/member-support'
     | '/_member/dashboard'
     | '/_authenticated/admin'
     | '/_authenticated/admin/$section'
     | '/_member/dashboard/courses'
+    | '/_member/dashboard/network'
     | '/_member/dashboard/profile'
     | '/_member/dashboard/quizzes'
     | '/_member/dashboard/support'
-    | '/_member/dashboard/network'
     | '/_member/dashboard/'
   fileRoutesById: FileRoutesById
 }
@@ -210,9 +213,9 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   MemberRouteRoute: typeof MemberRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  MemberSupportRoute: typeof MemberSupportRoute
   PendingApprovalRoute: typeof PendingApprovalRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
-  MemberSupportRoute: typeof MemberSupportRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -245,6 +248,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/member-support': {
+      id: '/member-support'
+      path: '/member-support'
+      fullPath: '/member-support'
+      preLoaderRoute: typeof MemberSupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pending-approval': {
       id: '/pending-approval'
       path: '/pending-approval'
@@ -259,13 +269,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VerifyEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/member-support': {
-      id: '/member-support'
-      path: '/member-support'
-      fullPath: '/member-support'
-      preLoaderRoute: typeof MemberSupportRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_authenticated/admin': {
       id: '/_authenticated/admin'
       path: '/admin'
@@ -273,19 +276,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/admin/$section': {
-      id: '/_authenticated/admin/$section'
-      path: '/$section'
-      fullPath: '/admin/$section'
-      preLoaderRoute: typeof AuthenticatedAdminSectionRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
     '/_member/dashboard': {
       id: '/_member/dashboard'
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof MemberDashboardRouteRouteImport
       parentRoute: typeof MemberRouteRoute
+    }
+    '/_authenticated/admin/$section': {
+      id: '/_authenticated/admin/$section'
+      path: '/$section'
+      fullPath: '/admin/$section'
+      preLoaderRoute: typeof AuthenticatedAdminSectionRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_member/dashboard/': {
       id: '/_member/dashboard/'
@@ -299,6 +302,13 @@ declare module '@tanstack/react-router' {
       path: '/courses'
       fullPath: '/dashboard/courses'
       preLoaderRoute: typeof MemberDashboardCoursesRouteImport
+      parentRoute: typeof MemberDashboardRouteRoute
+    }
+    '/_member/dashboard/network': {
+      id: '/_member/dashboard/network'
+      path: '/network'
+      fullPath: '/dashboard/network'
+      preLoaderRoute: typeof MemberDashboardNetworkRouteImport
       parentRoute: typeof MemberDashboardRouteRoute
     }
     '/_member/dashboard/profile': {
@@ -322,13 +332,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MemberDashboardSupportRouteImport
       parentRoute: typeof MemberDashboardRouteRoute
     }
-    '/_member/dashboard/network': {
-      id: '/_member/dashboard/network'
-      path: '/network'
-      fullPath: '/dashboard/network'
-      preLoaderRoute: typeof MemberDashboardNetworkRouteImport
-      parentRoute: typeof MemberDashboardRouteRoute
-    }
   }
 }
 
@@ -340,7 +343,8 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminSectionRoute: AuthenticatedAdminSectionRoute,
 }
 
-const AuthenticatedAdminRouteWithChildren = AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
+const AuthenticatedAdminRouteWithChildren =
+  AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
@@ -355,19 +359,19 @@ const AuthenticatedRouteRouteWithChildren =
 
 interface MemberDashboardRouteRouteChildren {
   MemberDashboardCoursesRoute: typeof MemberDashboardCoursesRoute
+  MemberDashboardNetworkRoute: typeof MemberDashboardNetworkRoute
   MemberDashboardProfileRoute: typeof MemberDashboardProfileRoute
   MemberDashboardQuizzesRoute: typeof MemberDashboardQuizzesRoute
   MemberDashboardSupportRoute: typeof MemberDashboardSupportRoute
-  MemberDashboardNetworkRoute: typeof MemberDashboardNetworkRoute
   MemberDashboardIndexRoute: typeof MemberDashboardIndexRoute
 }
 
 const MemberDashboardRouteRouteChildren: MemberDashboardRouteRouteChildren = {
   MemberDashboardCoursesRoute: MemberDashboardCoursesRoute,
+  MemberDashboardNetworkRoute: MemberDashboardNetworkRoute,
   MemberDashboardProfileRoute: MemberDashboardProfileRoute,
   MemberDashboardQuizzesRoute: MemberDashboardQuizzesRoute,
   MemberDashboardSupportRoute: MemberDashboardSupportRoute,
-  MemberDashboardNetworkRoute: MemberDashboardNetworkRoute,
   MemberDashboardIndexRoute: MemberDashboardIndexRoute,
 }
 
@@ -391,9 +395,9 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   MemberRouteRoute: MemberRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  MemberSupportRoute: MemberSupportRoute,
   PendingApprovalRoute: PendingApprovalRoute,
   VerifyEmailRoute: VerifyEmailRoute,
-  MemberSupportRoute: MemberSupportRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
