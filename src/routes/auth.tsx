@@ -258,7 +258,43 @@ function AuthPage() {
   return (
     <div className="flex min-h-screen flex-col bg-muted/30">
       <AuthBrandHeader />
-      <main className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-4 py-8 sm:px-6 sm:py-10">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-4 py-8 sm:px-6 sm:py-10">
+        <div className="mb-5 grid w-full max-w-2xl grid-cols-2 gap-2 rounded-xl bg-muted p-2" aria-label="Choose sign in or registration">
+          <Button
+            type="button"
+            size="lg"
+            variant={mode === 'signin' ? 'default' : 'ghost'}
+            aria-pressed={mode === 'signin'}
+            className="h-14 text-base font-extrabold tracking-wide sm:h-16 sm:text-lg"
+            onClick={() => {
+              setMode('signin');
+              setStep('choice');
+              setSignupStep(1);
+              setError('');
+              setMessage('');
+              setCanResend(false);
+            }}
+          >
+            <LogIn className="size-5" /> SIGN IN
+          </Button>
+          <Button
+            type="button"
+            size="lg"
+            variant={mode === 'signup' ? 'default' : 'ghost'}
+            aria-pressed={mode === 'signup'}
+            className="h-14 text-base font-extrabold tracking-wide sm:h-16 sm:text-lg"
+            onClick={() => {
+              setMode('signup');
+              setStep('choice');
+              setSignupStep(1);
+              setError('');
+              setMessage('');
+              setCanResend(false);
+            }}
+          >
+            <UserPlus className="size-5" /> REGISTER
+          </Button>
+        </div>
         {step === 'choice' ? (
           <section className="w-full max-w-md rounded-2xl border border-border/80 bg-card p-6 shadow-sm sm:p-8">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Member access</p>
@@ -419,12 +455,6 @@ function AuthPage() {
               )}
             </form>
 
-            <p className="mt-6 text-center text-sm text-muted-foreground">
-              {signup ? 'Already have an account?' : 'New to the member space?'}{' '}
-              <button type="button" onClick={() => { setMode(signup ? 'signin' : 'signup'); setSignupStep(1); setError(''); setMessage(''); setCanResend(false); }} className="font-bold text-primary underline-offset-4 hover:underline">
-                {signup ? 'Sign in' : 'Create an account'}
-              </button>
-            </p>
           </section>
         )}
       </main>
