@@ -35,5 +35,75 @@ export function MemberNetworkPage() {
   async function leave(group:Group){const {data:{user}}=await supabase.auth.getUser();if(!user)return;const {error}=await db.from("network_group_members").delete().eq("group_id",group.id).eq("user_id",user.id);if(error){window.alert(error.message);return;}setSelected(null);await client.invalidateQueries({queryKey:["network-groups"]});}
   async function send(event:FormEvent){event.preventDefault();if(!selected||!draft.trim())return;setSending(true);const {data:{user}}=await supabase.auth.getUser();if(!user){setSending(false);return;}const {error}=await db.from("network_group_messages").insert({group_id:selected,user_id:user.id,body:draft.trim()});if(error)window.alert(error.message);else{setDraft("");await client.invalidateQueries({queryKey:["network-messages",selected]});}setSending(false);}
   const active=groups.data?.find(g=>g.id===selected);
-  return <div className="space-y-6"><div><p className="mp-kicker">COMMUNITY</p><h2 className="text-xl font-bold text-[#40574a]">Network</h2><p className="mt-1 text-sm text-muted-foreground">Join a community group, meet others and take part in conversations.</p></div>{groups.isPending?<p className="py-8 text-sm text-muted-foreground">Loading community groups…</p>:groups.isError?<p role="alert" className="py-8 text-sm text-destructive">Groups could not be loaded. Refresh and try again.</p>:!groups.data?.length?<p className="py-8 text-sm text-muted-foreground">No community groups have been published yet. Check back soon.</p>:<div className="grid gap-3 sm:grid-cols-2">{groups.data.map(g=><article key={g.id} className="min-w-0 border-b border-[#e8eadf] py-4"><div className="flex items-start gap-3"><div className="rounded-full bg-[#f8eee9] p-3 text-[#DE3F20]"><UsersRound size={18}/></div><div className="min-w-0 flex-1"><h3 className="font-semibold text-[#40574a]">{g.name}</h3><p className="mt-1 text-sm text-muted-foreground">{g.description||"Community discussion group"}</p><div className="mt-3 flex gap-2">{g.joined?<><Button size="sm" onClick={()=>setSelected(g.id)}><MessageCircle size={14}/>Open chat</Button><Button size="sm" variant="outline" onClick={()=>void leave(g)}>Leave</Button></>:<Button size="sm" onClick={()=>void join(g)}>Join group</Button>}</div></div></div></article>)}</div>}{active&&<section className="mt-6 min-w-0"><div className="flex items-center justify-between gap-3 border-b border-[#e8eadf] pb-3"><div><h3 className="font-bold text-[#40574a]">{active.name}</h3><p className="text-xs text-muted-foreground">Group conversation</p></div><Button size="sm" variant="outline" onClick={()=>setSelected(null)}>Close chat</Button></div><div className="my-3 max-h-[55dvh] min-h-40 space-y-3 overflow-y-auto py-2" aria-live="polite">{messages.isPending?<p className="text-sm text-muted-foreground">Loading messages…</p>:messages.isError?<p className="text-sm text-destructive">Could not load messages.</p>:messages.data?.length?messages.data.map(m=><article key={m.id} className="max-w-[90%] rounded-lg bg-[#f7f5ef] px-3 py-2"><p className="whitespace-pre-wrap break-words text-sm text-[#40574a]">{m.body}</p><time className="mt-1 block text-[11px] text-muted-foreground">{new Date(m.created_at).toLocaleString()}</time></article>):<p className="py-6 text-center text-sm text-muted-foreground">Start the conversation.</p>}</div><form onSubmit={send} className="flex min-w-0 gap-2"><Input value={draft} onChange={e=>setDraft(e.target.value)} maxLength={3000} placeholder="Write a message…" aria-label="Group message"/><Button type="submit" size="icon" disabled={sending||!draft.trim()} aria-label="Send message"><Send size={16}/></Button></form></section>}</div>;
+  return (
+    <div className="space-y-6">
+      <div>
+        <p className="mp-kicker">COMMUNITY</p>
+        <h2 className="text-xl font-bold text-foreground">Network</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Join a community group, meet others and take part in conversations.</p>
+      </div>
+      {groups.isPending ? (
+        <p className="py-8 text-sm text-muted-foreground">Loading community groups…</p>
+      ) : groups.isError ? (
+        <p role="alert" className="py-8 text-sm text-destructive">Groups could not be loaded. Refresh and try again.</p>
+      ) : !groups.data?.length ? (
+        <p className="py-8 text-sm text-muted-foreground">No community groups have been published yet. Check back soon.</p>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {groups.data.map((group) => (
+            <article key={group.id} className="min-w-0 border-b border-border py-4">
+              <div className="flex items-start gap-3">
+                <div className="rounded-full bg-brand-soft p-3 text-primary"><UsersRound size={18} /></div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-semibold text-foreground">{group.name}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{group.description || "Community discussion group"}</p>
+                  <div className="mt-3 flex gap-2">
+                    {group.joined ? (
+                      <>
+                        <Button size="sm" onClick={() => setSelected(group.id)}><MessageCircle size={14} />Open chat</Button>
+                        <Button size="sm" variant="outline" onClick={() => void leave(group)}>Leave</Button>
+                      </>
+                    ) : (
+                      <Button size="sm" onClick={() => void join(group)}>Join group</Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+      {active && (
+        <section className="mt-6 min-w-0">
+          <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
+            <div>
+              <h3 className="font-bold text-foreground">{active.name}</h3>
+              <p className="text-xs text-muted-foreground">Group conversation</p>
+            </div>
+            <Button size="sm" variant="outline" onClick={() => setSelected(null)}>Close chat</Button>
+          </div>
+          <div className="my-3 max-h-[55dvh] min-h-40 space-y-3 overflow-y-auto py-2" aria-live="polite">
+            {messages.isPending ? (
+              <p className="text-sm text-muted-foreground">Loading messages…</p>
+            ) : messages.isError ? (
+              <p className="text-sm text-destructive">Could not load messages.</p>
+            ) : messages.data?.length ? (
+              messages.data.map((message) => (
+                <article key={message.id} className="max-w-[90%] rounded-lg bg-muted px-3 py-2">
+                  <p className="whitespace-pre-wrap break-words text-sm text-foreground">{message.body}</p>
+                  <time className="mt-1 block text-[11px] text-muted-foreground">{new Date(message.created_at).toLocaleString()}</time>
+                </article>
+              ))
+            ) : (
+              <p className="py-6 text-center text-sm text-muted-foreground">Start the conversation.</p>
+            )}
+          </div>
+          <form onSubmit={send} className="flex min-w-0 gap-2">
+            <Input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={3000} placeholder="Write a message…" aria-label="Group message" />
+            <Button type="submit" size="icon" disabled={sending || !draft.trim()} aria-label="Send message"><Send size={16} /></Button>
+          </form>
+        </section>
+      )}
+    </div>
+  );
 }

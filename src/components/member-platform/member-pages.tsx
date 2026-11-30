@@ -133,11 +133,11 @@ export function MemberDashboard() {
                   </div>
                 ) : courses.isError ? (
                   <div className="py-5 text-center">
-                    <p className="text-xs text-[#879087]">Courses could not be shown.</p>
+                    <p className="text-xs text-muted-foreground">Courses could not be shown.</p>
                     <Button variant="outline" size="sm" className="mt-3" onClick={() => void courses.refetch()}>Retry</Button>
                   </div>
                 ) : courses.data.length === 0 ? (
-                  <p className="py-7 text-center text-xs text-[#879087]">New learning paths are being prepared.</p>
+                  <p className="py-7 text-center text-xs text-muted-foreground">New learning paths are being prepared.</p>
                 ) : (
                   <div className="mp-course-list">
                     {courses.data.slice(0, 4).map((course, index) => (
@@ -176,8 +176,8 @@ export function MemberDashboard() {
               <div className="flex items-center gap-3">
                 <div className="mp-journey-icon"><ShieldCheck size={18} /></div>
                 <div>
-                  <p className="m-0 text-xs font-bold text-[#43584a]">Your member space is ready</p>
-                  <p className="mt-1 mb-0 text-[12px] text-[#8a948b]">Courses, quizzes, and personal support are all in one place.</p>
+                  <p className="m-0 text-xs font-bold text-foreground">Your member space is ready</p>
+                  <p className="mt-1 mb-0 text-[12px] text-muted-foreground">Courses, quizzes, and personal support are all in one place.</p>
                 </div>
               </div>
               <PageLink to="/dashboard/support">Talk to our team</PageLink>
@@ -284,8 +284,8 @@ export function MemberCourses() {
         </div>
       )}
       {actionError && <p className="mp-form-error mt-4" role="alert">{actionError}</p>}
-      <div className="mt-5 rounded-xl border border-[#e8eadf] bg-[#f4f2e8] p-4 text-[12px] leading-6 text-[#758176]">
-        <strong className="text-[#546550]">A note on paid courses</strong><br />
+      <div className="mt-5 rounded-xl border border-border bg-muted p-4 text-[12px] leading-6 text-muted-foreground">
+        <strong className="text-foreground">A note on paid courses</strong><br />
         Some learning paths may have a fee. Checkout is planned, and paid enrollment is not available yet. You can still join any course marked free.
       </div>
     </MemberPageFrame>
@@ -400,7 +400,7 @@ function QuizTaking({ quiz, onBack }: { quiz: QuizListItem; onBack: () => void }
 
   return (
     <MemberPageFrame active="/dashboard/quizzes" title={quiz.title} kicker="QUIZ & REFLECT" description={quiz.course_title}>
-      <Button variant="ghost" size="sm" className="mb-4 -ml-2 text-[#60766a]" onClick={onBack}><ArrowLeft size={15} /> All quizzes</Button>
+      <Button variant="ghost" size="sm" className="mb-4 -ml-2 text-primary" onClick={onBack}><ArrowLeft size={15} /> All quizzes</Button>
       {quizQuery.isPending ? (
         <LoadingState label="Loading quiz questions" />
       ) : quizQuery.isError ? (
@@ -410,7 +410,7 @@ function QuizTaking({ quiz, onBack }: { quiz: QuizListItem; onBack: () => void }
           <div className="mp-state-symbol"><Sparkles size={21} /></div>
           <p className="mp-kicker mt-4">REFLECTION COMPLETE</p>
           <h2>You made space to learn.</h2>
-          <p>Your result: <strong className="text-[#47654f]">{result.score ?? "—"} of {result.total ?? questions.length}</strong>. Take what was useful and keep going at your own pace.</p>
+          <p>Your result: <strong className="text-primary">{result.score ?? "—"} of {result.total ?? questions.length}</strong>. Take what was useful and keep going at your own pace.</p>
           <div className="flex flex-wrap justify-center gap-2">
             <Button className="mp-btn-primary" onClick={() => { setResult(null); setAnswers({}); }}>Review again</Button>
             <Button variant="outline" onClick={onBack}>Back to quizzes</Button>
@@ -421,18 +421,18 @@ function QuizTaking({ quiz, onBack }: { quiz: QuizListItem; onBack: () => void }
       ) : (
         <form className="grid gap-4" onSubmit={onSubmit}>
           <div className="mp-panel flex flex-wrap items-center justify-between gap-3">
-            <div><p className="m-0 text-sm font-bold text-[#40574a]">{quiz.title}</p><p className="mt-1 mb-0 text-[12px] text-[#88938a]">{questions.length} {questions.length === 1 ? "question" : "questions"} · choose one answer for each</p></div>
+            <div><p className="m-0 text-sm font-bold text-foreground">{quiz.title}</p><p className="mt-1 mb-0 text-[12px] text-muted-foreground">{questions.length} {questions.length === 1 ? "question" : "questions"} · choose one answer for each</p></div>
             <span className="mp-status mp-status-open"><Clock3 size={12} /> At your own pace</span>
           </div>
           {questions.map((question, index) => (
             <fieldset className="mp-panel" key={question.id} aria-describedby={`quiz-q-${question.id}`}>
-              <legend id={`quiz-q-${question.id}`} className="mb-3 max-w-full text-xs font-bold leading-6 text-[#3c5145]">
-                <span className="mr-2 text-[#c16a46]">0{index + 1}</span>{question.prompt}
+              <legend id={`quiz-q-${question.id}`} className="mb-3 max-w-full text-xs font-bold leading-6 text-foreground">
+                <span className="mr-2 text-primary">0{index + 1}</span>{question.prompt}
               </legend>
               <div className="grid gap-2">
                 {question.choices.map((choice, choiceIndex) => (
-                  <label key={`${question.id}-${choiceIndex}`} className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-3 text-[12px] leading-5 transition-colors ${answers[question.id] === choiceIndex ? "border-[#93ae96] bg-[#f1f6ee] text-[#3f5d48]" : "border-[#e8ebe4] bg-[#fffefa] text-[#718078] hover:bg-[#f7f9f4]"}`}>
-                    <input type="radio" name={question.id} value={choiceIndex} checked={answers[question.id] === choiceIndex} onChange={() => setAnswers((current) => ({ ...current, [question.id]: choiceIndex }))} className="mt-1 accent-[#315c4c]" />
+                  <label key={`${question.id}-${choiceIndex}`} className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-3 text-[12px] leading-5 transition-colors ${answers[question.id] === choiceIndex ? "border-primary bg-brand-soft text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"}`}>
+                    <input type="radio" name={question.id} value={choiceIndex} checked={answers[question.id] === choiceIndex} onChange={() => setAnswers((current) => ({ ...current, [question.id]: choiceIndex }))} className="mt-1 accent-primary" />
                     <span>{choice}</span>
                   </label>
                 ))}
@@ -441,7 +441,7 @@ function QuizTaking({ quiz, onBack }: { quiz: QuizListItem; onBack: () => void }
           ))}
           {submitError && <p role="alert" className="mp-form-error">{submitError}</p>}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[12px] text-[#89948a]">{answered} of {questions.length} answered</span>
+            <span className="text-[12px] text-muted-foreground">{answered} of {questions.length} answered</span>
             <Button className="mp-btn-primary" disabled={answered !== questions.length || submit.isPending}>
               {submit.isPending ? "Sending answers…" : "Submit reflection"} <Send size={14} />
             </Button>
@@ -529,7 +529,7 @@ export function MemberSupport({ pendingAccess = false }: { pendingAccess?: boole
               {tickets.map((ticket) => (
                 <button type="button" key={ticket.id} className={`mp-ticket-row ${active?.id === ticket.id ? "is-selected" : ""}`} onClick={() => { setActiveId(ticket.id); setError(""); }}>
                   <strong>{ticket.subject}</strong>
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[#a84f36]">#{String(ticket.ticket_number).padStart(6, "0")}</span>
+                  <span className="font-mono text-xs font-semibold tracking-wide text-primary">#{String(ticket.ticket_number).padStart(6, "0")}</span>
                   <span>{ticket.messages?.length ?? 0} messages · {shortDate(ticket.updated_at)}</span>
                   <span className="mt-2"><StatusPill status={ticket.status} /></span>
                 </button>
@@ -539,7 +539,7 @@ export function MemberSupport({ pendingAccess = false }: { pendingAccess?: boole
           {active ? (
             <section className="mp-panel mp-ticket-detail">
               <div className="mp-panel-title">
-                <div><h3>{active.subject}</h3><p><span className="font-mono font-semibold text-[#a84f36]">#{String(active.ticket_number).padStart(6, "0")}</span> · Opened {shortDate(active.created_at)}</p></div>
+                <div><h3>{active.subject}</h3><p><span className="font-mono font-semibold text-primary">#{String(active.ticket_number).padStart(6, "0")}</span> · Opened {shortDate(active.created_at)}</p></div>
                 <StatusPill status={active.status} />
               </div>
               <div className="mp-message-list" aria-live="polite">
@@ -548,10 +548,10 @@ export function MemberSupport({ pendingAccess = false }: { pendingAccess?: boole
                     <div className="mp-message-meta"><strong>{item.sender_role === "admin" || item.sender_role === "staff" ? "NGABO team" : "You"}</strong><span>{shortDate(item.created_at)}</span></div>
                     <p>{item.body}</p>
                   </div>
-                )) : <p className="py-8 text-center text-xs text-[#88938a]">Your conversation is ready. Send a reply below to add a detail.</p>}
+                )) : <p className="py-8 text-center text-xs text-muted-foreground">Your conversation is ready. Send a reply below to add a detail.</p>}
               </div>
               {active.status === "resolved" ? (
-                <div className="rounded-lg bg-[#f3f5ef] p-3 text-[12px] text-[#738078]">This conversation is marked resolved. If you still need help, you can open a new request.</div>
+                <div className="rounded-lg bg-muted p-3 text-[12px] text-muted-foreground">This conversation is marked resolved. If you still need help, you can open a new request.</div>
               ) : (
                 <form className="mp-inline-form" onSubmit={sendReply}>
                   <div className="mp-field"><Label htmlFor="member-support-reply">Continue the conversation</Label><Textarea id="member-support-reply" required maxLength={5000} placeholder="Write a reply…" value={replyText} onChange={(event) => setReplyText(event.target.value)} /></div>
@@ -562,7 +562,7 @@ export function MemberSupport({ pendingAccess = false }: { pendingAccess?: boole
           ) : (
             <section className="mp-panel mp-ticket-detail mp-ticket-detail-empty">
               <div className="mp-panel-title"><div><h3>Your conversation</h3><p>Choose a request to read its messages.</p></div></div>
-              <p className="py-8 text-center text-xs text-[#88938a]">Select a conversation from the list to open it. New team replies will remain unread until you open that conversation.</p>
+              <p className="py-8 text-center text-xs text-muted-foreground">Select a conversation from the list to open it. New team replies will remain unread until you open that conversation.</p>
             </section>
           )}
         </div>
@@ -674,8 +674,8 @@ export function MemberProfile() {
             </div>
             {error && <p className="mp-form-error" role="alert">{error}</p>}
             {saved && <p className="mp-form-success" role="status">Your profile has been saved.</p>}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e9ece5] pt-4">
-              <p className="m-0 text-[12px] text-[#929a92]">Your details are only used to support your member experience.</p>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+              <p className="m-0 text-[12px] text-muted-foreground">Your details are only used to support your member experience.</p>
               <Button className="mp-btn-primary" disabled={update.isPending}>{update.isPending ? "Saving…" : "Save changes"} <Check size={14} /></Button>
             </div>
           </form>

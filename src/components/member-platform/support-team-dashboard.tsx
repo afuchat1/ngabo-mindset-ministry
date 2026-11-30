@@ -54,7 +54,7 @@ export function SupportTeamDashboard() {
   return <main className="mp-admin-shell min-h-screen">
     <header className="ngabo-admin-header"><div className="ngabo-admin-header-inner">
       <Link to="/" aria-label="NGABO home" className="inline-flex items-center"><img src={logoImage} alt="NGABO (MMA)" className="mp-brand-logo mp-brand-logo-events" /></Link>
-      <div className="ngabo-admin-header-actions"><span className="text-sm font-semibold text-[#DE3F20]">Support team</span><Button className="ngabo-admin-signout" variant="outline" onClick={signOut}><LogOut />Sign out</Button></div>
+      <div className="ngabo-admin-header-actions"><span className="text-sm font-semibold text-primary">Support team</span><Button className="ngabo-admin-signout" variant="outline" onClick={signOut}><LogOut />Sign out</Button></div>
     </div></header>
     <div className="mp-admin-inner">
       <div className="mp-admin-title"><div><p className="mp-kicker">NGABO SUPPORT</p><h1>Support workspace</h1><p className="mt-2 text-sm text-muted-foreground">Manage member requests and continue conversations.</p></div></div>
@@ -68,7 +68,7 @@ export function SupportTeamDashboard() {
       : !tickets.length ? <div className="mp-empty-state"><LifeBuoy size={28}/><h3>No support requests yet</h3><p>New member requests will appear here.</p></div>
       : <div className="mp-ticket-admin">
         <div className="mp-ticket-list">{tickets.map(ticket=><button key={ticket.id} type="button" className={`mp-ticket-row ${active?.id===ticket.id?"is-selected":""}`} onClick={()=>{setSelectedId(ticket.id);setError("");}}>
-          <strong>{ticket.subject}</strong><span className="font-mono text-xs font-semibold text-[#DE3F20]">#{String(ticket.ticket_number).padStart(6,"0")}</span>
+          <strong>{ticket.subject}</strong><span className="font-mono text-xs font-semibold text-primary">#{String(ticket.ticket_number).padStart(6,"0")}</span>
           <span>{[ticket.member.first_name,ticket.member.last_name].filter(Boolean).join(" ") || "Member"} · {dateLabel(ticket.updated_at)}</span>
           <span className="mt-2"><span className={`mp-status mp-status-${ticket.status.replaceAll("_","-")}`}>{ticket.status.replaceAll("_"," ")}</span></span>
         </button>)}</div>
@@ -78,7 +78,7 @@ export function SupportTeamDashboard() {
             <div className="mp-message-meta"><strong>{item.sender_role==="member"?"Member":"NGABO support"}</strong><span>{dateLabel(item.created_at)}</span></div><p>{item.body}</p>
           </article>)}</div>
           {active.status === "resolved" ? (
-            <p className="rounded-lg bg-[#f3f5ef] p-3 text-[12px] text-[#738078]">This ticket is closed. No further messages can be sent. If more help is needed, the member must open a new request.</p>
+            <p className="rounded-lg bg-muted p-3 text-[12px] text-muted-foreground">This ticket is closed. No further messages can be sent. If more help is needed, the member must open a new request.</p>
           ) : (
             <form className="grid gap-3" onSubmit={sendReply}>
               <div className="mp-field"><Label htmlFor="support-team-reply">Your reply</Label><Textarea id="support-team-reply" required maxLength={5000} placeholder="Write a helpful response…" value={message} onChange={event=>setMessage(event.target.value)}/></div>

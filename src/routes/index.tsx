@@ -1,13 +1,10 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { EventsCard } from '@/components/events-card';
 import { ProductShowcase } from '@/components/product-showcase';
 import { HeroSlideshow } from '@/components/hero-slideshow';
 import { WhatsAppContact } from '@/components/whatsapp-contact';
-import { Button } from '@/components/ui/button';
 import { SiteHeader } from '@/components/site-header';
-import { useEffect, useState, type ReactNode } from "react";
-import type { User } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
+import { useEffect, type ReactNode } from "react";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import aboutImage from "@/assets/about-conference.jpg";
 import aboutDiscussionImage from "@/assets/about-discussion.jpg";
@@ -89,56 +86,7 @@ const services = [
 ];
 
 function Index() {
-  const navigate = useNavigate();
-  const [authUser, setAuthUser] = useState<User | null>(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [authDestination, setAuthDestination] = useState<"loading" | "signed-out" | "admin" | "member" | "pending">("loading");
   useReveal();
-  useEffect(() => {
-    let active = true;
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (active) {
-        setAuthUser(error ? null : data.session?.user ?? null);
-        setAuthReady(true);
-      }
-    });
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (active) {
-        setAuthUser(session?.user ?? null);
-        setAuthReady(true);
-      }
-    });
-    return () => { active = false; data.subscription.unsubscribe(); };
-  }, []);
-  useEffect(() => {
-    let active = true;
-    async function resolveDestination() {
-      if (!authReady) return;
-      if (!authUser) { setAuthDestination("signed-out"); return; }
-      const role = await supabase.rpc("has_role", { _user_id: authUser.id, _role: "admin" });
-      if (!active) return;
-      if (role.error) {
-        setAuthDestination("pending");
-        await navigate({ to: "/pending-approval", replace: true });
-        return;
-      }
-      if (role.data) { setAuthDestination("admin"); return; }
-      const { data: profile, error } = await supabase.from("member_profiles")
-        .select("approval_status,email_verified_at")
-        .eq("user_id", authUser.id).maybeSingle();
-      if (!active) return;
-      if (error || !authUser.email_confirmed_at || !profile?.email_verified_at || profile.approval_status !== "approved") {
-        setAuthDestination("pending");
-        await navigate({ to: "/pending-approval", replace: true });
-        return;
-      }
-      // Approved members can browse the public homepage and enter the dashboard when they choose.
-      setAuthDestination("member");
-    }
-    void resolveDestination();
-    return () => { active = false; };
-  }, [authReady, authUser, navigate]);
-  const dashboardHref = "/dashboard";
 
   return (
     <main className="overflow-hidden bg-background font-sans text-foreground">
@@ -146,7 +94,7 @@ function Index() {
 
       {/* Hero */}
       <header id="top" className="flex min-h-screen flex-col items-center px-6 pb-16 pt-16 text-center md:px-20">
-        <SiteHeader authDestination={authDestination} dashboardHref={dashboardHref} />
+        <SiteHeader />
         <EventsCard />
         <HeroSlideshow />
         <p className="mt-10 max-w-xl leading-relaxed">

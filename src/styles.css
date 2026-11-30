@@ -33,6 +33,10 @@
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-brand: var(--ngabo-brand);
+  --color-brand-soft: var(--ngabo-brand-soft);
+  --color-brand-soft-strong: var(--ngabo-brand-soft-strong);
+  --color-brand-border: var(--ngabo-brand-border);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-whatsapp: var(--whatsapp);
@@ -66,6 +70,17 @@
 
 :root {
   --radius: 0.625rem;
+  --ngabo-brand: #DE3F20;
+  --ngabo-brand-soft: color-mix(in srgb, var(--ngabo-brand) 8%, var(--background));
+  --ngabo-brand-soft-strong: color-mix(in srgb, var(--ngabo-brand) 14%, var(--background));
+  --ngabo-brand-border: color-mix(in srgb, var(--ngabo-brand) 28%, var(--border));
+  --ngabo-forest: var(--ngabo-brand);
+  --ngabo-forest-deep: var(--ngabo-brand);
+  --ngabo-rust: var(--ngabo-brand);
+  --ngabo-cream: var(--background);
+  --ngabo-paper: var(--card);
+  --ngabo-sage: var(--ngabo-brand-soft);
+  --ngabo-ink: var(--foreground);
   --whatsapp: oklch(0.48 0.14 152);
   --whatsapp-foreground: oklch(1 0 0);
   --background: oklch(0.985 0.012 95);
@@ -74,67 +89,70 @@
   --card-foreground: oklch(0.22 0.012 55);
   --popover: oklch(0.998 0.006 95);
   --popover-foreground: oklch(0.22 0.012 55);
-  --primary: #DE3F20;
+  --primary: var(--ngabo-brand);
   --primary-foreground: oklch(0.99 0 0);
   --secondary: oklch(0.955 0.006 70);
   --secondary-foreground: oklch(0.32 0.012 55);
   --muted: oklch(0.955 0.015 95);
   --muted-foreground: oklch(0.52 0.015 55);
-  --accent: oklch(0.955 0.006 70);
-  --accent-foreground: oklch(0.32 0.012 55);
+  --accent: var(--ngabo-brand-soft);
+  --accent-foreground: var(--foreground);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.984 0.003 247.858);
   --border: oklch(0.90 0.018 105);
   --input: oklch(0.90 0.018 105);
-  --ring: #DE3F20;
-  --chart-1: #DE3F20;
+  --ring: var(--ngabo-brand);
+  --chart-1: var(--ngabo-brand);
   --chart-2: oklch(0.62 0.15 35);
   --chart-3: oklch(0.52 0.04 45);
   --chart-4: oklch(0.78 0.13 65);
   --chart-5: oklch(0.88 0.08 55);
   --sidebar: oklch(0.984 0.003 247.858);
   --sidebar-foreground: oklch(0.22 0.012 55);
-  --sidebar-primary: #DE3F20;
+  --sidebar-primary: var(--ngabo-brand);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.955 0.006 70);
+  --sidebar-accent: var(--ngabo-brand-soft);
   --sidebar-accent-foreground: oklch(0.22 0.012 55);
   --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: #DE3F20;
+  --sidebar-ring: var(--ngabo-brand);
 }
 
 .dark {
   --background: oklch(0.129 0.042 264.695);
+  --ngabo-brand-soft: color-mix(in srgb, var(--ngabo-brand) 20%, var(--background));
+  --ngabo-brand-soft-strong: color-mix(in srgb, var(--ngabo-brand) 28%, var(--background));
+  --ngabo-brand-border: color-mix(in srgb, var(--ngabo-brand) 38%, var(--border));
   --foreground: oklch(0.984 0.003 247.858);
   --card: oklch(0.208 0.042 265.755);
   --card-foreground: oklch(0.984 0.003 247.858);
   --popover: oklch(0.208 0.042 265.755);
   --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: #DE3F20;
+  --primary: var(--ngabo-brand);
   --primary-foreground: oklch(0.99 0 0);
   --secondary: oklch(0.279 0.041 260.031);
   --secondary-foreground: oklch(0.984 0.003 247.858);
   --muted: oklch(0.279 0.041 260.031);
   --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
+  --accent: var(--ngabo-brand-soft);
+  --accent-foreground: var(--foreground);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.984 0.003 247.858);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: #DE3F20;
-  --chart-1: oklch(0.488 0.243 264.376);
+  --ring: var(--ngabo-brand);
+  --chart-1: var(--ngabo-brand);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
   --sidebar: oklch(0.208 0.042 265.755);
   --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: #DE3F20;
+  --sidebar-primary: var(--ngabo-brand);
   --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.30 0.04 42);
-  --sidebar-accent-foreground: oklch(0.99 0 0);
+  --sidebar-accent: var(--ngabo-brand-soft);
+  --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
+  --sidebar-ring: var(--ngabo-brand);
 }
 
 @layer base {
@@ -170,23 +188,6 @@
 @utility placeholder-img { background: repeating-linear-gradient(45deg, var(--muted), var(--muted) 14px, oklch(0.92 0.015 60) 14px, oklch(0.92 0.015 60) 28px); }
 
 
-/* NGABO (MMA) brand foundations — shared by public and authenticated pages. */
-:root {
-  --ngabo-forest: var(--primary);
-  --ngabo-forest-deep: #cc0808;
-  --ngabo-rust: var(--primary);
-  --ngabo-cream: var(--background);
-  --ngabo-paper: #ffffff;
-  --ngabo-sage: #fff0f0;
-  --ngabo-ink: oklch(0.22 0.012 55);
-}
-
-
-/* Official NGABO brand color across public, member and admin surfaces. */
-:root{--ngabo-rust:#DE3F20;--ngabo-forest:#DE3F20;--ngabo-forest-deep:#cc0808;--ngabo-sage:#fff0f0}
-.dark{--primary:#DE3F20;--primary-foreground:oklch(0.99 0 0);--ring:#DE3F20}
-
-
 /* Dashboard-only rotating emphasis for the public news and updates link. */
 .mp-news-updates-top {
   display: flex;
@@ -195,7 +196,7 @@
   align-items: center;
   justify-content: center;
   padding: 7px 14px;
-  background: #fff0f0;
+  background: var(--ngabo-brand-soft);
   text-align: center;
 }
 .mp-news-updates-banner {
@@ -216,7 +217,7 @@
   position: relative;
   display: inline-grid;
   min-width: 4.6rem;
-  color: #DE3F20;
+  color: var(--ngabo-brand);
   font-weight: 800;
 }
 .mp-news-updates-words > span {
@@ -240,7 +241,7 @@
 }
 .mp-news-updates-words > span:nth-child(2),
 .mp-news-updates-words > span:nth-child(2)::after { animation-delay: 2s; }
-.mp-news-updates-banner:hover .mp-news-updates-words { color: #b83219; }
+.mp-news-updates-banner:hover .mp-news-updates-words { color: var(--ngabo-brand); }
 @keyframes mp-news-word-cycle {
   0%, 8% { opacity: 0; }
   14%, 38% { opacity: 1; }

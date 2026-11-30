@@ -130,7 +130,7 @@ export function AdminLearningSection({ initialSection = "members", fixedSection 
                 return (
                 <button type="button" key={key} role="tab" aria-selected={section === key} className="mp-tab" onClick={() => setSection(key)}>
                   <Icon className="mr-1 inline-block align-[-3px]" size={14} /> {label}
-                  {count > 0 ? <span className="ml-1 rounded-full bg-[#fff0f0] px-1.5 py-0.5 text-[11px] text-[#DE3F20]" aria-label={`${count} ${label.toLowerCase()}`}>{count > 99 ? "99+" : count}</span> : null}
+                  {count > 0 ? <span className="ml-1 rounded-full bg-brand-soft px-1.5 py-0.5 text-[11px] text-primary" aria-label={`${count} ${label.toLowerCase()}`}>{count > 99 ? "99+" : count}</span> : null}
                 </button>
               );})}
             </nav>}
@@ -297,7 +297,7 @@ function AdminSupport({ tickets }: { tickets: AdminTicket[] }) {
                 ))}
               </div>
               {active.status === "resolved" ? (
-                <p className="rounded-lg bg-[#f3f5ef] p-3 text-[12px] text-[#738078]">This ticket is closed. No further messages can be sent. The member must open a new request if more help is needed.</p>
+                <p className="rounded-lg bg-muted p-3 text-[12px] text-muted-foreground">This ticket is closed. No further messages can be sent. The member must open a new request if more help is needed.</p>
               ) : (
                 <form className="grid gap-3" onSubmit={send}>
                   <div className="mp-field"><Label htmlFor="admin-support-reply">Your reply</Label><Textarea id="admin-support-reply" required maxLength={5000} placeholder="Write a helpful response…" value={message} onChange={(event) => setMessage(event.target.value)} /></div>
@@ -385,7 +385,7 @@ function CourseManagement({ courses }: { courses: Course[] }) {
             <thead><tr><th>Course</th><th>Price</th><th>Member visibility</th><th>Created</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{courses.map((course) => (
               <tr key={course.id}>
-                <td><strong>{course.title}</strong><div className="mt-1 max-w-sm truncate text-[12px] text-[#777777]">{course.description}</div></td>
+                <td><strong>{course.title}</strong><div className="mt-1 max-w-sm truncate text-[12px] text-muted-foreground">{course.description}</div></td>
                 <td>{formatCoursePrice(course.price, course.currency)}</td>
                 <td><StatusPill status={course.is_active ? "active" : "archived"} /></td>
                 <td>{formatDate(course.created_at)}</td>
@@ -540,7 +540,7 @@ function QuizManagement({ quizzes, courses }: { quizzes: AdminQuiz[]; courses: C
             <thead><tr><th>Quiz</th><th>Course</th><th>Member visibility</th><th>Created</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{quizzes.map((quiz) => (
               <tr key={quiz.id}>
-                <td><strong>{quiz.title}</strong><div className="mt-1 max-w-sm truncate text-[12px] text-[#777777]">{quiz.description}</div></td>
+                <td><strong>{quiz.title}</strong><div className="mt-1 max-w-sm truncate text-[12px] text-muted-foreground">{quiz.description}</div></td>
                 <td>{courseName(quiz.course_id)}</td>
                 <td><StatusPill status={quiz.is_active ? "active" : "archived"} /></td>
                 <td>{formatDate((quiz as AdminQuiz & { created_at?: string }).created_at)}</td>
@@ -573,7 +573,7 @@ function QuizManagement({ quizzes, courses }: { quizzes: AdminQuiz[]; courses: C
                   <legend className="sr-only">Question {questionIndex + 1}</legend>
                   <div className="mp-question-editor-header"><span>Question {questionIndex + 1}</span>{draft.questions.length > 1 && <button className="mp-icon-button" type="button" aria-label={`Remove question ${questionIndex + 1}`} onClick={() => setDraft((current) => ({ ...current, questions: current.questions.filter((_, index) => index !== questionIndex) }))}><X size={14} /></button>}</div>
                   <div className="mp-field"><Label htmlFor={`quiz-prompt-${questionIndex}`}>Prompt</Label><Textarea id={`quiz-prompt-${questionIndex}`} required maxLength={1000} value={question.prompt} onChange={(event) => updateQuestion(questionIndex, { prompt: event.target.value })} placeholder="What would you like members to reflect on?" /></div>
-                  <div className="mt-3 flex items-center justify-between gap-3"><span className="mp-label">Answer choices <span className="font-normal text-[#929a92]">· mark the correct answer</span></span>{question.choices.length < 8 && <button type="button" className="text-[12px] font-bold text-[#DE3F20]" onClick={() => addChoice(questionIndex)}>Add choice</button>}</div>
+                  <div className="mt-3 flex items-center justify-between gap-3"><span className="mp-label">Answer choices <span className="font-normal text-muted-foreground">· mark the correct answer</span></span>{question.choices.length < 8 && <button type="button" className="text-[12px] font-bold text-primary" onClick={() => addChoice(questionIndex)}>Add choice</button>}</div>
                   {question.choices.map((choice, choiceIndex) => (
                     <div className="mp-question-choice" key={choiceIndex}>
                       <label className="mp-radio-label"><input type="radio" name={`correct-${questionIndex}`} checked={question.correct_index === choiceIndex} onChange={() => updateQuestion(questionIndex, { correct_index: choiceIndex })} aria-label={`Mark choice ${choiceIndex + 1} correct`} /> Correct</label>

@@ -3,8 +3,6 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import logoImage from "@/assets/ngabo-logo.jpg";
 
-type AuthDestination = "loading" | "signed-out" | "admin" | "member" | "pending";
-
 function Typewriter({ words }: { words: string[] }) {
   const [i, setI] = useState(0);
   const [text, setText] = useState(words[0] ?? "");
@@ -20,7 +18,7 @@ function Typewriter({ words }: { words: string[] }) {
   return <span>{text}<span className="ml-1 inline-block w-[3px] animate-pulse bg-primary align-middle" style={{ height: "0.9em" }} /></span>;
 }
 
-export function SiteHeader({ authDestination, dashboardHref, minimal = false }: { authDestination: AuthDestination; dashboardHref: string; minimal?: boolean }) {
+export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
   const [p, setP] = useState(0);
   const compact = p > 0.05;
   useEffect(() => {
@@ -72,17 +70,23 @@ export function SiteHeader({ authDestination, dashboardHref, minimal = false }: 
       <div className="pointer-events-none fixed inset-x-0 top-0 z-50">
         <div className="absolute inset-x-0 top-0 h-24 bg-background/90 shadow-sm backdrop-blur" style={{ opacity: p }} />
         <div
-          className="relative grid grid-cols-[76px_minmax(0,1fr)_76px] items-center gap-x-1 px-4 md:grid-cols-[96px_minmax(0,1fr)_96px] md:px-6"
+          className="relative grid grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-x-1 px-3 sm:grid-cols-[60px_minmax(0,1fr)_auto] sm:px-4 md:grid-cols-[96px_minmax(0,1fr)_auto] md:gap-x-2 md:px-6"
           style={{ top: 64 - p * 48, "--header-progress": p } as CSSProperties}
         >
           <div className="relative flex h-12 items-center md:h-14">
             <a href="#top" aria-label="NGABO (MMA) home" className={`pointer-events-auto absolute left-0 transition-opacity duration-200 motion-reduce:transition-none ${!minimal && compact ? "pointer-events-none opacity-0" : "opacity-100"}`} tabIndex={!minimal && compact ? -1 : 0} aria-hidden={!minimal && compact}>
               <img src={logoImage} alt="NGABO (MMA) logo" className="h-12 w-12 rounded-full object-cover shadow-md transition-transform hover:scale-105 md:h-14 md:w-14" />
             </a>
-            {!minimal && (authDestination === "loading" ? <Button size="sm" variant="outline" disabled className={`pointer-events-auto absolute left-0 h-9 px-2 transition-all duration-200 motion-reduce:transition-none md:px-3 ${compact ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"}`} tabIndex={-1} aria-hidden={!compact}>Checking…</Button> : authDestination === "signed-out" ? <Button asChild size="sm" variant="outline" className={`pointer-events-auto absolute left-0 h-9 px-2 transition-all duration-200 motion-reduce:transition-none md:px-3 ${compact ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"}`} tabIndex={compact ? 0 : -1} aria-hidden={!compact}><a href="/auth?mode=signup">Register</a></Button> : <Button asChild size="sm" variant="outline" className={`pointer-events-auto absolute left-0 h-9 px-2 transition-all duration-200 motion-reduce:transition-none md:px-3 ${compact ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"}`} tabIndex={compact ? 0 : -1} aria-hidden={!compact}><Link to={dashboardHref}>{authDestination === "admin" ? "Admin" : "Dashboard"}</Link></Button>)}
           </div>
-          <h1 className="text-[length:calc(40px*(1-var(--header-progress)*0.2))] font-black leading-none text-primary md:text-[length:calc(128px*(1-var(--header-progress)*0.62))]">NGABO</h1>
-          {!minimal && (authDestination === "loading" ? <Button size="sm" disabled className="pointer-events-auto h-9 justify-self-end">Checking session…</Button> : authDestination === "signed-out" ? <Button asChild size="sm" className="pointer-events-auto h-9 justify-self-end"><Link to="/auth">Login</Link></Button> : authDestination === "admin" ? <Button asChild size="sm" className="pointer-events-auto h-9 justify-self-end"><Link to="/admin">Admin</Link></Button> : <Button asChild size="sm" className="pointer-events-auto h-9 justify-self-end"><Link to={dashboardHref}>{authDestination === "member" ? "Dashboard" : "Status"}</Link></Button>)}
+          <h1 className="text-[length:calc(32px*(1-var(--header-progress)*0.2))] font-black leading-none text-primary sm:text-[length:calc(40px*(1-var(--header-progress)*0.2))] md:text-[length:calc(128px*(1-var(--header-progress)*0.62))]">NGABO</h1>
+          <div className="pointer-events-auto flex items-center justify-self-end gap-1 sm:gap-2">
+            <Button asChild size="sm" variant="outline" className="h-8 px-1.5 text-[11px] sm:h-9 sm:px-2 sm:text-xs md:px-3">
+              <a href="/auth?mode=signup">Register</a>
+            </Button>
+            <Button asChild size="sm" className="h-8 px-1.5 text-[11px] sm:h-9 sm:px-2 sm:text-xs md:px-3">
+              <Link to="/auth">Login</Link>
+            </Button>
+          </div>
           <p className="col-start-2 mt-2 min-h-[1.2em] whitespace-nowrap text-[length:calc(12px*(1-var(--header-progress)*0.2))] font-extrabold uppercase md:text-[length:calc(48px*(1-var(--header-progress)*0.62))]"><Typewriter words={["(MMA) Net Work", "Ministries"]} /></p>
         </div>
       </div>

@@ -69,7 +69,7 @@ function PendingApprovalPage() {
   function pageShell(content: ReactNode) {
     return (
       <div className="min-h-screen bg-background">
-        <SiteHeader authDestination="pending" dashboardHref="/pending-approval" minimal />
+        <SiteHeader minimal />
         {content}
         {hasSession && <SupportFab unreadCount={0} greeting onClick={() => void navigate({ to: "/member-support" })} />}
       </div>
