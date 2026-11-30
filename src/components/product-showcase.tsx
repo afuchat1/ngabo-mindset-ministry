@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { Button } from './ui/button';
 import { ProductCover } from './product-cover';
@@ -7,14 +7,31 @@ import { productsOptions } from '@/lib/products.query';
 import { chooseProductPreviews, selectProductPreview, productsForPlacement, type Product } from '@/lib/products';
 
 export function ProductShowcase() {
-  const { data } = useSuspenseQuery(productsOptions);
+  const { data, isError, isPending } = useQuery(productsOptions);
+  const products = data?.products ?? [];
   const [previews, setPreviews] = useState<Product[]>([]);
   const strip = useRef<HTMLDivElement>(null);
-  const signature = data.products.map(product => `${product.id}:${product.placement}`).join(',');
-  const topProducts = productsForPlacement(data.products, 'top');
-  useEffect(() => { setPreviews(chooseProductPreviews(data.products)); }, [signature]);
-  if (!data.products.length || data.unavailable) return null;
-  const visible = previews.map(product => data.products.find(current => current.id === product.id) ?? product);
+  const topProducts = productsForPlacement(products, 'top');
+  useEffect(() => { setPreviews(chooseProductPreviews(data?.products ?? [])); }, [data?.products]);
+  if (isPending) {
+    return (
+      <section aria-busy="true" aria-labelledby="products-heading" className="mx-auto w-full max-w-6xl px-6 pb-16 pt-8 md:px-12">
+        <h2 id="products-heading" className="mb-6 text-3xl font-extrabold">Our products</h2>
+        <p role="status" className="text-sm text-muted-foreground">Loading product highlights…</p>
+      </section>
+    );
+  }
+  if (isError) {
+    return (
+      <section aria-labelledby="products-heading" className="mx-auto w-full max-w-6xl px-6 pb-16 pt-8 md:px-12">
+        <h2 id="products-heading" className="mb-6 text-3xl font-extrabold">Our products</h2>
+        <p role="status" className="text-sm text-muted-foreground">Product highlights are temporarily unavailable.</p>
+      </section>
+    );
+  }
+  if (!data || !products.length || data.unavailable) return null;
+  const selectedPreviews = previews.length ? previews : chooseProductPreviews(products);
+  const visible = selectedPreviews.map(product => products.find(current => current.id === product.id) ?? product);
   return <section aria-labelledby="products-heading" className="mx-auto w-full max-w-6xl px-6 pb-16 pt-8 md:px-12">
     <div className="mb-6 flex items-center justify-between gap-4"><h2 id="products-heading" className="text-3xl font-extrabold">Our products</h2>{topProducts.length > 0 && <div className="flex gap-2"><Button variant="outline" size="icon" title="Previous covers" aria-label="Previous covers" onClick={() => strip.current?.scrollBy({ left: -280, behavior: 'smooth' })}><ArrowLeft /></Button><Button variant="outline" size="icon" title="Next covers" aria-label="Next covers" onClick={() => strip.current?.scrollBy({ left: 280, behavior: 'smooth' })}><ArrowRight /></Button></div>}</div>
     {topProducts.length > 0 && <div ref={strip} aria-label="Product covers" tabIndex={0} className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-5">

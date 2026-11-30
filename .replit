@@ -1,4 +1,4 @@
-modules = ["web", "bun-1.3", "nodejs-22"]
+modules = ["web", "bun-1.3", "nodejs-22", "python-base-3.13"]
 
 [workflows]
 runButton = "Project"

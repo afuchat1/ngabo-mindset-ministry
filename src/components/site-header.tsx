@@ -7,7 +7,7 @@ type AuthDestination = "loading" | "signed-out" | "admin" | "member" | "pending"
 
 function Typewriter({ words }: { words: string[] }) {
   const [i, setI] = useState(0);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(words[0] ?? "");
   const [del, setDel] = useState(false);
   useEffect(() => {
     const word = words[i % words.length] ?? "";

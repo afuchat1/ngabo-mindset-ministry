@@ -16,6 +16,26 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from '@/integrations/supabase/client';
 import { Toaster } from '@/components/ui/sonner';
 
+const siteStructuredData = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://ngabomma.org/#organization",
+      "name": "NGABO (MMA) Network & Ministries",
+      "url": "https://ngabomma.org/",
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://ngabomma.org/#website",
+      "url": "https://ngabomma.org/",
+      "name": "NGABO (MMA) Network & Ministries",
+      "publisher": { "@id": "https://ngabomma.org/#organization" },
+      "inLanguage": "en-UG",
+    },
+  ],
+}).replace(/</g, "\\u003c");
+
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -87,9 +107,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "googlebot", content: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" },
       { name: "application-name", content: "NGABO (MMA) Network & Ministries" },
       { name: "author", content: "NGABO (MMA) Network & Ministries" },
+      { name: "theme-color", content: "#fcf8ef" },
       { property: "og:title", content: "NGABO (MMA) Network & Ministries | Apostle Ngabo Alex" },
       { property: "og:description", content: "Official website of Apostle Ngabo Alex and NGABO (MMA) Network & Ministries. Ministry, leadership coaching, teaching and conferences in Uganda and Sweden." },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "NGABO (MMA) Network & Ministries" },
+      { property: "og:locale", content: "en_UG" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:title", content: "NGABO (MMA) Network & Ministries | Apostle Ngabo Alex" },
       { name: "twitter:description", content: "Official website of Apostle Ngabo Alex. Ministry, leadership coaching, teaching and conferences in Uganda and Sweden." },
@@ -116,6 +139,7 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="en">
       <head>
         <HeadContent />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: siteStructuredData }} />
       </head>
       <body>
         {children}

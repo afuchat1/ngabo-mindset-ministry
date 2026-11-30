@@ -2,7 +2,6 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { EventsCard } from '@/components/events-card';
 import { ProductShowcase } from '@/components/product-showcase';
 import { HeroSlideshow } from '@/components/hero-slideshow';
-import { productsOptions } from '@/lib/products.query';
 import { WhatsAppContact } from '@/components/whatsapp-contact';
 import { Button } from '@/components/ui/button';
 import { SiteHeader } from '@/components/site-header';
@@ -22,30 +21,33 @@ import footerImage from "@/assets/footer-network.jpg";
 import logoImage from "@/assets/ngabo-logo.jpg";
 
 export const Route = createFileRoute("/")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(productsOptions),
   head: () => ({
     meta: [
       { title: "Apostle Ngabo Alex | NGABO (MMA) Network & Ministries" },
-      { name: "description", content: "Visit the official website of Apostle Ngabo Alex and NGABO (MMA) Network & Ministries for ministry, leadership coaching, teaching and conferences in Uganda and Sweden." },
+      { name: "description", content: "Official website of Apostle Ngabo Alex and NGABO (MMA) Network & Ministries, featuring ministry, leadership coaching, teaching and conferences in Uganda and Sweden." },
       { name: "robots", content: "index, follow, max-image-preview:large" },
       { property: "og:title", content: "Apostle Ngabo Alex | NGABO (MMA)" },
-      { property: "og:description", content: "Official website of Apostle Ngabo Alex and NGABO (MMA) Network & Ministries. Ministry, leadership coaching, teaching and conferences in Uganda and Sweden." },
+      { property: "og:description", content: "Official website of Apostle Ngabo Alex and NGABO (MMA) Network & Ministries, featuring ministry, leadership coaching, teaching and conferences in Uganda and Sweden." },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://ngabomma.org/" },
       { property: "og:site_name", content: "NGABO (MMA) Network & Ministries" },
-      
+      { property: "og:locale", content: "en_UG" },
+      { property: "og:image", content: "https://ngabomma.org/og-image.jpg" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: "Apostle Ngabo Alex and NGABO (MMA) Network & Ministries" },
       { name: "twitter:title", content: "Apostle Ngabo Alex | NGABO (MMA) Network & Ministries" },
-      { name: "twitter:description", content: "Official website of Apostle Ngabo Alex and NGABO (MMA) Network & Ministries in Uganda and Sweden." },
-      { name: "twitter:card", content: "summary" },
+      { name: "twitter:description", content: "Official website of Apostle Ngabo Alex and NGABO (MMA) Network & Ministries, featuring ministry, leadership coaching, teaching and conferences in Uganda and Sweden." },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: "https://ngabomma.org/og-image.jpg" },
     ],
     links: [{ rel: "canonical", href: "https://ngabomma.org/" }],
   }),
   component: Index,
 });
 
-function useReveal(enabled: boolean) {
+function useReveal() {
   useEffect(() => {
-    if (!enabled) return;
     const els = document.querySelectorAll(".reveal");
     if (!("IntersectionObserver" in window)) {
       els.forEach((el) => el.classList.add("is-visible"));
@@ -62,7 +64,7 @@ function useReveal(enabled: boolean) {
     );
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, [enabled]);
+  }, []);
 }
 
 function Photo({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
@@ -91,7 +93,7 @@ function Index() {
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [authDestination, setAuthDestination] = useState<"loading" | "signed-out" | "admin" | "member" | "pending">("loading");
-  useReveal(authDestination !== "loading");
+  useReveal();
   useEffect(() => {
     let active = true;
     supabase.auth.getSession().then(({ data, error }) => {
@@ -138,10 +140,6 @@ function Index() {
   }, [authReady, authUser, navigate]);
   const dashboardHref = "/dashboard";
 
-  // Keep the public page hidden until Supabase has resolved the session and the
-  // correct signed-in destination has been determined. No session-check text is shown.
-  if (authDestination === "loading") return null;
-
   return (
     <main className="overflow-hidden bg-background font-sans text-foreground">
       <WhatsAppContact />
@@ -151,10 +149,10 @@ function Index() {
         <SiteHeader authDestination={authDestination} dashboardHref={dashboardHref} />
         <EventsCard />
         <HeroSlideshow />
-        <p className="animate-rise mt-10 max-w-xl leading-relaxed" style={{ animationDelay: ".5s" }}>
+        <p className="mt-10 max-w-xl leading-relaxed">
           <strong>Apostle. Coach. Teacher.</strong> Empowering ministers and encouraging societies to embrace social media in the advancing times of AI technology.
         </p>
-        <a href="#contact" className="animate-rise mt-8 inline-flex items-center gap-3 rounded-full bg-primary px-8 py-4 font-bold text-primary-foreground transition-transform hover:scale-105" style={{ animationDelay: ".6s" }}>
+        <a href="#contact" className="mt-8 inline-flex items-center gap-3 rounded-full bg-primary px-8 py-4 font-bold text-primary-foreground transition-transform hover:scale-105">
           Book Apostle Ngabo <ArrowRight className="h-4 w-4" />
         </a>
         <a href="#about" aria-label="Scroll down" className="mt-10 animate-bob"><ArrowDown className="h-10 w-10" strokeWidth={1} /></a>
