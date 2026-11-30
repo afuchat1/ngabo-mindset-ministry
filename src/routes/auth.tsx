@@ -375,47 +375,47 @@ function AuthPage() {
                       </Button>
                     </div>
                   )}
-              <div className="space-y-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} required /></div>
-              <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
-                <div className="relative">
-                  <Input
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete={signup ? 'new-password' : 'current-password'}
-                    minLength={signup ? 10 : undefined}
-                    value={password}
-                    onChange={event => setPassword(event.target.value)}
-                    className="pr-11"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(value => !value)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    aria-pressed={showPassword}
-                    className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                  </button>
-                </div>
-                {signup && <p className="text-xs text-muted-foreground">Use at least 10 characters.</p>}
-              </div>
+                  <div className="space-y-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} required /></div>
+                  <div className="space-y-2">
+                    <Label htmlFor="password">Password</Label>
+                    <div className="relative">
+                      <Input
+                        id="password"
+                        type={showPassword ? 'text' : 'password'}
+                        autoComplete={signup ? 'new-password' : 'current-password'}
+                        minLength={signup ? 10 : undefined}
+                        value={password}
+                        onChange={event => setPassword(event.target.value)}
+                        className="pr-11"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(value => !value)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        aria-pressed={showPassword}
+                        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      </button>
+                    </div>
+                    {signup && <p className="text-xs text-muted-foreground">Use at least 10 characters.</p>}
+                  </div>
+                </>
+              )}
               {(!signup || signupStep === 2) && <HumanVerification onToken={setHumanToken} resetSignal={humanResetSignal} />}
               {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
               {message && <p role="status" className="flex gap-2 rounded-lg bg-primary/10 p-3 text-sm text-foreground"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />{message}</p>}
               {canResend && <Button type="button" variant="outline" className="w-full" disabled={busy || !email.trim()} onClick={resendVerification}>Resend verification email</Button>}
-                  {signup && signupStep === 1 ? (
-                    <Button type="submit" disabled={busy} className="w-full">
-                      Continue to account details <ArrowRight className="size-4" />
-                    </Button>
-                  ) : (
-                    <Button type="submit" disabled={busy || !humanToken} className="w-full">
-                      {signup ? <UserPlus /> : <LogIn />}
-                      {busy ? 'Please wait…' : signup ? 'Create my account' : 'Sign in with email'}
-                    </Button>
-                  )}
-                </>
+              {signup && signupStep === 1 ? (
+                <Button type="submit" disabled={busy} className="w-full">
+                  Continue to account details <ArrowRight className="size-4" />
+                </Button>
+              ) : (
+                <Button type="submit" disabled={busy || !humanToken} className="w-full">
+                  {signup ? <UserPlus /> : <LogIn />}
+                  {busy ? 'Please wait…' : signup ? 'Create my account' : 'Sign in with email'}
+                </Button>
               )}
             </form>
 
