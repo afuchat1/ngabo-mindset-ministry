@@ -263,7 +263,7 @@ function AuthPage() {
           <section className="w-full max-w-md rounded-2xl border border-border/80 bg-card p-6 shadow-sm sm:p-8">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Member access</p>
             <h1 className="mt-2 text-2xl font-bold tracking-tight">{signup ? 'Create your account' : 'Welcome back'}</h1>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{signup ? 'New to NGABO (MMA)? You are in the right place. Create your member account in a few guided steps, then verify your email.' : 'Choose how you’d like to sign in to your account.'}</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{signup ? 'New to NGABO (MMA)? Select “Create account with email” to begin. You’ll add your personal details, set up your sign-in, and verify your email before your membership request is reviewed.' : 'Choose how you’d like to sign in to your account.'}</p>
             {error && <p role="alert" className="mt-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
             <div className="mt-6 space-y-3">
               <Button
@@ -369,7 +369,7 @@ function AuthPage() {
                   {signup && (
                     <div className="mb-2">
                       <h2 className="text-lg font-bold">Set up your sign-in</h2>
-                      <p className="mt-1 text-sm text-muted-foreground">Use an email address you can access and create a strong password for your account.</p>
+                      <p className="mt-1 text-sm text-muted-foreground">Use an email address you can access and create a strong password for your account. After registration, verify your email; our team will then review your membership request.</p>
                       <Button type="button" variant="ghost" className="-ml-3 mt-2 h-8 px-3 text-sm text-muted-foreground" onClick={() => { setError(''); setSignupStep(1); }}>
                         <ArrowLeft className="size-4" /> Edit personal details
                       </Button>
