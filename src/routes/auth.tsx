@@ -1,14 +1,14 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState, type FormEvent } from 'react';
 import { HumanVerification } from '@/components/human-verification';
-import { ArrowLeft, CheckCircle2, Eye, EyeOff, LogIn, UserPlus } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, LogIn, UserPlus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { AuthBrandHeader } from '@/components/auth-brand-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { genderOptions, signupSchema } from '@/lib/member-platform';
+import { genderOptions, memberProfileSchema, signupSchema } from '@/lib/member-platform';
 
 export const Route = createFileRoute('/auth')({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -35,6 +35,7 @@ function AuthPage() {
   const { mode: requestedMode } = Route.useSearch();
   const [mode, setMode] = useState<'signin' | 'signup'>(requestedMode);
   const [step, setStep] = useState<'choice' | 'email'>('choice');
+  const [signupStep, setSignupStep] = useState<1 | 2>(1);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -110,6 +111,16 @@ function AuthPage() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (mode === 'signup' && signupStep === 1) {
+      const profile = memberProfileSchema.safeParse({ first_name: firstName, last_name: lastName, phone, country, age, gender });
+      if (!profile.success) {
+        setError(profile.error.issues[0]?.message ?? 'Please check your personal details.');
+        return;
+      }
+      setError('');
+      setSignupStep(2);
+      return;
+    }
     setBusy(true);
     setError('');
     setMessage('');
@@ -252,7 +263,7 @@ function AuthPage() {
           <section className="w-full max-w-md rounded-2xl border border-border/80 bg-card p-6 shadow-sm sm:p-8">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Member access</p>
             <h1 className="mt-2 text-2xl font-bold tracking-tight">{signup ? 'Create your account' : 'Welcome back'}</h1>
-            <p className="mt-2 text-sm text-muted-foreground">Choose how you’d like to continue.</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{signup ? 'New to NGABO (MMA)? Select “Create account with email” to begin. You’ll add your personal details, set up your sign-in, and verify your email before your membership request is reviewed.' : 'Choose how you’d like to sign in to your account.'}</p>
             {error && <p role="alert" className="mt-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
             <div className="mt-6 space-y-3">
               <Button
@@ -263,10 +274,11 @@ function AuthPage() {
                   setError('');
                   setMessage('');
                   setCanResend(false);
+                  setSignupStep(1);
                   setStep('email');
                 }}
               >
-                Continue with email
+                {signup ? 'Create account with email' : 'Continue with email'}
               </Button>
               <Button
                 type="button"
@@ -276,7 +288,7 @@ function AuthPage() {
                 onClick={() => void continueWithGoogle()}
               >
                 <GoogleMark />
-                {busy ? 'Connecting…' : 'Continue with Google'}
+                {busy ? 'Connecting…' : signup ? 'Create account with Google' : 'Continue with Google'}
               </Button>
             </div>
           </section>
@@ -294,19 +306,35 @@ function AuthPage() {
               }}
             >
               <ArrowLeft className="size-4" />
-              Back to sign-in options
+              Back to {signup ? 'registration options' : 'sign-in options'}
             </Button>
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Member access</p>
               <h1 className="mt-2 text-2xl font-bold tracking-tight">{signup ? 'Create your account' : 'Welcome back'}</h1>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {signup ? 'Create a profile to request access to the member learning space.' : 'Sign in to continue to your member or administrator dashboard.'}
+                {signup ? 'Follow the steps below to create your member profile. You will review your personal details first, then add your sign-in information.' : 'Sign in to continue to your member or administrator dashboard.'}
               </p>
             </div>
 
-            <form onSubmit={submit} className="mt-6 space-y-4">
-              {signup && (
+            {signup && (
+              <div className="mt-6 mb-7">
+                <div className="mb-3 flex items-center justify-between text-xs font-semibold">
+                  <span className={signupStep === 1 ? 'text-primary' : 'text-muted-foreground'}>1. Personal details</span>
+                  <span className={signupStep === 2 ? 'text-primary' : 'text-muted-foreground'}>2. Account security</span>
+                </div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                  <div className={`h-full rounded-full bg-primary transition-all duration-300 ${signupStep === 1 ? 'w-1/2' : 'w-full'}`} />
+                </div>
+              </div>
+            )}
+
+            <form onSubmit={submit} className="space-y-4">
+              {signup && signupStep === 1 && (
                 <>
+                  <div className="mb-2">
+                    <h2 className="text-lg font-bold">Your personal details</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">Tell us a little about yourself. All fields are required unless marked optional.</p>
+                  </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2"><Label htmlFor="first-name">First name</Label><Input id="first-name" autoComplete="given-name" value={firstName} onChange={event => setFirstName(event.target.value)} required /></div>
                     <div className="space-y-2"><Label htmlFor="last-name">Last name</Label><Input id="last-name" autoComplete="family-name" value={lastName} onChange={event => setLastName(event.target.value)} required /></div>
@@ -336,45 +364,64 @@ function AuthPage() {
                   </div>
                 </>
               )}
-              <div className="space-y-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} required /></div>
-              <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
-                <div className="relative">
-                  <Input
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete={signup ? 'new-password' : 'current-password'}
-                    minLength={signup ? 10 : undefined}
-                    value={password}
-                    onChange={event => setPassword(event.target.value)}
-                    className="pr-11"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(value => !value)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    aria-pressed={showPassword}
-                    className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                  </button>
-                </div>
-                {signup && <p className="text-xs text-muted-foreground">Use at least 10 characters.</p>}
-              </div>
-              <HumanVerification onToken={setHumanToken} resetSignal={humanResetSignal} />
+              {(!signup || signupStep === 2) && (
+                <>
+                  {signup && (
+                    <div className="mb-2">
+                      <h2 className="text-lg font-bold">Set up your sign-in</h2>
+                      <p className="mt-1 text-sm text-muted-foreground">Use an email address you can access and create a strong password for your account. After registration, verify your email; our team will then review your membership request.</p>
+                      <Button type="button" variant="ghost" className="-ml-3 mt-2 h-8 px-3 text-sm text-muted-foreground" onClick={() => { setError(''); setSignupStep(1); }}>
+                        <ArrowLeft className="size-4" /> Edit personal details
+                      </Button>
+                    </div>
+                  )}
+                  <div className="space-y-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} required /></div>
+                  <div className="space-y-2">
+                    <Label htmlFor="password">Password</Label>
+                    <div className="relative">
+                      <Input
+                        id="password"
+                        type={showPassword ? 'text' : 'password'}
+                        autoComplete={signup ? 'new-password' : 'current-password'}
+                        minLength={signup ? 10 : undefined}
+                        value={password}
+                        onChange={event => setPassword(event.target.value)}
+                        className="pr-11"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(value => !value)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        aria-pressed={showPassword}
+                        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      </button>
+                    </div>
+                    {signup && <p className="text-xs text-muted-foreground">Use at least 10 characters.</p>}
+                  </div>
+                </>
+              )}
+              {(!signup || signupStep === 2) && <HumanVerification onToken={setHumanToken} resetSignal={humanResetSignal} />}
               {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
               {message && <p role="status" className="flex gap-2 rounded-lg bg-primary/10 p-3 text-sm text-foreground"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />{message}</p>}
               {canResend && <Button type="button" variant="outline" className="w-full" disabled={busy || !email.trim()} onClick={resendVerification}>Resend verification email</Button>}
-              <Button disabled={busy || !humanToken} className="w-full">
-                {signup ? <UserPlus /> : <LogIn />}
-                {busy ? 'Please wait…' : signup ? 'Create account with email' : 'Sign in with email'}
-              </Button>
+              {signup && signupStep === 1 ? (
+                <Button type="submit" disabled={busy} className="w-full">
+                  Continue to account details <ArrowRight className="size-4" />
+                </Button>
+              ) : (
+                <Button type="submit" disabled={busy || !humanToken} className="w-full">
+                  {signup ? <UserPlus /> : <LogIn />}
+                  {busy ? 'Please wait…' : signup ? 'Create my account' : 'Sign in with email'}
+                </Button>
+              )}
             </form>
 
             <p className="mt-6 text-center text-sm text-muted-foreground">
               {signup ? 'Already have an account?' : 'New to the member space?'}{' '}
-              <button type="button" onClick={() => { setMode(signup ? 'signin' : 'signup'); setError(''); setMessage(''); setCanResend(false); }} className="font-bold text-primary underline-offset-4 hover:underline">
+              <button type="button" onClick={() => { setMode(signup ? 'signin' : 'signup'); setSignupStep(1); setError(''); setMessage(''); setCanResend(false); }} className="font-bold text-primary underline-offset-4 hover:underline">
                 {signup ? 'Sign in' : 'Create an account'}
               </button>
             </p>

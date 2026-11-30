@@ -103,6 +103,14 @@ function Index() {
         <a href="#contact" className="mt-8 inline-flex items-center gap-3 rounded-full bg-primary px-8 py-4 font-bold text-primary-foreground transition-transform hover:scale-105">
           Book Apostle Ngabo <ArrowRight className="h-4 w-4" />
         </a>
+        <div className="mt-8 flex flex-col items-center gap-2 text-sm sm:flex-row sm:gap-3">
+          <span className="text-muted-foreground">New to our member space?</span>
+          <a href="/auth?mode=signup" className="inline-flex items-center gap-2 font-bold text-primary underline-offset-4 hover:underline">
+            Create your member account <ArrowRight className="h-4 w-4" />
+          </a>
+          <span className="hidden text-muted-foreground sm:inline">·</span>
+          <a href="/auth" className="font-semibold text-foreground underline-offset-4 hover:underline">Already a member? Sign in</a>
+        </div>
         <a href="#about" aria-label="Scroll down" className="mt-10 animate-bob"><ArrowDown className="h-10 w-10" strokeWidth={1} /></a>
       </header>
       <ProductShowcase />
