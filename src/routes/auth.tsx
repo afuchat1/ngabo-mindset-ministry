@@ -299,7 +299,7 @@ function AuthPage() {
           <section className="w-full max-w-md rounded-2xl border border-border/80 bg-card p-6 shadow-sm sm:p-8">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Member access</p>
             <h1 className="mt-2 text-2xl font-bold tracking-tight">{signup ? 'Create your account' : 'Welcome back'}</h1>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{signup ? 'New to NGABO (MMA)? Select “Create account with email” to begin. You’ll add your personal details, set up your sign-in, and verify your email before your membership request is reviewed.' : 'Choose how you’d like to sign in to your account.'}</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{signup ? 'Create your NGABO (MMA) member account.' : 'Choose how you’d like to sign in to your account.'}</p>
             {error && <p role="alert" className="mt-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
             <div className="mt-6 space-y-3">
               <Button
@@ -347,16 +347,14 @@ function AuthPage() {
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Member access</p>
               <h1 className="mt-2 text-2xl font-bold tracking-tight">{signup ? 'Create your account' : 'Welcome back'}</h1>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {signup ? 'Follow the steps below to create your member profile. You will review your personal details first, then add your sign-in information.' : 'Sign in to continue to your member or administrator dashboard.'}
-              </p>
+              {!signup && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Sign in to continue to your member or administrator dashboard.</p>}
             </div>
 
             {signup && (
               <div className="mt-6 mb-7">
                 <div className="mb-3 flex items-center justify-between text-xs font-semibold">
-                  <span className={signupStep === 1 ? 'text-primary' : 'text-muted-foreground'}>1. Personal details</span>
-                  <span className={signupStep === 2 ? 'text-primary' : 'text-muted-foreground'}>2. Account security</span>
+                  <span className={signupStep === 1 ? 'text-primary' : 'text-muted-foreground'}>Personal details</span>
+                  <span className={signupStep === 2 ? 'text-primary' : 'text-muted-foreground'}>Account details</span>
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                   <div className={`h-full rounded-full bg-primary transition-all duration-300 ${signupStep === 1 ? 'w-1/2' : 'w-full'}`} />
@@ -367,10 +365,7 @@ function AuthPage() {
             <form onSubmit={submit} className="space-y-4">
               {signup && signupStep === 1 && (
                 <>
-                  <div className="mb-2">
-                    <h2 className="text-lg font-bold">Your personal details</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">Tell us a little about yourself. All fields are required unless marked optional.</p>
-                  </div>
+                  <h2 className="mb-2 text-lg font-bold">Your personal details</h2>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2"><Label htmlFor="first-name">First name</Label><Input id="first-name" autoComplete="given-name" value={firstName} onChange={event => setFirstName(event.target.value)} required /></div>
                     <div className="space-y-2"><Label htmlFor="last-name">Last name</Label><Input id="last-name" autoComplete="family-name" value={lastName} onChange={event => setLastName(event.target.value)} required /></div>
@@ -405,7 +400,6 @@ function AuthPage() {
                   {signup && (
                     <div className="mb-2">
                       <h2 className="text-lg font-bold">Set up your sign-in</h2>
-                      <p className="mt-1 text-sm text-muted-foreground">Use an email address you can access and create a strong password for your account. After registration, verify your email; our team will then review your membership request.</p>
                       <Button type="button" variant="ghost" className="-ml-3 mt-2 h-8 px-3 text-sm text-muted-foreground" onClick={() => { setError(''); setSignupStep(1); }}>
                         <ArrowLeft className="size-4" /> Edit personal details
                       </Button>
@@ -435,7 +429,7 @@ function AuthPage() {
                         {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                       </button>
                     </div>
-                    {signup && <p className="text-xs text-muted-foreground">Use at least 10 characters.</p>}
+                    {signup && <p className="text-xs text-muted-foreground">Minimum 10 characters.</p>}
                   </div>
                 </>
               )}
@@ -445,7 +439,7 @@ function AuthPage() {
               {canResend && <Button type="button" variant="outline" className="w-full" disabled={busy || !email.trim()} onClick={resendVerification}>Resend verification email</Button>}
               {signup && signupStep === 1 ? (
                 <Button type="submit" disabled={busy} className="w-full">
-                  Continue to account details <ArrowRight className="size-4" />
+                  Continue <ArrowRight className="size-4" />
                 </Button>
               ) : (
                 <Button type="submit" disabled={busy || !humanToken} className="w-full">
