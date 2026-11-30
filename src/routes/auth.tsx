@@ -347,9 +347,7 @@ function AuthPage() {
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Member access</p>
               <h1 className="mt-2 text-2xl font-bold tracking-tight">{signup ? 'Create your account' : 'Welcome back'}</h1>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {signup ? '' : 'Sign in to continue to your member or administrator dashboard.'}
-              </p>
+              {!signup && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Sign in to continue to your member or administrator dashboard.</p>}
             </div>
 
             {signup && (
@@ -367,10 +365,7 @@ function AuthPage() {
             <form onSubmit={submit} className="space-y-4">
               {signup && signupStep === 1 && (
                 <>
-                  <div className="mb-2">
-                    <h2 className="text-lg font-bold">Your personal details</h2>
-                    
-                  </div>
+                  <h2 className="mb-2 text-lg font-bold">Your personal details</h2>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2"><Label htmlFor="first-name">First name</Label><Input id="first-name" autoComplete="given-name" value={firstName} onChange={event => setFirstName(event.target.value)} required /></div>
                     <div className="space-y-2"><Label htmlFor="last-name">Last name</Label><Input id="last-name" autoComplete="family-name" value={lastName} onChange={event => setLastName(event.target.value)} required /></div>
@@ -405,7 +400,6 @@ function AuthPage() {
                   {signup && (
                     <div className="mb-2">
                       <h2 className="text-lg font-bold">Set up your sign-in</h2>
-                      
                       <Button type="button" variant="ghost" className="-ml-3 mt-2 h-8 px-3 text-sm text-muted-foreground" onClick={() => { setError(''); setSignupStep(1); }}>
                         <ArrowLeft className="size-4" /> Edit personal details
                       </Button>
