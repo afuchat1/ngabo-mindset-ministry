@@ -15,9 +15,13 @@ export const Route = createFileRoute('/_member')({
     if (admin.data || support.data) throw redirect({ to: '/admin' });
 
     if (!data.user.email_confirmed_at) throw redirect({ to: '/pending-approval' });
-    const profile = await supabase.from('member_profiles').select('approval_status,email_verified_at')
+    const profile = await supabase.from('member_profiles').select('first_name,last_name,phone,country,age,gender,approval_status,email_verified_at')
       .eq('user_id', data.user.id).maybeSingle();
     if (profile.error) throw new Error('Could not verify member access. Please try again.');
+    const complete = Boolean(profile.data?.first_name?.trim() && profile.data.first_name !== 'Member' &&
+      profile.data.last_name?.trim() && profile.data.phone?.trim() && profile.data.country?.trim() &&
+      profile.data.age != null && profile.data.gender);
+    if (!complete) throw redirect({ to: '/complete-profile' });
     if (profile.data?.approval_status !== 'approved' || !profile.data.email_verified_at) {
       throw redirect({ to: '/pending-approval' });
     }
