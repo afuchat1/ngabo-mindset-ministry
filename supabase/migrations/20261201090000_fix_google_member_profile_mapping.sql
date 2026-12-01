@@ -44,12 +44,12 @@ BEGIN
     NEW.email_confirmed_at
   )
   ON CONFLICT (user_id) DO UPDATE SET
-    first_name = CASE WHEN public.member_profiles.first_name IN ('', 'Member')
+    first_name = CASE WHEN member_profiles.first_name IN ('', 'Member')
       THEN EXCLUDED.first_name ELSE public.member_profiles.first_name END,
-    last_name = CASE WHEN public.member_profiles.last_name = ''
+    last_name = CASE WHEN member_profiles.last_name = ''
       THEN EXCLUDED.last_name ELSE public.member_profiles.last_name END,
     email = EXCLUDED.email,
-    email_verified_at = COALESCE(public.member_profiles.email_verified_at, EXCLUDED.email_verified_at),
+    email_verified_at = COALESCE(member_profiles.email_verified_at, EXCLUDED.email_verified_at),
     updated_at = now();
 
   INSERT INTO public.user_roles(user_id, role)
