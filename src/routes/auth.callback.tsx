@@ -52,13 +52,27 @@ function AuthCallbackPage() {
 
       const { data: profile, error: profileError } = await supabase
         .from('member_profiles')
-        .select('approval_status,email_verified_at')
+        .select('first_name,last_name,phone,country,age,gender,approval_status,email_verified_at')
         .eq('user_id', user.id)
         .maybeSingle();
       if (!active) return;
       if (profileError) {
         completed = false;
         setMessage('We could not load your member status. Please try again.');
+        return;
+      }
+      const profileComplete = Boolean(
+        profile &&
+        profile.first_name?.trim() &&
+        profile.first_name !== 'Member' &&
+        profile.last_name?.trim() &&
+        profile.phone?.trim() &&
+        profile.country?.trim() &&
+        profile.age != null &&
+        profile.gender
+      );
+      if (!profileComplete) {
+        await navigate({ to: '/complete-profile', replace: true });
         return;
       }
       await navigate({
