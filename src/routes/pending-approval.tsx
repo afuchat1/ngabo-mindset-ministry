@@ -8,6 +8,7 @@ import { SupportFab } from '@/components/member-platform/support-fab';
 import '@/components/member-platform/workspace.css';
 
 export const Route = createFileRoute('/pending-approval')({
+  ssr: false,
   head: () => ({
     meta: [
       { title: 'Registration status | NGABO (MMA)' },
@@ -27,9 +28,27 @@ function PendingApprovalPage() {
   useEffect(() => {
     let active = true;
     async function load() {
+      // Restore the browser-persisted session before making any access decision.
+      // getSession() reads the local session; getUser() then validates it with Auth.
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (!active) return;
+      if (sessionError) {
+        setStatus('error');
+        return;
+      }
+      if (!sessionData.session) {
+        setStatus('signed-out');
+        return;
+      }
+
       const { data: auth, error: authError } = await supabase.auth.getUser();
       if (!active) return;
-      if (authError || !auth.user) {
+      // An Auth/network failure is not evidence that the user signed out.
+      if (authError) {
+        setStatus('error');
+        return;
+      }
+      if (!auth.user) {
         setStatus('signed-out');
         return;
       }
@@ -39,6 +58,11 @@ function PendingApprovalPage() {
         return;
       }
       const role = await supabase.rpc('has_role', { _user_id: auth.user.id, _role: 'admin' });
+      if (!active) return;
+      if (role.error) {
+        setStatus('error');
+        return;
+      }
       if (role.data) {
         await navigate({ to: '/admin', replace: true });
         return;
