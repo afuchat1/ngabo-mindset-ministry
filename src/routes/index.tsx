@@ -20,7 +20,7 @@ import logoImage from "@/assets/ngabo-logo.jpg";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Apostle Ngabo Alex | NGABO (MMA) Network & Ministries" },
+      { title: "NGABO (MMA) Network & Ministries | Apostle Ngabo Alex" },
       { name: "description", content: "Official website of Apostle Ngabo Alex and NGABO (MMA) Network & Ministries, featuring ministry, leadership coaching, teaching and conferences in Uganda and Sweden." },
       { name: "robots", content: "index, follow, max-image-preview:large" },
       { property: "og:title", content: "Apostle Ngabo Alex | NGABO (MMA)" },
