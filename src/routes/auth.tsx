@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, useNavigate, Link } from '@tanstack/react-router';
 import { useEffect, useState, type FormEvent } from 'react';
 import { HumanVerification } from '@/components/human-verification';
 import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, LogIn, UserPlus } from 'lucide-react';
@@ -451,6 +451,7 @@ function AuthPage() {
 
           </section>
         )}
+        <footer className="mt-8 flex justify-center gap-5 text-xs text-muted-foreground"><Link to="/terms" className="underline underline-offset-4">Terms of Service</Link><Link to="/privacy" className="underline underline-offset-4">Privacy Policy</Link></footer>
       </main>
     </div>
   );
