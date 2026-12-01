@@ -10,16 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as MemberRouteRouteImport } from './routes/_member/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CompleteProfileRouteImport } from './routes/complete-profile'
 import { Route as MemberSupportRouteImport } from './routes/member-support'
 import { Route as PendingApprovalRouteImport } from './routes/pending-approval'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as MemberDashboardRouteRouteImport } from './routes/_member/dashboard/route'
+import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AuthenticatedAdminSectionRouteImport } from './routes/_authenticated/admin.$section'
 import { Route as MemberDashboardIndexRouteImport } from './routes/_member/dashboard/index'
 import { Route as MemberDashboardCoursesRouteImport } from './routes/_member/dashboard/courses'
@@ -31,16 +33,6 @@ import { Route as MemberDashboardSupportRouteImport } from './routes/_member/das
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PrivacyRoute = PrivacyRouteImport.update({
-  id: '/privacy',
-  path: '/privacy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TermsRoute = TermsRouteImport.update({
-  id: '/terms',
-  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -56,6 +48,11 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CompleteProfileRoute = CompleteProfileRouteImport.update({
+  id: '/complete-profile',
+  path: '/complete-profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MemberSupportRoute = MemberSupportRouteImport.update({
   id: '/member-support',
   path: '/member-support',
@@ -64,6 +61,16 @@ const MemberSupportRoute = MemberSupportRouteImport.update({
 const PendingApprovalRoute = PendingApprovalRouteImport.update({
   id: '/pending-approval',
   path: '/pending-approval',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerifyEmailRoute = VerifyEmailRouteImport.update({
@@ -80,6 +87,11 @@ const MemberDashboardRouteRoute = MemberDashboardRouteRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
   getParentRoute: () => MemberRouteRoute,
+} as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/callback',
+  path: '/callback',
+  getParentRoute: () => AuthRoute,
 } as any)
 const AuthenticatedAdminSectionRoute =
   AuthenticatedAdminSectionRouteImport.update({
@@ -120,14 +132,16 @@ const MemberDashboardSupportRoute = MemberDashboardSupportRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/privacy': typeof PrivacyRoute
-  '/terms': typeof TermsRoute
-  '/auth': typeof AuthRoute
+  '/auth': typeof AuthRouteWithChildren
+  '/complete-profile': typeof CompleteProfileRoute
   '/member-support': typeof MemberSupportRoute
   '/pending-approval': typeof PendingApprovalRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/dashboard': typeof MemberDashboardRouteRouteWithChildren
   '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/auth/callback': typeof AuthCallbackRoute
   '/admin/$section': typeof AuthenticatedAdminSectionRoute
   '/dashboard/courses': typeof MemberDashboardCoursesRoute
   '/dashboard/network': typeof MemberDashboardNetworkRoute
@@ -138,13 +152,15 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/privacy': typeof PrivacyRoute
-  '/terms': typeof TermsRoute
-  '/auth': typeof AuthRoute
+  '/auth': typeof AuthRouteWithChildren
+  '/complete-profile': typeof CompleteProfileRoute
   '/member-support': typeof MemberSupportRoute
   '/pending-approval': typeof PendingApprovalRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/auth/callback': typeof AuthCallbackRoute
   '/admin/$section': typeof AuthenticatedAdminSectionRoute
   '/dashboard/courses': typeof MemberDashboardCoursesRoute
   '/dashboard/network': typeof MemberDashboardNetworkRoute
@@ -156,16 +172,18 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/privacy': typeof PrivacyRoute
-  '/terms': typeof TermsRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/_member': typeof MemberRouteRouteWithChildren
-  '/auth': typeof AuthRoute
+  '/auth': typeof AuthRouteWithChildren
+  '/complete-profile': typeof CompleteProfileRoute
   '/member-support': typeof MemberSupportRoute
   '/pending-approval': typeof PendingApprovalRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/_member/dashboard': typeof MemberDashboardRouteRouteWithChildren
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/auth/callback': typeof AuthCallbackRoute
   '/_authenticated/admin/$section': typeof AuthenticatedAdminSectionRoute
   '/_member/dashboard/courses': typeof MemberDashboardCoursesRoute
   '/_member/dashboard/network': typeof MemberDashboardNetworkRoute
@@ -178,14 +196,16 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/privacy'
-    | '/terms'
     | '/auth'
+    | '/complete-profile'
     | '/member-support'
     | '/pending-approval'
+    | '/privacy'
+    | '/terms'
     | '/verify-email'
     | '/dashboard'
     | '/admin'
+    | '/auth/callback'
     | '/admin/$section'
     | '/dashboard/courses'
     | '/dashboard/network'
@@ -196,13 +216,15 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/privacy'
-    | '/terms'
     | '/auth'
+    | '/complete-profile'
     | '/member-support'
     | '/pending-approval'
+    | '/privacy'
+    | '/terms'
     | '/verify-email'
     | '/admin'
+    | '/auth/callback'
     | '/admin/$section'
     | '/dashboard/courses'
     | '/dashboard/network'
@@ -213,16 +235,18 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/privacy'
-    | '/terms'
     | '/_authenticated'
     | '/_member'
     | '/auth'
+    | '/complete-profile'
     | '/member-support'
     | '/pending-approval'
+    | '/privacy'
+    | '/terms'
     | '/verify-email'
     | '/_member/dashboard'
     | '/_authenticated/admin'
+    | '/auth/callback'
     | '/_authenticated/admin/$section'
     | '/_member/dashboard/courses'
     | '/_member/dashboard/network'
@@ -234,13 +258,14 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  PrivacyRoute: typeof PrivacyRoute
-  TermsRoute: typeof TermsRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   MemberRouteRoute: typeof MemberRouteRouteWithChildren
-  AuthRoute: typeof AuthRoute
+  AuthRoute: typeof AuthRouteWithChildren
+  CompleteProfileRoute: typeof CompleteProfileRoute
   MemberSupportRoute: typeof MemberSupportRoute
   PendingApprovalRoute: typeof PendingApprovalRoute
+  PrivacyRoute: typeof PrivacyRoute
+  TermsRoute: typeof TermsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
 }
 
@@ -251,20 +276,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/privacy': {
-      id: '/privacy'
-      path: '/privacy'
-      fullPath: '/privacy'
-      preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/terms': {
-      id: '/terms'
-      path: '/terms'
-      fullPath: '/terms'
-      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -288,6 +299,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/complete-profile': {
+      id: '/complete-profile'
+      path: '/complete-profile'
+      fullPath: '/complete-profile'
+      preLoaderRoute: typeof CompleteProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/member-support': {
       id: '/member-support'
       path: '/member-support'
@@ -300,6 +318,20 @@ declare module '@tanstack/react-router' {
       path: '/pending-approval'
       fullPath: '/pending-approval'
       preLoaderRoute: typeof PendingApprovalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verify-email': {
@@ -322,6 +354,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard'
       preLoaderRoute: typeof MemberDashboardRouteRouteImport
       parentRoute: typeof MemberRouteRoute
+    }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof AuthRoute
     }
     '/_authenticated/admin/$section': {
       id: '/_authenticated/admin/$section'
@@ -430,15 +469,26 @@ const MemberRouteRouteWithChildren = MemberRouteRoute._addFileChildren(
   MemberRouteRouteChildren,
 )
 
+interface AuthRouteChildren {
+  AuthCallbackRoute: typeof AuthCallbackRoute
+}
+
+const AuthRouteChildren: AuthRouteChildren = {
+  AuthCallbackRoute: AuthCallbackRoute,
+}
+
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  PrivacyRoute: PrivacyRoute,
-  TermsRoute: TermsRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   MemberRouteRoute: MemberRouteRouteWithChildren,
-  AuthRoute: AuthRoute,
+  AuthRoute: AuthRouteWithChildren,
+  CompleteProfileRoute: CompleteProfileRoute,
   MemberSupportRoute: MemberSupportRoute,
   PendingApprovalRoute: PendingApprovalRoute,
+  PrivacyRoute: PrivacyRoute,
+  TermsRoute: TermsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
 }
 export const routeTree = rootRouteImport
