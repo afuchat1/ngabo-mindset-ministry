@@ -107,7 +107,7 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
           {authDestination !== "loading" && (authDestination === "signed-out" ? (
             <Button asChild size="sm" className="pointer-events-auto h-9 justify-self-end"><Link to="/auth">Login</Link></Button>
           ) : authDestination === "admin" ? (
-            <Button asChild size="sm" className="pointer-events-auto h-9 justify-self-end"><Link to="/admin-learning">Admin</Link></Button>
+            <Button asChild size="sm" className="pointer-events-auto h-9 justify-self-end"><Link to="/admin">Admin</Link></Button>
           ) : (
             <Button asChild size="sm" className="pointer-events-auto h-9 justify-self-end"><Link to={dashboardHref}>{authDestination === "member" ? "Dashboard" : "Status"}</Link></Button>
           ))}
