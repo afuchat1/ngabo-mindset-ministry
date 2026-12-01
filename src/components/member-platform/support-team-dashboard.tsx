@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { LifeBuoy, LogOut, MessageCircle, Send, CheckCircle2, RefreshCw } from "lucide-react";
+import { ArrowLeft, LifeBuoy, LogOut, MessageCircle, Send, CheckCircle2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -66,13 +66,14 @@ export function SupportTeamDashboard() {
       {query.isPending ? <div className="py-16 text-center text-sm text-muted-foreground">Loading support requests…</div>
       : query.isError ? <div role="alert" className="py-12 text-center"><p className="font-semibold">Support requests could not be loaded.</p><p className="mt-2 text-sm text-muted-foreground">{query.error instanceof Error ? query.error.message : "Try again."}</p><Button className="mt-4" variant="outline" onClick={()=>void query.refetch()}><RefreshCw size={15}/>Try again</Button></div>
       : !tickets.length ? <div className="mp-empty-state"><LifeBuoy size={28}/><h3>No support requests yet</h3><p>New member requests will appear here.</p></div>
-      : <div className="mp-ticket-admin">
+       : <div className={`mp-ticket-admin ${selectedId ? "has-selected-thread" : ""}`}>
         <div className="mp-ticket-list">{tickets.map(ticket=><button key={ticket.id} type="button" className={`mp-ticket-row ${active?.id===ticket.id?"is-selected":""}`} onClick={()=>{setSelectedId(ticket.id);setError("");}}>
           <strong>{ticket.subject}</strong><span className="font-mono text-xs font-semibold text-primary">#{String(ticket.ticket_number).padStart(6,"0")}</span>
           <span>{[ticket.member.first_name,ticket.member.last_name].filter(Boolean).join(" ") || "Member"} · {dateLabel(ticket.updated_at)}</span>
           <span className="mt-2"><span className={`mp-status mp-status-${ticket.status.replaceAll("_","-")}`}>{ticket.status.replaceAll("_"," ")}</span></span>
         </button>)}</div>
         {active && <section className="mp-panel mp-ticket-admin-detail">
+           <Button type="button" variant="ghost" size="sm" className="mp-mobile-thread-back" onClick={() => setSelectedId(null)}><ArrowLeft size={16}/>Back to requests</Button>
           <div className="mp-panel-title"><div><h3>{active.subject}</h3><p>#{String(active.ticket_number).padStart(6,"0")} · {[active.member.first_name,active.member.last_name].filter(Boolean).join(" ") || "Member"} · {active.member.email}</p></div><span className={`mp-status mp-status-${active.status.replaceAll("_","-")}`}>{active.status.replaceAll("_"," ")}</span></div>
           <div className="mp-message-list">{active.messages.map(item=><article key={item.id} className={`mp-message ${item.sender_role!=="member"?"is-staff":""}`}>
             <div className="mp-message-meta"><strong>{item.sender_role==="member"?"Member":"NGABO support"}</strong><span>{dateLabel(item.created_at)}</span></div><p>{item.body}</p>

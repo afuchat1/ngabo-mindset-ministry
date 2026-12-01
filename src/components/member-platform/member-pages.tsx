@@ -522,7 +522,7 @@ export function MemberSupport({ pendingAccess = false }: { pendingAccess?: boole
           <EmptyState icon={Headphones} title="No conversations yet" detail="If you need guidance, start a conversation. We’ll be glad to help." action={<Button className="mp-btn-primary" onClick={() => setCreateOpen(true)}>Contact the team</Button>} />
         </div>
       ) : (
-        <div className="mp-support-layout">
+        <div className={`mp-support-layout ${active ? "has-selected-thread" : ""}`}>
           <div className="mp-panel">
             <div className="mp-panel-title"><div><h3>Recent requests</h3><p>{tickets.length} conversation{tickets.length === 1 ? "" : "s"}</p></div></div>
             <div className="mp-ticket-list">
@@ -538,6 +538,9 @@ export function MemberSupport({ pendingAccess = false }: { pendingAccess?: boole
           </div>
           {active ? (
             <section className="mp-panel mp-ticket-detail">
+              <Button type="button" variant="ghost" size="sm" className="mp-mobile-thread-back" onClick={() => setActiveId(null)}>
+                <ArrowLeft size={16} /> Back to conversations
+              </Button>
               <div className="mp-panel-title">
                 <div><h3>{active.subject}</h3><p><span className="font-mono font-semibold text-primary">#{String(active.ticket_number).padStart(6, "0")}</span> · Opened {shortDate(active.created_at)}</p></div>
                 <StatusPill status={active.status} />

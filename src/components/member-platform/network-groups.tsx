@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { MessageCircle, Plus, Send, UsersRound, Archive } from "lucide-react";
+import { ArrowLeft, MessageCircle, Plus, Send, UsersRound, Archive } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -49,7 +49,8 @@ export function MemberNetworkPage() {
       ) : !groups.data?.length ? (
         <p className="py-8 text-sm text-muted-foreground">No community groups have been published yet. Check back soon.</p>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+       <div className={`mp-network-layout ${selected ? "has-selected-thread" : ""}`}>
+       <div className="mp-network-group-list grid gap-3 sm:grid-cols-2">
           {groups.data.map((group) => (
             <article key={group.id} className="min-w-0 border-b border-border py-4">
               <div className="flex items-start gap-3">
@@ -72,15 +73,14 @@ export function MemberNetworkPage() {
             </article>
           ))}
         </div>
-      )}
       {active && (
-        <section className="mt-6 min-w-0">
+         <section className="mp-network-chat mt-6 min-w-0">
           <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
             <div>
               <h3 className="font-bold text-foreground">{active.name}</h3>
               <p className="text-xs text-muted-foreground">Group conversation</p>
             </div>
-            <Button size="sm" variant="outline" onClick={() => setSelected(null)}>Close chat</Button>
+             <Button size="sm" variant="outline" className="mp-network-back" onClick={() => setSelected(null)}><ArrowLeft size={15}/>All groups</Button>
           </div>
           <div className="my-3 max-h-[55dvh] min-h-40 space-y-3 overflow-y-auto py-2" aria-live="polite">
             {messages.isPending ? (
@@ -103,6 +103,8 @@ export function MemberNetworkPage() {
             <Button type="submit" size="icon" disabled={sending || !draft.trim()} aria-label="Send message"><Send size={16} /></Button>
           </form>
         </section>
+      )}
+       </div>
       )}
     </div>
   );

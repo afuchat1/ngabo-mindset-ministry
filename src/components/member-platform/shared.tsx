@@ -174,7 +174,7 @@ export function MemberWorkspace({ active, title, kicker, description, pendingAcc
           <footer className="mp-footer"><span>NGABO Ministries &amp; Missions of Africa</span></footer>
         </div>
       </main>
-      {!pendingAccess && <SupportFab unreadCount={unreadSupportCount} onClick={()=>void navigate({to:"/dashboard/support"})}/>}
+      {!pendingAccess && active !== "/dashboard/support" && <SupportFab unreadCount={unreadSupportCount} onClick={()=>void navigate({to:"/dashboard/support"})}/>}
     </div>
   );
 }

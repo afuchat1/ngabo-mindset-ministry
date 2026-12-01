@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  ArrowLeft,
   Archive,
   BookOpen,
   Check,
@@ -250,7 +251,7 @@ function MemberReview({ data, search, setSearch }: { data: AdminData; search: st
 
 function AdminSupport({ tickets }: { tickets: AdminTicket[] }) {
   const reply = useReplyToSupportTicketAsAdmin();
-  const [selectedId, setSelectedId] = useState<string | null>(tickets[0]?.id ?? null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [resolve, setResolve] = useState(false);
   const [error, setError] = useState("");
@@ -275,7 +276,7 @@ function AdminSupport({ tickets }: { tickets: AdminTicket[] }) {
       {!tickets.length ? (
         <EmptyState icon={LifeBuoy} title="No support requests" detail="Member requests will appear here when they need a hand." />
       ) : (
-        <div className="mp-ticket-admin">
+        <div className={`mp-ticket-admin ${selectedId ? "has-selected-thread" : ""}`}>
           <div className="mp-ticket-list">
             {tickets.map((ticket) => (
               <button key={ticket.id} type="button" className={`mp-ticket-row ${active?.id === ticket.id ? "is-selected" : ""}`} onClick={() => { setSelectedId(ticket.id); setError(""); }}>
@@ -288,6 +289,9 @@ function AdminSupport({ tickets }: { tickets: AdminTicket[] }) {
           </div>
           {active && (
             <div className="mp-panel mp-ticket-admin-detail">
+              <Button type="button" variant="ghost" size="sm" className="mp-mobile-thread-back" onClick={() => setSelectedId(null)}>
+                <ArrowLeft size={16} /> Back to requests
+              </Button>
               <div className="mp-panel-title"><div><h3>{active.subject}</h3><p><span className="font-mono font-semibold text-[#DE3F20]">#{String(active.ticket_number).padStart(6, "0")}</span> · {memberName(active.member)} · {active.member?.email}</p></div><StatusPill status={active.status} /></div>
               <div className="mp-message-list">
                 {active.messages.map((item) => (

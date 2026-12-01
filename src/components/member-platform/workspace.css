@@ -1417,3 +1417,197 @@
 .ng-admin-shared-header .ng-admin-menu-panel {
   z-index: 110;
 }
+
+/* Phone-sized workspaces become a focused conversation, not a squeezed split view. */
+.mp-mobile-thread-back {
+  display: none;
+}
+.mp-network-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+@media(max-width:760px) {
+  .mp-workspace,
+  .mp-admin-shell,
+  .mp-admin-events,
+  .ng-admin-page-content {
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .mp-support-layout.has-selected-thread > .mp-panel:first-child,
+  .mp-ticket-admin.has-selected-thread > .mp-ticket-list {
+    display: none;
+  }
+  .mp-support-layout:not(.has-selected-thread) .mp-ticket-detail-empty {
+    display: none;
+  }
+  .mp-ticket-admin:not(.has-selected-thread) .mp-ticket-admin-detail {
+    display: none;
+  }
+  .mp-support-layout,
+  .mp-ticket-admin {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+  .mp-ticket-list {
+    grid-template-columns: minmax(0, 1fr) !important;
+    min-width: 0;
+  }
+  .mp-mobile-thread-back {
+    display: inline-flex;
+    min-height: 42px;
+    align-items: center;
+    gap: 7px;
+    margin: -5px 0 10px -8px;
+    color: var(--mp-accent);
+  }
+  .mp-ticket-detail,
+  .mp-ticket-admin-detail {
+    min-height: min(64dvh, 560px);
+    padding: 14px;
+  }
+  .mp-ticket-detail .mp-panel-title,
+  .mp-ticket-admin-detail .mp-panel-title {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+  .mp-message-list {
+    max-height: min(48dvh, 440px);
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mp-message {
+    max-width: 94%;
+  }
+  .mp-inline-form {
+    align-items: stretch;
+  }
+  .mp-inline-form .mp-field {
+    min-width: 0;
+  }
+  .mp-inline-form textarea {
+    min-height: 72px;
+    max-height: 30dvh;
+  }
+  .mp-ticket-row {
+    min-height: 86px;
+    padding: 13px;
+  }
+  .mp-ticket-row strong,
+  .mp-ticket-row span {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .mp-network-layout {
+    min-width: 0;
+  }
+  .mp-network-layout.has-selected-thread .mp-network-group-list {
+    display: none;
+  }
+  .mp-network-chat {
+    margin-top: 0 !important;
+    border-top: 0;
+    border-radius: 10px;
+    background: #fff;
+    padding: 14px;
+  }
+  .mp-network-chat > div:first-child,
+  .mp-staff-network-chat > div:first-child {
+    align-items: flex-start;
+  }
+  .mp-network-back {
+    display: inline-flex;
+    min-height: 40px;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+  }
+  .mp-network-chat form,
+  .mp-staff-network-chat form {
+    padding-bottom: max(2px, env(safe-area-inset-bottom));
+  }
+  .mp-staff-network-layout.has-selected-thread .mp-staff-network-group-list {
+    display: none;
+  }
+  .mp-staff-network-chat {
+    border-top: 0;
+    border-radius: 10px;
+    background: #fff;
+    padding: 14px;
+  }
+  .mp-filter-row {
+    align-items: stretch;
+  }
+  .mp-filter-row .mp-search {
+    width: 100%;
+  }
+  .mp-admin-table-wrap,
+  .mp-member-directory {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  .mp-admin-table th,
+  .mp-admin-table td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .mp-admin-actions {
+    justify-content: flex-start;
+  }
+  .mp-admin-action {
+    width: 40px;
+    height: 40px;
+  }
+  .mp-admin-table-wrap {
+    max-width: 100%;
+  }
+  .mp-modal-content {
+    width: calc(100vw - 24px);
+    max-width: 560px;
+    max-height: min(88dvh, 760px);
+    padding: 18px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .mp-workspace :is(button, a),
+  .mp-admin-shell :is(button, a),
+  .mp-admin-events :is(button, a) {
+    touch-action: manipulation;
+  }
+}
+
+@media(max-width:520px) {
+  .mp-page-heading,
+  .mp-section-heading,
+  .mp-panel-title {
+    min-width: 0;
+  }
+  .mp-section-heading {
+    flex-wrap: wrap;
+  }
+  .mp-section-heading > :last-child {
+    max-width: 100%;
+  }
+  .mp-card-bottom {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .mp-card-bottom > :last-child {
+    margin-left: auto;
+  }
+  .mp-message-meta {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .mp-info-row strong {
+    overflow-wrap: anywhere;
+  }
+  .mp-admin-events .mp-modal-content,
+  .mp-admin-shell .mp-modal-content {
+    width: calc(100vw - 20px);
+    padding: 15px;
+  }
+}
