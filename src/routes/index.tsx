@@ -98,7 +98,7 @@ function Index() {
         <EventsCard />
         <HeroSlideshow />
         <p className="mt-10 max-w-xl leading-relaxed">
-          <strong>Apostle. Coach. Teacher.</strong> Empowering ministers and encouraging societies to embrace social media in the advancing times of AI technology.
+          <strong>Apostle. Coach. Teacher.</strong> Empowering ministers, providing leader's Courses and encouraging societies to embrace social media in the advancing times of AI technology.
         </p>
         <a href="#contact" className="mt-8 inline-flex items-center gap-3 rounded-full bg-primary px-8 py-4 font-bold text-primary-foreground transition-transform hover:scale-105">
           Book Apostle Ngabo <ArrowRight className="h-4 w-4" />
