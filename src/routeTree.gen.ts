@@ -10,6 +10,8 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as MemberRouteRouteImport } from './routes/_member/route'
 import { Route as AuthRouteImport } from './routes/auth'
@@ -29,6 +31,16 @@ import { Route as MemberDashboardSupportRouteImport } from './routes/_member/das
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -108,6 +120,8 @@ const MemberDashboardSupportRoute = MemberDashboardSupportRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/auth': typeof AuthRoute
   '/member-support': typeof MemberSupportRoute
   '/pending-approval': typeof PendingApprovalRoute
@@ -124,6 +138,8 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/auth': typeof AuthRoute
   '/member-support': typeof MemberSupportRoute
   '/pending-approval': typeof PendingApprovalRoute
@@ -140,6 +156,8 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/_member': typeof MemberRouteRouteWithChildren
   '/auth': typeof AuthRoute
@@ -160,6 +178,8 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/privacy'
+    | '/terms'
     | '/auth'
     | '/member-support'
     | '/pending-approval'
@@ -176,6 +196,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/privacy'
+    | '/terms'
     | '/auth'
     | '/member-support'
     | '/pending-approval'
@@ -191,6 +213,8 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/privacy'
+    | '/terms'
     | '/_authenticated'
     | '/_member'
     | '/auth'
@@ -210,6 +234,8 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  PrivacyRoute: typeof PrivacyRoute
+  TermsRoute: typeof TermsRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   MemberRouteRoute: typeof MemberRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
@@ -225,6 +251,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -392,6 +432,8 @@ const MemberRouteRouteWithChildren = MemberRouteRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  PrivacyRoute: PrivacyRoute,
+  TermsRoute: TermsRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   MemberRouteRoute: MemberRouteRouteWithChildren,
   AuthRoute: AuthRoute,
