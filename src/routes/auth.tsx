@@ -236,11 +236,12 @@ function AuthPage() {
     setError('');
     setMessage('');
     try {
-      const redirectTo = new URL('/auth', window.location.origin);
-      redirectTo.searchParams.set('mode', signup ? 'signup' : 'signin');
+      // Always return OAuth users to the canonical production callback.
+      // The callback resolves their role and member approval status before routing.
+      const redirectTo = 'https://www.ngabomma.org/auth/callback';
       const result = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: redirectTo.toString() },
+        options: { redirectTo },
       });
       if (result.error) throw result.error;
     } catch (err) {
