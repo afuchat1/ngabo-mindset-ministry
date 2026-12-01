@@ -89,7 +89,7 @@ function AuthPage() {
 
       const { data: profile, error: profileError } = await supabase
         .from('member_profiles')
-        .select('approval_status,email_verified_at')
+        .select('first_name,last_name,phone,country,age,gender,approval_status,email_verified_at')
         .eq('user_id', user.id)
         .maybeSingle();
       if (!active) return;
@@ -97,10 +97,13 @@ function AuthPage() {
         setError('Could not load your member status. Please try again.');
         return;
       }
+      const complete = Boolean(profile?.first_name?.trim() && profile.first_name !== 'Member' &&
+        profile.last_name?.trim() && profile.phone?.trim() && profile.country?.trim() &&
+        profile.age != null && profile.gender);
       await navigate({
-        to: user.email_confirmed_at && profile?.email_verified_at && profile.approval_status === 'approved'
-          ? '/dashboard'
-          : '/pending-approval',
+        to: !complete ? '/complete-profile' :
+          user.email_confirmed_at && profile?.email_verified_at && profile.approval_status === 'approved'
+            ? '/dashboard' : '/pending-approval',
         replace: true,
       });
     }
