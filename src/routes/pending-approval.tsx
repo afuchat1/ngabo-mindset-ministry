@@ -44,7 +44,7 @@ function PendingApprovalPage() {
         return;
       }
       const [profile, approval] = await Promise.all([
-        supabase.from('member_profiles').select('first_name,approval_status,email_verified_at').eq('user_id', auth.user.id).maybeSingle(),
+        supabase.from('member_profiles').select('first_name,last_name,phone,country,age,gender,approval_status,email_verified_at').eq('user_id', auth.user.id).maybeSingle(),
         supabase.from('member_approvals').select('registration_number,status').eq('user_id', auth.user.id).maybeSingle(),
       ]);
       if (!active) return;
@@ -52,6 +52,10 @@ function PendingApprovalPage() {
         setStatus('error');
         return;
       }
+      const complete = Boolean(profile.data.first_name?.trim() && profile.data.first_name !== 'Member' &&
+        profile.data.last_name?.trim() && profile.data.phone?.trim() && profile.data.country?.trim() &&
+        profile.data.age != null && profile.data.gender);
+      if (!complete) { await navigate({ to: '/complete-profile', replace: true }); return; }
       setName(profile.data.first_name || 'Member');
       setTicketNumber(approval.data?.registration_number ?? null);
       if (profile.data.approval_status === 'approved') {
