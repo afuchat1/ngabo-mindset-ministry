@@ -21,16 +21,16 @@ const siteStructuredData = JSON.stringify({
   "@graph": [
     {
       "@type": "Organization",
-      "@id": "https://ngabomma.org/#organization",
+      "@id": "https://www.ngabomma.org/#organization",
       "name": "NGABO (MMA) Network & Ministries",
-      "url": "https://ngabomma.org/",
+      "url": "https://www.ngabomma.org/",
     },
     {
       "@type": "WebSite",
-      "@id": "https://ngabomma.org/#website",
-      "url": "https://ngabomma.org/",
+      "@id": "https://www.ngabomma.org/#website",
+      "url": "https://www.ngabomma.org/",
       "name": "NGABO (MMA) Network & Ministries",
-      "publisher": { "@id": "https://ngabomma.org/#organization" },
+      "publisher": { "@id": "https://www.ngabomma.org/#organization" },
       "inLanguage": "en-UG",
     },
   ],
