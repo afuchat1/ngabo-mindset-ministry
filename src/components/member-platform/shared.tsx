@@ -26,6 +26,7 @@ import { SupportFab } from "./support-fab";
 import { displayName } from "@/lib/member-platform";
 import { supabase } from "@/integrations/supabase/client";
 import logoImage from "@/assets/ngabo-logo.jpg";
+import { DeveloperCredit } from '@/components/developer-credit';
 import "./workspace.css";
 
 const memberNavigation = [
@@ -58,7 +59,7 @@ export function MemberWorkspace({ active, title, kicker, description, pendingAcc
     function handlePointerDown(event: PointerEvent) {
       const target = event.target instanceof Element ? event.target : null;
       const clickedMenu = target?.closest<HTMLElement>(".mp-nav-dropdown[data-menu-key]");
-      if (clickedMenu?.dataset.menuKey !== openMenu) {
+      if (clickedMenu?.dataset['menuKey'] !== openMenu) {
         setOpenMenu(null);
       }
     }
@@ -171,7 +172,7 @@ export function MemberWorkspace({ active, title, kicker, description, pendingAcc
         <div className="mp-content">
           <div className="mp-page-heading"><div><p className="mp-kicker">{kicker}</p><h1>{title}</h1>{description && <p className="mp-page-description">{description}</p>}</div>{profile?.email_verified_at && profile?.approval_status === "approved" && <div className="mp-member-badge"><ShieldCheck size={15}/>Verified member</div>}</div>
           {children}
-          <footer className="mp-footer"><span>NGABO Ministries &amp; Missions of Africa</span></footer>
+          <footer className="mp-footer"><span>NGABO Ministries &amp; Missions of Africa</span><DeveloperCredit /></footer>
         </div>
       </main>
       {!pendingAccess && active !== "/dashboard/support" && <SupportFab unreadCount={unreadSupportCount} onClick={()=>void navigate({to:"/dashboard/support"})}/>}

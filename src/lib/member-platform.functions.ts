@@ -13,7 +13,7 @@ import {
   type SupportMessage,
   type SupportTicket,
 } from '@/lib/member-platform';
-import { sendPlatformEmail, sendSupportTeamEmail } from '@/lib/platform-email';
+import { sendPlatformEmail, sendSupportTeamEmail, type EmailDelivery } from '@/lib/platform-email';
 
 async function loadProfile(supabase: any, userId: string) {
   const { data, error } = await supabase
@@ -422,7 +422,7 @@ export const saveAdminQuiz = createServerFn({ method: 'POST' })
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
     const { data: quizId, error } = await context.supabase.rpc('admin_save_quiz', {
-      p_id: data.id ?? null,
+      ...(data.id ? { p_id: data.id } : {}),
       p_course_id: data.course_id,
       p_title: data.title,
       p_description: data.description,

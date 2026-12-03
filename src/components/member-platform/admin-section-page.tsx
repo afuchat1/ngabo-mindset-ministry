@@ -77,7 +77,7 @@ function AdminWorkspaceHeader({ active }: { active: AdminSection }) {
   return <div className="mp-workspace ng-admin-shared-header">
     <div className="mp-news-updates-top"><a href="/" className="mp-news-updates-banner" aria-label="Read our daily news and updates on the homepage"><span>Read our daily</span><span className="mp-news-updates-words" aria-hidden="true"><span>News</span><span>Updates</span></span><span className="sr-only">News and updates</span></a></div>
     <header className="mp-topbar mp-member-header ng-admin-compact-header">
-      <Link to="/admin/overview" className="mp-brand mp-header-brand"><img src={logoImage} alt="NGABO (MMA) Network & Ministries" className="mp-brand-logo"/><span><p className="mp-brand-name">NGABO</p><p className="mp-brand-subtitle">Administration</p></span></Link>
+      <Link to="/admin/$section" params={{ section: 'overview' }} className="mp-brand mp-header-brand"><img src={logoImage} alt="NGABO (MMA) Network & Ministries" className="mp-brand-logo"/><span><p className="mp-brand-name">NGABO</p><p className="mp-brand-subtitle">Administration</p></span></Link>
       <div className="mp-header-utilities">
         <div className="mp-nav-dropdown mp-inbox-menu" data-menu-key="Inbox">
           <button type="button" ref={inboxTriggerRef} className="mp-header-utility-button mp-inbox-trigger" aria-label={unreadCount ? `Inbox, ${unreadCount} unread messages` : "Open inbox"} aria-expanded={openMenu === "Inbox"} onClick={() => setOpenMenu(openMenu === "Inbox" ? null : "Inbox")}><Inbox size={18}/><span>Inbox</span>{unreadCount > 0 && <span className="mp-inbox-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>}</button>
@@ -88,7 +88,7 @@ function AdminWorkspaceHeader({ active }: { active: AdminSection }) {
           {openMenu === "Menu" && <div className="mp-dropdown-panel ng-admin-menu-panel">
             <div className="ng-admin-menu-heading"><strong>Administration</strong><span>{active}</span></div>
             <nav className="ng-admin-menu-links" aria-label="Administration pages">
-              {items.map(({id,label,icon:Icon,href}) => <Link key={id} to={href as any} aria-current={active === id ? "page" : undefined} onClick={() => setOpenMenu(null)} className={`mp-dropdown-item ${active === id ? "is-active" : ""}`}><Icon size={16}/><span>{label}</span></Link>)}
+              {items.map(({id,label,icon:Icon}) => <Link key={id} to="/admin/$section" params={{ section: id }} aria-current={active === id ? "page" : undefined} onClick={() => setOpenMenu(null)} className={`mp-dropdown-item ${active === id ? "is-active" : ""}`}><Icon size={16}/><span>{label}</span></Link>)}
             </nav>
             <div className="ng-admin-menu-footer"><Link to="/" onClick={() => setOpenMenu(null)} className="mp-dropdown-item"><ArrowUpRight size={16}/><span>View website</span></Link></div>
           </div>}
@@ -125,7 +125,7 @@ function AdminProfile() {
   const profile = query.data?.profile;
   const roles = query.data?.roles ?? [];
   const metadata = user?.user_metadata ?? {};
-  const name = [profile?.first_name, profile?.last_name].filter(Boolean).join(" ") || String(metadata.full_name ?? metadata.name ?? "Administrator");
+  const name = [profile?.first_name, profile?.last_name].filter(Boolean).join(" ") || String(metadata['full_name'] ?? metadata['name'] ?? "Administrator");
   const value = (v: unknown) => v === null || v === undefined || v === "" ? "Not provided" : String(v);
   const date = (v?: string | null) => v ? new Date(v).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "Not available";
   const fields = [

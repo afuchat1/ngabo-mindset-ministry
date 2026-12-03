@@ -17,6 +17,6 @@ function AdminPage() {
   const { appRole } = Route.useRouteContext();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   if (appRole === "support") return <SupportTeamDashboard />;
-  return pathname === "/admin" ? <Navigate to="/admin/overview" /> : <Outlet />;
+  return pathname === "/admin" ? <Navigate to="/admin/$section" params={{ section: 'overview' }} /> : <Outlet />;
 }
 

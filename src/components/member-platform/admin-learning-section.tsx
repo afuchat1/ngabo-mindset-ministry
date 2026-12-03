@@ -43,6 +43,7 @@ import { formatCoursePrice, type Course, type MemberProfile, type SupportTicket 
 import { supabase } from "@/integrations/supabase/client";
 import "./workspace.css";
 import { AdminNetworkGroups } from "./network-groups";
+import { DeveloperCredit } from '@/components/developer-credit';
 
 type AdminTicket = SupportTicket & {
   member: MemberProfile | null;
@@ -143,7 +144,7 @@ export function AdminLearningSection({ initialSection = "members", fixedSection 
             {section === "network" && <AdminNetworkGroups />}
           </>
         ) : null}
-        <footer className="mp-footer"><span>NGABO (MMA)</span><span></span></footer>
+        <footer className="mp-footer"><span>NGABO (MMA)</span><DeveloperCredit /></footer>
       </div>
     </main>
   );

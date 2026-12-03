@@ -10,6 +10,7 @@ import { getSupportTeamDashboard, replyToSupportTeamTicket, type SupportTeamTick
 import logoImage from "@/assets/ngabo-logo.jpg";
 import "./workspace.css";
 import { StaffNetworkChat } from "./staff-network-chat";
+import { DeveloperCredit } from '@/components/developer-credit';
 
 function dateLabel(value: string) {
   const date = new Date(value);
@@ -91,7 +92,7 @@ export function SupportTeamDashboard() {
         </section>}
       </div>}
       <StaffNetworkChat />
-      <footer className="mp-footer"><span>NGABO (MMA) · Support workspace</span></footer>
+      <footer className="mp-footer"><span>NGABO (MMA) · Support workspace</span><DeveloperCredit /></footer>
     </div>
   </main>;
 }

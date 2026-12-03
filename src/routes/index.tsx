@@ -4,6 +4,7 @@ import { ProductShowcase } from '@/components/product-showcase';
 import { HeroSlideshow } from '@/components/hero-slideshow';
 import { WhatsAppContact } from '@/components/whatsapp-contact';
 import { SiteHeader } from '@/components/site-header';
+import { DeveloperCredit } from '@/components/developer-credit';
 import { useEffect, type ReactNode } from "react";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import aboutImage from "@/assets/about-conference.jpg";
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "NGABO (MMA) Network & Ministries | Apostle Ngabo Alex" },
-      { name: "description", content: "Official website of Apostle Ngabo Alex and NGABO (MMA) Network & Ministries, featuring ministry, leadership coaching, teaching and conferences in Uganda and Sweden." },
+      { name: "description", content: "Official website of Apostle Ngabo Alex and NGABO (MMA) Network & Ministries. Ministry, leadership coaching and conferences in Uganda and Sweden. Developed by AfuChat Technologies Limited." },
       { name: "robots", content: "index, follow, max-image-preview:large" },
       { property: "og:title", content: "Apostle Ngabo Alex | NGABO (MMA)" },
       { property: "og:description", content: "Official website of Apostle Ngabo Alex and NGABO (MMA) Network & Ministries, featuring ministry, leadership coaching, teaching and conferences in Uganda and Sweden." },
@@ -39,6 +40,12 @@ export const Route = createFileRoute("/")({
       { name: "twitter:image", content: "https://www.ngabomma.org/og-image.jpg" },
     ],
     links: [{ rel: "canonical", href: "https://www.ngabomma.org/" }],
+    scripts: [{ type: 'application/ld+json', children: JSON.stringify({
+      '@context': 'https://schema.org', '@type': 'WebSite',
+      name: 'NGABO (MMA) Network & Ministries', url: 'https://www.ngabomma.org/',
+      creator: { '@type': 'Organization', name: 'AfuChat Technologies Limited' },
+      creditText: 'Developed by AfuChat Technologies Limited',
+    }) }],
   }),
   component: Index,
 });
@@ -198,6 +205,7 @@ function Index() {
         <Photo src={footerImage} alt="NGABO (MMA) Network: Soul, Body, Mindset and Spirit, with steps toward success" className="mx-auto mb-8 aspect-[768/849] w-full max-w-sm rounded-lg" />
         <p>© 2011 to {new Date().getFullYear()} NGABO (MMA) Network & Ministries</p>
         <nav aria-label="Legal" className="mt-4 flex justify-center gap-5"><Link to="/terms" className="hover:text-primary">Terms of Service</Link><Link to="/privacy" className="hover:text-primary">Privacy Policy</Link></nav>
+        <DeveloperCredit />
       </footer>
     </main>
   );

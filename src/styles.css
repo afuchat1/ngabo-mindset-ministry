@@ -69,6 +69,8 @@
 }
 
 :root {
+  --developer-credit-on-light: oklch(0 0 0);
+  --developer-credit-on-dark: oklch(1 0 0);
   --radius: 0.625rem;
   --ngabo-brand: #DE3F20;
   --ngabo-brand-soft: color-mix(in srgb, var(--ngabo-brand) 8%, var(--background));
@@ -189,6 +191,27 @@
 
 
 /* Dashboard-only rotating emphasis for the public news and updates link. */
+.developer-credit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+  margin-top: 16px;
+  color: var(--foreground);
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-align: center;
+}
+.developer-credit[data-tone="light"] { color: var(--developer-credit-on-dark); }
+.developer-credit[data-tone="dark"] { color: var(--developer-credit-on-light); }
+.developer-credit-logo { flex: none; width: 36px; height: 36px; }
+.developer-credit-name { font-weight: 600; overflow-wrap: anywhere; }
+.mp-footer:has(.developer-credit) { flex-wrap: wrap; align-items: center; }
+.mp-footer .developer-credit { margin-top: 0; }
+
 .mp-news-updates-top {
   display: flex;
   width: 100%;

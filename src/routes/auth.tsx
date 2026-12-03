@@ -9,11 +9,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { genderOptions, memberProfileSchema, signupSchema } from '@/lib/member-platform';
+import { DeveloperCredit } from '@/components/developer-credit';
+import { z } from 'zod';
 
 export const Route = createFileRoute('/auth')({
-  validateSearch: (search: Record<string, unknown>) => ({
-    mode: search.mode === 'signup' ? 'signup' as const : 'signin' as const,
-  }),
+  validateSearch: z.object({ mode: z.enum(['signin', 'signup']).optional().catch('signin') }),
   head: () => ({
     meta: [
       { title: 'Member sign in | NGABO (MMA)' },
@@ -33,7 +33,7 @@ const countries = countryCodes
 function AuthPage() {
   const navigate = useNavigate();
   const { mode: requestedMode } = Route.useSearch();
-  const [mode, setMode] = useState<'signin' | 'signup'>(requestedMode);
+  const [mode, setMode] = useState<'signin' | 'signup'>(requestedMode ?? 'signin');
   const [step, setStep] = useState<'choice' | 'email'>('choice');
   const [signupStep, setSignupStep] = useState<1 | 2>(1);
   const [firstName, setFirstName] = useState('');
@@ -455,7 +455,7 @@ function AuthPage() {
 
           </section>
         )}
-        <footer className="mt-8 flex justify-center gap-5 text-xs text-muted-foreground"><Link to="/terms" className="underline underline-offset-4">Terms of Service</Link><Link to="/privacy" className="underline underline-offset-4">Privacy Policy</Link></footer>
+        <footer className="mt-8 text-xs text-muted-foreground"><nav className="flex justify-center gap-5"><Link to="/terms" className="underline underline-offset-4">Terms of Service</Link><Link to="/privacy" className="underline underline-offset-4">Privacy Policy</Link></nav><DeveloperCredit /></footer>
       </main>
     </div>
   );
