@@ -21,6 +21,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           course_id: string
           enrolled_at?: string
@@ -54,6 +55,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body?: string
           course_id: string
@@ -96,6 +98,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -132,6 +135,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           destination_url?: string | null
@@ -164,6 +168,7 @@ export type Database = {
           image_url: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           caption?: string
           created_at?: string
@@ -191,6 +196,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -212,6 +218,55 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      member_inbox_reads: {
+        Row: {
+          last_read_at: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_read_at?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          last_read_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      member_inbox_ticket_reads: {
+        Row: {
+          last_read_at: string
+          ticket_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_read_at?: string
+          ticket_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          last_read_at?: string
+          ticket_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_inbox_ticket_reads_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       member_profiles: {
         Row: {
@@ -228,6 +283,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           age?: number | null
           approval_status?: Database["public"]["Enums"]["member_approval_state"]
@@ -258,6 +314,97 @@ export type Database = {
         }
         Relationships: []
       }
+      network_group_members: {
+        Row: {
+          group_id: string
+          joined_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          group_id: string
+          joined_at?: string
+          user_id: string
+        }
+        Update: {
+          group_id?: string
+          joined_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "network_group_members_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "network_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      network_group_messages: {
+        Row: {
+          body: string
+          created_at: string
+          group_id: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          group_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          group_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "network_group_messages_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "network_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      network_groups: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string
+          id: string
+          is_active: boolean
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          description?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           cover_url: string
@@ -269,6 +416,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cover_url: string
           created_at?: string
@@ -303,6 +451,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           course_id?: string | null
@@ -344,6 +493,7 @@ export type Database = {
           total: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           quiz_id: string
@@ -372,7 +522,7 @@ export type Database = {
       }
       quiz_questions: {
         Row: {
-          choices: Json
+          choices: NonNullable<Json>
           correct_index: number
           created_at: string
           id: string
@@ -380,8 +530,9 @@ export type Database = {
           prompt: string
           quiz_id: string
         }
+        ComputedFields: never
         Insert: {
-          choices: Json
+          choices: NonNullable<Json>
           correct_index: number
           created_at?: string
           id?: string
@@ -390,7 +541,7 @@ export type Database = {
           quiz_id: string
         }
         Update: {
-          choices?: Json
+          choices?: NonNullable<Json>
           correct_index?: number
           created_at?: string
           id?: string
@@ -418,6 +569,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           course_id: string
           created_at?: string
@@ -455,6 +607,7 @@ export type Database = {
           sender_role: Database["public"]["Enums"]["support_sender_role"]
           ticket_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -485,27 +638,28 @@ export type Database = {
         Row: {
           created_at: string
           id: string
-          ticket_number: number
           status: Database["public"]["Enums"]["support_ticket_state"]
           subject: string
+          ticket_number: number
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
-          ticket_number?: number
           status?: Database["public"]["Enums"]["support_ticket_state"]
           subject: string
+          ticket_number?: number
           updated_at?: string
           user_id: string
         }
         Update: {
           created_at?: string
           id?: string
-          ticket_number?: number
           status?: Database["public"]["Enums"]["support_ticket_state"]
           subject?: string
+          ticket_number?: number
           updated_at?: string
           user_id?: string
         }
@@ -519,6 +673,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -540,24 +695,34 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      admin_list_user_roles: { Args: never; Returns: { role: Database["public"]["Enums"]["app_role"]; user_id: string }[] }
-      admin_set_user_role: { Args: { p_role: Database["public"]["Enums"]["app_role"]; p_user_id: string }; Returns: Database["public"]["Enums"]["app_role"] }
+      admin_list_user_roles: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }[]
+      }
       admin_reply_to_support_ticket: {
         Args: { p_message: string; p_resolve?: boolean; p_ticket_id: string }
         Returns: string
       }
-      support_team_list_tickets: { Args: never; Returns: Json }
-      support_team_reply_to_ticket: { Args: { p_message: string; p_resolve?: boolean; p_ticket_id: string }; Returns: string }
       admin_save_quiz: {
         Args: {
           p_course_id: string
           p_description: string
-          p_id: string | null
+          p_id: string
           p_is_active: boolean
           p_questions: Json
           p_title: string
         }
         Returns: string
+      }
+      admin_set_user_role: {
+        Args: {
+          p_role: Database["public"]["Enums"]["app_role"]
+          p_user_id: string
+        }
+        Returns: Database["public"]["Enums"]["app_role"]
       }
       create_member_support_ticket: {
         Args: { p_message: string; p_subject: string }
@@ -570,9 +735,19 @@ export type Database = {
         }
         Returns: boolean
       }
-      member_inbox_list: { Args: never; Returns: Json }
-      member_inbox_mark_ticket_read: { Args: { p_ticket_id: string }; Returns: string }
-      member_has_approved_access: { Args: never; Returns: boolean }
+      member_has_approved_access: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      member_inbox_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      member_inbox_mark_read: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      member_inbox_mark_ticket_read: {
+        Args: { p_ticket_id: string }
+        Returns: string
+      }
       member_quiz_questions: { Args: { p_quiz_id: string }; Returns: Json }
       reply_to_member_support_ticket: {
         Args: { p_message: string; p_ticket_id: string }
@@ -585,6 +760,14 @@ export type Database = {
           score: number
           total: number
         }[]
+      }
+      support_team_list_tickets: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      support_team_reply_to_ticket: {
+        Args: { p_message: string; p_resolve?: boolean; p_ticket_id: string }
+        Returns: string
       }
       update_member_profile: {
         Args: {
