@@ -7,6 +7,10 @@ import tsconfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig(({ command }) => ({
   server: {
+    host: "0.0.0.0",
+    port: 5000,
+    strictPort: true,
+    allowedHosts: true,
     watch: {
       ignored: ["**/.cache/**", "**/.local/**"],
     },
