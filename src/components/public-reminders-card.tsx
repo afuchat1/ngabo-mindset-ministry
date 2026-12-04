@@ -1,0 +1,53 @@
+import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { CalendarHeart } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+
+type PublicReminder = {
+  id: string; title: string; description: string; category: string; reminder_date: string;
+  reminder_time: string | null; recurrence: string; recurrence_interval: number; recurrence_until: string | null;
+};
+function nextDate(item: PublicReminder, now = new Date()) {
+  const base = new Date(`${item.reminder_date}T12:00:00`);
+  if (item.recurrence === "none") return base;
+  if (item.recurrence === "yearly") {
+    const date = new Date(base); date.setFullYear(now.getFullYear());
+    if (date < new Date(now.toDateString())) date.setFullYear(now.getFullYear() + 1);
+    return date;
+  }
+  if (item.recurrence === "monthly") {
+    const date = new Date(now.getFullYear(), now.getMonth(), Math.min(base.getDate(), new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()), 12);
+    if (date < new Date(now.toDateString())) date.setMonth(date.getMonth() + 1);
+    return date;
+  }
+  const date = new Date(base);
+  const step = item.recurrence === "daily" ? item.recurrence_interval : item.recurrence === "weekly" ? item.recurrence_interval * 7 : item.recurrence_interval * 7;
+  while (date < new Date(now.toDateString())) date.setDate(date.getDate() + step);
+  return date;
+}
+export function PublicRemindersCard() {
+  const query = useQuery({
+    queryKey: ["public-member-reminders"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("member_reminders")
+        .select("id,title,description,category,reminder_date,reminder_time,recurrence,recurrence_interval,recurrence_until")
+        .eq("visibility", "public").eq("status", "active").order("reminder_date").limit(100);
+      if (error) throw error;
+      return (data ?? []) as PublicReminder[];
+    },
+    refetchInterval: 60000,
+  });
+  const upcoming = useMemo(() => (query.data ?? [])
+    .map(item => ({ ...item, next: nextDate(item) }))
+    .filter(item => !item.recurrence_until || item.next.toISOString().slice(0, 10) <= item.recurrence_until)
+    .filter(item => item.next.getTime() >= new Date(new Date().toDateString()).getTime())
+    .sort((a, b) => a.next.getTime() - b.next.getTime()).slice(0, 4), [query.data]);
+  if (query.isError || !query.data?.length || !upcoming.length) return null;
+  return <aside aria-label="Community reminders" className="mt-4 w-full max-w-2xl overflow-hidden rounded-lg border border-primary/25 bg-card text-left">
+    <h2 className="flex items-center gap-2 border-b bg-muted px-5 py-3 text-base font-extrabold text-primary"><CalendarHeart className="size-5"/>Community reminders</h2>
+    <div className="divide-y">{upcoming.map(item => <div key={item.id} className="flex items-center gap-4 px-5 py-4">
+      <div className="min-w-0 flex-1"><p className="font-bold">{item.title}</p>{item.description && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{item.description}</p>}<p className="mt-1 text-xs capitalize text-muted-foreground">{item.category}{item.recurrence !== "none" ? ` · ${item.recurrence}` : ""}</p></div>
+      <time className="shrink-0 text-right text-sm font-semibold text-primary" dateTime={item.next.toISOString()}>{item.next.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Kampala" })}</time>
+    </div>)}</div>
+  </aside>;
+}
