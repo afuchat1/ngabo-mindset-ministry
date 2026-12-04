@@ -45,8 +45,10 @@ export function PublicRemindersCard() {
   const query = useQuery({
     queryKey: ["public-member-reminders"],
     queryFn: async () => {
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kampala" }).format(new Date());
       const { data, error } = await (supabase as any).from("public_member_reminders")
         .select("id,title,description,category,reminder_date,reminder_time,recurrence,recurrence_interval,recurrence_days,recurrence_until")
+        .or(`recurrence.neq.none,reminder_date.gte.${today}`)
         .order("reminder_date").limit(100);
       if (error) throw error;
       return (data ?? []) as PublicReminder[];
