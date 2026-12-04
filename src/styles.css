@@ -208,7 +208,9 @@
 .developer-credit[data-tone="light"] { color: var(--developer-credit-on-dark); }
 .developer-credit[data-tone="dark"] { color: var(--developer-credit-on-light); }
 .developer-credit-logo { flex: none; width: 36px; height: 36px; }
-.developer-credit-name { font-weight: 600; overflow-wrap: anywhere; }
+.developer-credit-name { color: inherit; font-weight: 600; overflow-wrap: anywhere; text-decoration: none; }
+.developer-credit-name:hover { text-decoration: underline; text-underline-offset: 2px; }
+.developer-credit-name:focus-visible { border-radius: 2px; outline: 2px solid currentColor; outline-offset: 3px; }
 .mp-footer:has(.developer-credit) { flex-wrap: wrap; align-items: center; }
 .mp-footer .developer-credit { margin-top: 0; }
 

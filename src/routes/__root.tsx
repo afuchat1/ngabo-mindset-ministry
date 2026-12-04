@@ -29,6 +29,7 @@ const siteStructuredData = JSON.stringify({
       "@type": "Organization",
       "@id": "https://www.ngabomma.org/#developer",
       "name": "ATL Uganda",
+      "url": "https://www.afuchat.com",
       "description": "ATL Uganda developed the NGABO (MMA) Network & Ministries website.",
     },
     {
