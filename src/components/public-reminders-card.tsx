@@ -21,8 +21,13 @@ function nextDate(item: PublicReminder, now = new Date()) {
     return date;
   }
   const date = new Date(base);
-  const step = item.recurrence === "daily" ? item.recurrence_interval : item.recurrence === "weekly" ? item.recurrence_interval * 7 : item.recurrence_interval * 7;
-  while (date < new Date(now.toDateString())) date.setDate(date.getDate() + step);
+  while (date < new Date(now.toDateString()) || (
+    (item.recurrence === "weekly" || item.recurrence === "custom") &&
+    item.recurrence_days.length > 0 && !item.recurrence_days.includes(date.getDay())
+  ) || (
+    item.recurrence !== "daily" &&
+    Math.floor((date.getTime() - base.getTime()) / 604800000) % item.recurrence_interval !== 0
+  )) date.setDate(date.getDate() + (item.recurrence === "daily" ? item.recurrence_interval : 1));
   return date;
 }
 export function PublicRemindersCard() {
@@ -30,7 +35,7 @@ export function PublicRemindersCard() {
     queryKey: ["public-member-reminders"],
     queryFn: async () => {
       const { data, error } = await (supabase as any).from("member_reminders")
-        .select("id,title,description,category,reminder_date,reminder_time,recurrence,recurrence_interval,recurrence_until")
+        .select("id,title,description,category,reminder_date,reminder_time,recurrence,recurrence_interval,recurrence_days,recurrence_until")
         .eq("visibility", "public").eq("status", "active").order("reminder_date").limit(100);
       if (error) throw error;
       return (data ?? []) as PublicReminder[];
