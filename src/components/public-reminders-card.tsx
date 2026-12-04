@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 type PublicReminder = {
   id: string; title: string; description: string; category: string; reminder_date: string;
-  reminder_time: string | null; recurrence: string; recurrence_interval: number; recurrence_until: string | null;
+  reminder_time: string | null; recurrence: string; recurrence_interval: number; recurrence_days: number[]; recurrence_until: string | null;
 };
 function nextDate(item: PublicReminder, now = new Date()) {
   const base = new Date(`${item.reminder_date}T12:00:00`);
