@@ -31,8 +31,14 @@ function nextReminderDate(reminder: Reminder, now = new Date()) {
   const candidate = new Date(base);
   if (reminder.recurrence === "yearly") {
     const yearDiff = Math.max(0, now.getFullYear() - base.getFullYear());
-    candidate.setFullYear(base.getFullYear() + Math.ceil(yearDiff / reminder.recurrence_interval) * reminder.recurrence_interval);
-    if (candidate < new Date(now.toDateString())) candidate.setFullYear(candidate.getFullYear() + reminder.recurrence_interval);
+    const targetYear = base.getFullYear() + Math.ceil(yearDiff / reminder.recurrence_interval) * reminder.recurrence_interval;
+    candidate.setFullYear(targetYear, base.getMonth(), 1);
+    candidate.setDate(Math.min(base.getDate(), new Date(targetYear, base.getMonth() + 1, 0).getDate()));
+    if (candidate < new Date(now.toDateString())) {
+      const nextYear = candidate.getFullYear() + reminder.recurrence_interval;
+      candidate.setFullYear(nextYear, base.getMonth(), 1);
+      candidate.setDate(Math.min(base.getDate(), new Date(nextYear, base.getMonth() + 1, 0).getDate()));
+    }
     return candidate;
   }
   if (reminder.recurrence === "monthly") {
