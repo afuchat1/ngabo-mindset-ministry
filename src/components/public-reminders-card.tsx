@@ -39,9 +39,9 @@ export function PublicRemindersCard() {
   const query = useQuery({
     queryKey: ["public-member-reminders"],
     queryFn: async () => {
-      const { data, error } = await (supabase as any).from("member_reminders")
+      const { data, error } = await (supabase as any).from("public_member_reminders")
         .select("id,title,description,category,reminder_date,reminder_time,recurrence,recurrence_interval,recurrence_days,recurrence_until")
-        .eq("visibility", "public").eq("status", "active").order("reminder_date").limit(100);
+        .order("reminder_date").limit(100);
       if (error) throw error;
       return (data ?? []) as PublicReminder[];
     },
