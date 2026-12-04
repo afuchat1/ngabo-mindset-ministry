@@ -13,8 +13,14 @@ function nextDate(item: PublicReminder, now = new Date()) {
   if (item.recurrence === "yearly") {
     const date = new Date(base);
     const yearDiff = Math.max(0, now.getFullYear() - base.getFullYear());
-    date.setFullYear(base.getFullYear() + Math.ceil(yearDiff / item.recurrence_interval) * item.recurrence_interval);
-    if (date < new Date(now.toDateString())) date.setFullYear(date.getFullYear() + item.recurrence_interval);
+    const targetYear = base.getFullYear() + Math.ceil(yearDiff / item.recurrence_interval) * item.recurrence_interval;
+    date.setFullYear(targetYear, base.getMonth(), 1);
+    date.setDate(Math.min(base.getDate(), new Date(targetYear, base.getMonth() + 1, 0).getDate()));
+    if (date < new Date(now.toDateString())) {
+      const nextYear = date.getFullYear() + item.recurrence_interval;
+      date.setFullYear(nextYear, base.getMonth(), 1);
+      date.setDate(Math.min(base.getDate(), new Date(nextYear, base.getMonth() + 1, 0).getDate()));
+    }
     return date;
   }
   if (item.recurrence === "monthly") {
