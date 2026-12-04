@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { Button } from "./ui/button";
@@ -13,13 +13,14 @@ import {
 
 export function ProductShowcase() {
   const { data, isError, isPending } = useQuery(productsOptions);
-  const products = data?.products ?? [];
+  const products = useMemo(() => data?.products ?? [], [data?.products]);
   const [previews, setPreviews] = useState<Product[]>([]);
   const [canAutoScroll, setCanAutoScroll] = useState(false);
   const [autoScrollPaused, setAutoScrollPaused] = useState(false);
   const [motionAllowed, setMotionAllowed] = useState(false);
   const strip = useRef<HTMLDivElement>(null);
-  const topProducts = productsForPlacement(products, "top");
+  const topProducts = useMemo(() => productsForPlacement(products, "top"), [products]);
+  const activeTopProductId = previews.find((product) => product.placement === "top")?.id;
   useEffect(() => {
     setPreviews(chooseProductPreviews(data?.products ?? []));
   }, [data?.products]);
@@ -42,24 +43,48 @@ export function ProductShowcase() {
     return () => preference.removeEventListener("change", updateMotionPreference);
   }, []);
   useEffect(() => {
-    if (!canAutoScroll || autoScrollPaused || !motionAllowed || topProducts.length < 2) return;
+    if (autoScrollPaused || !motionAllowed || topProducts.length < 2) return;
     const interval = window.setInterval(() => {
       const container = strip.current;
-      const firstCover = container?.firstElementChild;
-      if (!container || !firstCover) return;
-      const maxScroll = container.scrollWidth - container.clientWidth;
-      const nextScroll = container.scrollLeft + firstCover.getBoundingClientRect().width + 12;
-      if (nextScroll >= maxScroll - 2) {
+      const currentProductIndex = topProducts.findIndex(
+        (product) => product.id === activeTopProductId,
+      );
+      const currentIndex = Math.max(currentProductIndex, 0);
+      const nextIndex = (currentIndex + 1) % topProducts.length;
+      const nextProduct = topProducts[nextIndex];
+      if (!nextProduct) return;
+
+      setPreviews((current) =>
+        selectProductPreview(
+          current.length ? current : chooseProductPreviews(products),
+          nextProduct,
+        ),
+      );
+
+      if (!container || !canAutoScroll) return;
+      if (nextIndex === 0) {
         container.scrollTo({ left: 0, behavior: "smooth" });
-      } else {
-        container.scrollBy({
-          left: firstCover.getBoundingClientRect().width + 12,
-          behavior: "smooth",
-        });
+        return;
+      }
+      const nextCover = container.children.item(nextIndex);
+      if (!nextCover) return;
+      const containerLeft = container.getBoundingClientRect().left;
+      const coverRect = nextCover.getBoundingClientRect();
+      const coverLeft = container.scrollLeft + coverRect.left - containerLeft;
+      const coverRight = coverLeft + coverRect.width;
+      let targetScroll = container.scrollLeft;
+      if (coverLeft < container.scrollLeft) targetScroll = coverLeft;
+      else if (coverRight > container.scrollLeft + container.clientWidth) {
+        targetScroll = coverRight - container.clientWidth;
+      }
+      const maxScroll = container.scrollWidth - container.clientWidth;
+      targetScroll = Math.max(0, Math.min(targetScroll, maxScroll));
+      if (Math.abs(targetScroll - container.scrollLeft) > 1) {
+        container.scrollTo({ left: targetScroll, behavior: "smooth" });
       }
     }, 3000);
     return () => window.clearInterval(interval);
-  }, [autoScrollPaused, canAutoScroll, motionAllowed, topProducts.length]);
+  }, [activeTopProductId, autoScrollPaused, canAutoScroll, motionAllowed, products, topProducts]);
   const pauseAutoScroll = () => {
     setAutoScrollPaused(true);
     const container = strip.current;

@@ -98,7 +98,7 @@ describe("product showcase interaction", () => {
     render(<ProductShowcase />);
     expect(screen.queryByRole("region", { name: "Our products" })).not.toBeInTheDocument();
   });
-  it("auto-scrolls overflowing covers until a product is selected, then preserves manual controls", () => {
+  it("cycles featured products and scrolls overflowing covers until a product is selected", () => {
     fixture.products = Array.from({ length: 6 }, (_, index) => ({
       id: String(index),
       placement: "top",
@@ -109,6 +109,7 @@ describe("product showcase interaction", () => {
       created_at: "",
       updated_at: "",
     }));
+    vi.spyOn(Math, "random").mockReturnValue(0);
     vi.useFakeTimers();
     vi.stubGlobal("ResizeObserver", TestResizeObserver);
     render(<ProductShowcase />);
@@ -116,22 +117,71 @@ describe("product showcase interaction", () => {
     const scrollBy = vi.fn();
     const scrollTo = vi.fn();
     Object.defineProperties(strip, {
-      clientWidth: { configurable: true, value: 200 },
+      clientWidth: { configurable: true, value: 180 },
       scrollWidth: { configurable: true, value: 720 },
       scrollLeft: { configurable: true, value: 0 },
       scrollBy: { configurable: true, value: scrollBy },
       scrollTo: { configurable: true, value: scrollTo },
     });
+    vi.spyOn(strip, "getBoundingClientRect").mockReturnValue({
+      left: 0,
+      right: 180,
+      width: 180,
+      top: 0,
+      bottom: 120,
+      height: 120,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    vi.spyOn(strip.children.item(1)!, "getBoundingClientRect").mockReturnValue({
+      left: 100,
+      right: 196,
+      width: 96,
+      top: 0,
+      bottom: 120,
+      height: 120,
+      x: 100,
+      y: 0,
+      toJSON: () => ({}),
+    });
     act(() => resizeObserverFixture.notify?.());
     act(() => vi.advanceTimersByTime(3000));
-    expect(scrollBy).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledWith({ left: 16, behavior: "smooth" });
+    expect(
+      within(screen.getByLabelText("Featured products")).getByRole("heading"),
+    ).toHaveTextContent("Product 2");
 
     fireEvent.click(screen.getByRole("button", { name: "Preview Product 3" }));
     expect(scrollTo).toHaveBeenCalledWith({ left: 0, behavior: "instant" });
     act(() => vi.advanceTimersByTime(6000));
-    expect(scrollBy).toHaveBeenCalledTimes(1);
+    expect(
+      within(screen.getByLabelText("Featured products")).getByRole("heading"),
+    ).toHaveTextContent("Product 3");
 
     fireEvent.click(screen.getByRole("button", { name: "Next covers" }));
-    expect(scrollBy).toHaveBeenCalledTimes(2);
+    expect(scrollBy).toHaveBeenCalledTimes(1);
+  });
+
+  it("loops through every featured product even when the thumbnail strip fits", () => {
+    fixture.products = Array.from({ length: 3 }, (_, index) => ({
+      id: String(index),
+      placement: "top",
+      title: `Product ${index + 1}`,
+      description: `Description ${index + 1}`,
+      cover_url: `https://example.com/${index}.jpg`,
+      destination_url: `https://example.com/product/${index}`,
+      created_at: "",
+      updated_at: "",
+    }));
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    vi.useFakeTimers();
+    render(<ProductShowcase />);
+    const featured = screen.getByLabelText("Featured products");
+
+    for (const title of ["Product 2", "Product 3", "Product 1"]) {
+      act(() => vi.advanceTimersByTime(3000));
+      expect(within(featured).getByRole("heading")).toHaveTextContent(title);
+    }
   });
 });
