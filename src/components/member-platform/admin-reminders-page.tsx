@@ -111,7 +111,7 @@ export function AdminRemindersPage() {
       title: title.trim(), description: description.trim(), category, visibility,
       member_user_id: visibility === "member" ? memberId : null,
       reminder_date: date, reminder_time: time || null, timezone: "Africa/Kampala",
-      recurrence, recurrence_interval: Math.max(1, Math.min(365, Number(interval) || 1)),
+      recurrence, recurrence_interval: Math.max(1, Math.min(365, Number(interval) || 1)), recurrence_days: days,
       recurrence_until: until || null, notify_all_members: visibility === "public" && notifyAll,
       status,
     };
