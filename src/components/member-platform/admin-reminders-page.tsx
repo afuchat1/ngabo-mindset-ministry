@@ -60,8 +60,8 @@ function nextReminderDate(reminder: Reminder, now = new Date()) {
 function warningLabel(date: Date) {
   const days = Math.ceil((new Date(date.toDateString()).getTime() - new Date(new Date().toDateString()).getTime()) / 86400000);
   if (days < 0) return { label: "Past", tone: "text-muted-foreground" };
-  if (days === 0) return { label: "Today", tone: "text-destructive" };
-  if (days <= 7) return { label: `${days} day${days === 1 ? "" : "s"} left`, tone: "text-destructive" };
+  if (days === 0) return { label: "Today", tone: "text-destructive motion-safe:animate-pulse" };
+  if (days <= 7) return { label: `${days} day${days === 1 ? "" : "s"} left`, tone: "text-destructive motion-safe:animate-pulse" };
   if (days <= 30) return { label: `${days} days left`, tone: "text-amber-600" };
   return { label: `${days} days left`, tone: "text-emerald-600" };
 }
