@@ -42,6 +42,7 @@ export function AdminEventsPage() {
   const [recurrenceInterval, setRecurrenceInterval] = useState('1');
   const [recurrenceDays, setRecurrenceDays] = useState<number[]>([]);
   const [recurrenceUntil, setRecurrenceUntil] = useState('');
+  const [exceptionDate, setExceptionDate] = useState('');
   const [publicationStatus, setPublicationStatus] = useState<'draft' | 'published' | 'paused' | 'cancelled'>('published');
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const [deleting, setDeleting] = useState<EventRecord | null>(null);
@@ -59,6 +60,7 @@ export function AdminEventsPage() {
     setRecurrence(event?.recurrence ?? 'none'); setRecurrenceInterval(String(event?.recurrence_interval ?? 1));
     setRecurrenceDays(event?.recurrence_days ?? []); setRecurrenceUntil(event?.recurrence_until ?? '');
     setPublicationStatus(event?.publication_status ?? 'published');
+    setExceptionDate('');
     setError(''); setOpen(true);
   }
   async function refresh() { await client.invalidateQueries({ queryKey: ['admin-events'] }); await client.invalidateQueries({ queryKey: ['public-events'] }); }
@@ -75,6 +77,21 @@ export function AdminEventsPage() {
       recurrence_days: recurrenceDays, recurrence_until: recurrenceUntil || null, publication_status: publicationStatus,
     }); const { id, ...values } = input; const result = id ? await db.from('events').update(values).eq('id', id).select('id').single() : await db.from('events').insert(values).select('id').single(); if (result.error) throw result.error; await refresh(); setOpen(false); toast.success('Event saved'); }
     catch (err) { setError(err instanceof Error ? err.message : 'Could not save event'); }
+    finally { setBusy(false); }
+  }
+  async function cancelOccurrence() {
+    if (!editing?.id || !exceptionDate) return;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { toast.error('Your admin session has expired.'); return; }
+    setBusy(true);
+    try {
+      const result = await db.from('event_occurrence_exceptions').upsert({
+        event_id: editing.id, occurrence_date: exceptionDate, exception_type: 'cancelled',
+        reason: 'Cancelled by administrator', created_by: user.id, updated_at: new Date().toISOString(),
+      }, { onConflict: 'event_id,occurrence_date' });
+      if (result.error) throw result.error;
+      await refresh(); setExceptionDate(''); toast.success('Occurrence cancelled');
+    } catch (err) { toast.error(err instanceof Error ? err.message : 'Could not cancel occurrence'); }
     finally { setBusy(false); }
   }
   async function confirmDelete() { if (!deleting) return; setBusy(true); try { const result = await db.from('events').delete().eq('id', deleting.id).select('id').single(); if (result.error) throw result.error; await refresh(); setDeleting(null); toast.success('Event deleted'); } catch { toast.error('Could not delete event'); } finally { setBusy(false); } }
@@ -94,7 +111,7 @@ export function AdminEventsPage() {
         {recurrence !== 'none' && <div className="space-y-2"><Label>Repeat interval</Label><Input type="number" min="1" max="365" value={recurrenceInterval} onChange={e => setRecurrenceInterval(e.target.value)} /></div>}
       </div>
       {(recurrence === 'weekly' || recurrence === 'custom') && <div className="space-y-2"><Label>Repeat on weekdays</Label><div className="flex flex-wrap gap-2">{weekDays.map(day => <Button key={day.value} type="button" size="sm" variant={recurrenceDays.includes(day.value) ? 'default' : 'outline'} aria-pressed={recurrenceDays.includes(day.value)} onClick={() => setRecurrenceDays(current => current.includes(day.value) ? current.filter(value => value !== day.value) : [...current, day.value].sort())}>{day.label}</Button>)}</div><p className="text-xs text-muted-foreground">Leave empty for the same weekday as the first occurrence. Custom recurrence requires at least one weekday.</p></div>}
-      {recurrence !== 'none' && <div className="space-y-2"><Label htmlFor="event-recurrence-until">Repeat until (optional)</Label><Input id="event-recurrence-until" type="date" value={recurrenceUntil} min={occurrenceStart.slice(0,10) || undefined} onChange={e => setRecurrenceUntil(e.target.value)} /></div>}
+      {recurrence !== 'none' && <div className="space-y-2"><Label htmlFor="event-recurrence-until">Repeat until (optional)</Label><Input id="event-recurrence-until" type="date" value={recurrenceUntil} min={occurrenceStart.slice(0,10) || undefined} onChange={e => setRecurrenceUntil(e.target.value)} /></div>}{editing && recurrence !== 'none' && <div className="space-y-2 rounded-md border p-4"><Label htmlFor="event-exception-date">Cancel one occurrence</Label><p className="text-xs text-muted-foreground">This skips only the selected date. The recurring schedule remains active.</p><div className="flex flex-wrap gap-2"><Input id="event-exception-date" type="date" value={exceptionDate} onChange={e => setExceptionDate(e.target.value)} /><Button type="button" variant="outline" disabled={busy || !exceptionDate} onClick={() => void cancelOccurrence()}>Cancel this date</Button></div></div>}
       <div className="space-y-2"><Label>Publication</Label><select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={publicationStatus} onChange={e => setPublicationStatus(e.target.value as typeof publicationStatus)}><option value="draft">Draft</option><option value="published">Published / scheduled</option><option value="paused">Paused</option><option value="cancelled">Cancelled</option></select></div>
     </fieldset><div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setOpen(false)}><X />Cancel</Button><Button disabled={busy}><Save />{busy ? 'Saving…' : 'Save event'}</Button></div></form></DialogContent></Dialog>
     <Dialog open={Boolean(deleting)} onOpenChange={value => { if (!value) setDeleting(null); }}><DialogContent><DialogHeader><DialogTitle>Delete {deleting?.title}?</DialogTitle></DialogHeader><div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setDeleting(null)}>Cancel</Button><Button variant="destructive" disabled={busy} onClick={confirmDelete}><Trash2 />Delete event</Button></div></DialogContent></Dialog>
