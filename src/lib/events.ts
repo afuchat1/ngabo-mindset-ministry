@@ -18,7 +18,7 @@ export const eventSchema = object({
   recurrence_until: string().date().nullable().optional(),
   publication_status: zEnum(['draft', 'published', 'paused', 'cancelled']).default('published'),
 }).refine(value => Date.parse(value.ends_at) > Date.parse(value.starts_at), { message: 'End must be after start', path: ['ends_at'] })
-  .refine(value => value.recurrence === 'none' || Boolean(value.occurrence_starts_at && value.occurrence_ends_at && Date.parse(value.occurrence_ends_at) > Date.parse(value.occurrence_starts_at)), { message: 'Recurring events need a valid occurrence start and end.', path: ['occurrence_ends_at'] });
+  .refine(value => value.recurrence === 'none' || Boolean(value.occurrence_starts_at && value.occurrence_ends_at && Date.parse(value.occurrence_ends_at) > Date.parse(value.occurrence_starts_at)), { message: 'Recurring events need a valid occurrence start and end.', path: ['occurrence_ends_at'] })\n  .refine(value => value.recurrence !== 'custom' || value.recurrence_days.length > 0, { message: 'Choose at least one weekday for a custom recurrence.', path: ['recurrence_days'] });
 
 export type EventRecord = {
   id: string; title: string; schedule_text: string; icon: string; destination_url: string | null;
