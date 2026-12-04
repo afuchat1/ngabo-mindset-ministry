@@ -17,4 +17,4 @@
 - [ ] Connect Resend for branded verification and ticket/update emails.
 - [ ] Configure course payment handling after the payment method is chosen.
 - [ ] Test access rules and member/admin workflows; record external-service blockers.
-- [ ] Add AfuChat developer credit to existing footers with automatic contrast and searchable attribution; repair existing preview errors and verify.
+- [x] Add AfuChat developer credit to existing footers with automatic contrast and searchable attribution; repair existing preview errors and verify.

@@ -10,10 +10,9 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { genderOptions, memberProfileSchema, signupSchema } from '@/lib/member-platform';
 import { DeveloperCredit } from '@/components/developer-credit';
-import { z } from 'zod';
 
 export const Route = createFileRoute('/auth')({
-  validateSearch: z.object({ mode: z.enum(['signin', 'signup']).optional().catch('signin') }),
+  validateSearch: (search: { mode?: unknown }): { mode?: 'signin' | 'signup' } => search.mode === 'signup' ? { mode: 'signup' } : {},
   head: () => ({
     meta: [
       { title: 'Member sign in | NGABO (MMA)' },

@@ -10,7 +10,7 @@ const RESEND_COOLDOWN_MS = 60_000;
 
 export const Route = createFileRoute('/verify-email')({
   validateSearch: (search: Record<string, unknown>) => ({
-    email: typeof search.email === 'string' ? search.email : '',
+    email: typeof search['email'] === 'string' ? search['email'] : '',
   }),
   head: () => ({
     meta: [

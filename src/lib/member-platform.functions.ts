@@ -422,7 +422,7 @@ export const saveAdminQuiz = createServerFn({ method: 'POST' })
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
     const { data: quizId, error } = await context.supabase.rpc('admin_save_quiz', {
-      ...(data.id ? { p_id: data.id } : {}),
+      p_id: data.id ?? null as unknown as string,
       p_course_id: data.course_id,
       p_title: data.title,
       p_description: data.description,
