@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { EventsCard } from '@/components/events-card';
+import { PublicRemindersCard } from '@/components/public-reminders-card';
 import { ProductShowcase } from '@/components/product-showcase';
 import { HeroSlideshow } from '@/components/hero-slideshow';
 import { WhatsAppContact } from '@/components/whatsapp-contact';
@@ -104,6 +105,7 @@ function Index() {
       <header id="top" className="flex min-h-screen flex-col items-center px-6 pb-16 pt-16 text-center md:px-20">
         <SiteHeader />
         <EventsCard />
+        <PublicRemindersCard />
         <HeroSlideshow />
         <p className="mt-10 max-w-xl leading-relaxed">
           <strong>Apostle. Coach. Teacher.</strong> Empowering ministers, providing leader's Courses and encouraging societies to embrace social media in the advancing times of AI technology.

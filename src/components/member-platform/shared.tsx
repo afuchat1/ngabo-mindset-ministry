@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import {
   ArrowRight,
+  Bell,
   BookOpen,
   CircleHelp,
   Compass,
@@ -51,7 +52,26 @@ export function MemberWorkspace({ active, title, kicker, description, pendingAcc
   const avatarMenuRef = useRef<HTMLDivElement>(null);
   const inboxTriggerRef = useRef<HTMLButtonElement>(null);
   const [inboxTop, setInboxTop] = useState(80);
+  const queryClient = useQueryClient();
   const inboxQuery = useQuery({ queryKey: ["member-inbox"], queryFn: () => getMemberInbox(), refetchInterval: 30000 });
+  const notificationsQuery = useQuery({
+    queryKey: ["member-notifications"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("member_notifications")
+        .select("id,title,body,created_at,read_at,entity_id")
+        .order("created_at", { ascending: false }).limit(12);
+      if (error) throw error;
+      return data ?? [];
+    },
+    refetchInterval: 30000,
+  });
+  const unreadNotificationCount = (notificationsQuery.data ?? []).filter((item: any) => !item.read_at).length;
+  async function openNotification(item: { id: string; read_at: string | null }) {
+    if (!item.read_at) {
+      const { error } = await (supabase as any).from("member_notifications").update({ read_at: new Date().toISOString() }).eq("id", item.id);
+      if (!error) await queryClient.invalidateQueries({ queryKey: ["member-notifications"] });
+    }
+  }
 
   useEffect(() => {
     if (!openMenu) return;
@@ -87,7 +107,6 @@ export function MemberWorkspace({ active, title, kicker, description, pendingAcc
     return () => { window.removeEventListener("resize", updatePosition); window.removeEventListener("scroll", updatePosition, true); };
   }, [openMenu]);
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const profileQuery = useMemberDashboard();
   const supportQuery = useMemberSupportTickets();
   const unreadSupportCount = (supportQuery.data ?? []).filter((ticket) => ticket.status === "awaiting_member").length;
@@ -137,6 +156,22 @@ export function MemberWorkspace({ active, title, kicker, description, pendingAcc
 
           </nav>
           <div className="mp-header-utilities">
+            <div className="mp-nav-dropdown mp-inbox-menu" data-menu-key="Notifications">
+              <button type="button" className="mp-header-utility-button" aria-label={unreadNotificationCount ? `Notifications, ${unreadNotificationCount} unread` : "Open notifications"} aria-expanded={openMenu === "Notifications"} onClick={() => setOpenMenu(openMenu === "Notifications" ? null : "Notifications")}>
+                <Bell size={18}/><span>Notifications</span>{unreadNotificationCount > 0 && <span className="mp-inbox-badge">{unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}</span>}
+              </button>
+              {openMenu === "Notifications" && <div className="mp-dropdown-panel mp-inbox-panel" style={{ top: inboxTop }}>
+                <div className="mp-inbox-heading"><strong>Notifications</strong><span>{unreadNotificationCount} unread</span></div>
+                {notificationsQuery.isPending ? <p className="mp-inbox-empty">Loading notifications…</p>
+                  : notificationsQuery.isError ? <p className="mp-inbox-empty">Notifications could not be loaded. Close and try again.</p>
+                  : notificationsQuery.data?.length ? notificationsQuery.data.map((item: any) => <button key={item.id} type="button" onClick={() => void openNotification(item)} className={`mp-inbox-item w-full text-left ${!item.read_at ? "is-unread" : ""}`}>
+                    <span className="mp-inbox-item-title">{item.title}{!item.read_at && <span className="mp-inbox-item-unread">Unread</span>}</span>
+                    <span className="mp-inbox-item-preview">{item.body}</span>
+                    <span className="mp-inbox-item-date">{new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.created_at))}</span>
+                  </button>)
+                  : <p className="mp-inbox-empty">You’re all caught up. Reminder notifications will appear here.</p>}
+              </div>}
+            </div>
             <div className="mp-nav-dropdown mp-inbox-menu" data-menu-key="Inbox">
               <button type="button" ref={inboxTriggerRef} className="mp-header-utility-button mp-inbox-trigger" aria-label={unreadInboxCount ? `Inbox, ${unreadInboxCount} unread messages` : "Open inbox"} aria-expanded={openMenu === "Inbox"} onClick={() => void toggleInbox()}>
                 <Inbox size={18}/>

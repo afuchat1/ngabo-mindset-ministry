@@ -127,9 +127,19 @@ export type Database = {
         Row: {
           created_at: string
           destination_url: string | null
+          display_end_time: string | null
+          display_start_time: string | null
           ends_at: string | null
+          event_timezone: string
           icon: string
           id: string
+          occurrence_ends_at: string | null
+          occurrence_starts_at: string | null
+          publication_status: string
+          recurrence: string
+          recurrence_days: number[]
+          recurrence_interval: number
+          recurrence_until: string | null
           schedule_text: string
           starts_at: string | null
           title: string
@@ -139,9 +149,19 @@ export type Database = {
         Insert: {
           created_at?: string
           destination_url?: string | null
+          display_end_time?: string | null
+          display_start_time?: string | null
           ends_at?: string | null
+          event_timezone?: string
           icon?: string
           id?: string
+          occurrence_ends_at?: string | null
+          occurrence_starts_at?: string | null
+          publication_status?: string
+          recurrence?: string
+          recurrence_days?: number[]
+          recurrence_interval?: number
+          recurrence_until?: string | null
           schedule_text?: string
           starts_at?: string | null
           title: string
@@ -150,9 +170,19 @@ export type Database = {
         Update: {
           created_at?: string
           destination_url?: string | null
+          display_end_time?: string | null
+          display_start_time?: string | null
           ends_at?: string | null
+          event_timezone?: string
           icon?: string
           id?: string
+          occurrence_ends_at?: string | null
+          occurrence_starts_at?: string | null
+          publication_status?: string
+          recurrence?: string
+          recurrence_days?: number[]
+          recurrence_interval?: number
+          recurrence_until?: string | null
           schedule_text?: string
           starts_at?: string | null
           title?: string

@@ -11,12 +11,14 @@ import "@/components/member-platform/workspace.css";
 import { supabase } from "@/integrations/supabase/client";
 import { useAdminPlatformData } from "@/components/member-platform/use-platform";
 import { AdminEventsPage } from "@/components/member-platform/admin-events-page";
+import { AdminRemindersPage } from "@/components/member-platform/admin-reminders-page";
 import { getMemberInbox } from "@/lib/member-platform.functions";
 
-type AdminSection = "overview" | "events" | "members" | "support" | "courses" | "quizzes" | "network" | "products" | "photos" | "profile";
+type AdminSection = "overview" | "events" | "reminders" | "members" | "support" | "courses" | "quizzes" | "network" | "products" | "photos" | "profile";
 const items: Array<{ id: AdminSection; label: string; icon: typeof LayoutDashboard; href: string }> = [
   { id: "overview", label: "Overview", icon: LayoutDashboard, href: "/admin/overview" },
   { id: "events", label: "Events", icon: CalendarDays, href: "/admin/events" },
+  { id: "reminders", label: "Member reminders", icon: CalendarClock, href: "/admin/reminders" },
   { id: "members", label: "Members", icon: UsersRound, href: "/admin/members" },
   { id: "support", label: "Support", icon: LifeBuoy, href: "/admin/support" },
   { id: "courses", label: "Courses", icon: BookOpen, href: "/admin/courses" },
@@ -31,7 +33,7 @@ export function AdminSectionPage({ section }: { section: AdminSection }) {
   return <main className="ng-admin-app">
     <div className="ng-admin-main">
       <AdminWorkspaceHeader active={section} />
-      <div className="ng-admin-page-content">{section === "overview" ? <AdminOverview/> : section === "profile" ? <AdminProfile/> : section === "events" ? <AdminEventsPage/> : section === "products" ? <><AdminProducts placement="top"/><AdminProducts placement="bottom"/></> : section === "photos" ? <AdminHeroImages/> : <AdminLearningSection initialSection={section} fixedSection={section}/>}</div>
+      <div className="ng-admin-page-content">{section === "overview" ? <AdminOverview/> : section === "profile" ? <AdminProfile/> : section === "events" ? <AdminEventsPage/> : section === "reminders" ? <AdminRemindersPage/> : section === "products" ? <><AdminProducts placement="top"/><AdminProducts placement="bottom"/></> : section === "photos" ? <AdminHeroImages/> : <AdminLearningSection initialSection={section} fixedSection={section}/>}</div>
     </div>
   </main>;
 }
