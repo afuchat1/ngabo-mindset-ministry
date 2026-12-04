@@ -22,7 +22,7 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "NGABO (MMA) Network & Ministries | Apostle Ngabo Alex" },
-      { name: "description", content: "Official website of Apostle Ngabo Alex and NGABO (MMA) Network & Ministries. Ministry, leadership coaching and conferences in Uganda and Sweden. Developed by AfuChat Technologies Limited." },
+      { name: "description", content: "Official website of Apostle Ngabo Alex and NGABO (MMA) Network & Ministries. Ministry, leadership coaching and conferences in Uganda and Sweden. Developed by ATL Uganda." },
       { name: "robots", content: "index, follow, max-image-preview:large" },
       { property: "og:title", content: "Apostle Ngabo Alex | NGABO (MMA)" },
       { property: "og:description", content: "Official website of Apostle Ngabo Alex and NGABO (MMA) Network & Ministries, featuring ministry, leadership coaching, teaching and conferences in Uganda and Sweden." },
@@ -43,8 +43,8 @@ export const Route = createFileRoute("/")({
     scripts: [{ type: 'application/ld+json', children: JSON.stringify({
       '@context': 'https://schema.org', '@type': 'WebSite',
       name: 'NGABO (MMA) Network & Ministries', url: 'https://www.ngabomma.org/',
-      creator: { '@type': 'Organization', name: 'AfuChat Technologies Limited' },
-      creditText: 'Developed by AfuChat Technologies Limited',
+      creator: { '@type': 'Organization', name: 'ATL Uganda' },
+      creditText: 'Developed by ATL Uganda',
     }) }],
   }),
   component: Index,

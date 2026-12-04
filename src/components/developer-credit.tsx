@@ -48,6 +48,6 @@ export function DeveloperCredit() {
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="36" height="36" aria-hidden="true" className="developer-credit-logo">
       <g fill="currentColor" fillRule="evenodd">{paths.map(path => <path key={path} d={path} />)}</g>
     </svg>
-    <span className="developer-credit-name">AfuChat Technologies Limited</span>
+    <span className="developer-credit-name">ATL Uganda</span>
   </div>;
 }
