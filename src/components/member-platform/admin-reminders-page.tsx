@@ -40,9 +40,15 @@ function nextReminderDate(reminder: Reminder, now = new Date()) {
     return candidate;
   }
   if (reminder.recurrence === "weekly" || reminder.recurrence === "daily" || reminder.recurrence === "custom") {
-    const step = reminder.recurrence === "daily" ? 1 : reminder.recurrence === "weekly" ? 7 : reminder.recurrence_interval;
-    while (candidate < new Date(now.toDateString()) || (reminder.recurrence === "custom" && reminder.recurrence_days.length && !reminder.recurrence_days.includes(candidate.getDay()))) {
-      candidate.setDate(candidate.getDate() + step);
+    const today = new Date(now.toDateString());
+    while (candidate < today || (
+      reminder.recurrence === "weekly" && reminder.recurrence_days.length > 0 && !reminder.recurrence_days.includes(candidate.getDay())
+    ) || (
+      reminder.recurrence === "custom" && !reminder.recurrence_days.includes(candidate.getDay())
+    ) || (
+      reminder.recurrence !== "daily" && Math.floor((candidate.getTime() - base.getTime()) / 604800000) % reminder.recurrence_interval !== 0
+    )) {
+      candidate.setDate(candidate.getDate() + (reminder.recurrence === "daily" ? reminder.recurrence_interval : 1));
     }
   }
   return candidate;
@@ -120,12 +126,12 @@ export function AdminRemindersPage() {
   }
   async function updateStatus(item: Reminder, next: Reminder["status"]) {
     const { error } = await db.from("member_reminders").update({ status: next }).eq("id", item.id);
-    if (error) toast.error("Could not update reminder"); else { await refresh(); toast.success(next === "paused" ? "Reminder paused" : "Reminder resumed"); }
+    if (error) toast.error("Could not update reminder"); else { await refresh(); await client.invalidateQueries({ queryKey: ["admin-reminder-deliveries"] }); toast.success(next === "paused" ? "Reminder paused" : "Reminder resumed"); }
   }
   async function remove(item: Reminder) {
     if (!window.confirm(`Delete “${item.title}”? This also removes its reminder delivery history.`)) return;
     const { error } = await db.from("member_reminders").delete().eq("id", item.id);
-    if (error) toast.error("Could not delete reminder"); else { await refresh(); toast.success("Reminder deleted"); }
+    if (error) toast.error("Could not delete reminder"); else { await refresh(); await client.invalidateQueries({ queryKey: ["admin-reminder-deliveries"] }); toast.success("Reminder deleted"); }
   }
   const rows = reminders.data ?? [];
   const filtered = useMemo(() => rows.filter(item => {
