@@ -52,6 +52,7 @@ export function MemberWorkspace({ active, title, kicker, description, pendingAcc
   const avatarMenuRef = useRef<HTMLDivElement>(null);
   const inboxTriggerRef = useRef<HTMLButtonElement>(null);
   const [inboxTop, setInboxTop] = useState(80);
+  const queryClient = useQueryClient();
   const inboxQuery = useQuery({ queryKey: ["member-inbox"], queryFn: () => getMemberInbox(), refetchInterval: 30000 });
   const notificationsQuery = useQuery({
     queryKey: ["member-notifications"],
@@ -106,7 +107,6 @@ export function MemberWorkspace({ active, title, kicker, description, pendingAcc
     return () => { window.removeEventListener("resize", updatePosition); window.removeEventListener("scroll", updatePosition, true); };
   }, [openMenu]);
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const profileQuery = useMemberDashboard();
   const supportQuery = useMemberSupportTickets();
   const unreadSupportCount = (supportQuery.data ?? []).filter((ticket) => ticket.status === "awaiting_member").length;
