@@ -140,7 +140,8 @@ export function AdminRemindersPage() {
   const rows = reminders.data ?? [];
   const filtered = useMemo(() => rows.filter(item => {
     const member = members.data?.find(m => m.user_id === item.member_user_id);
-    const haystack = [item.title, item.description, item.category, item.visibility, item.status, member?.first_name, member?.last_name, member?.email].join(" ").toLowerCase();
+    const warning = warningLabel(nextReminderDate(item));
+    const haystack = [item.title, item.description, item.category, item.visibility, item.status, warning.label, member?.first_name, member?.last_name, member?.email].join(" ").toLowerCase();
     return haystack.includes(query.trim().toLowerCase());
   }), [rows, members.data, query]);
   return <main className="min-h-screen bg-background"><section className="mx-auto max-w-5xl px-6 py-10">
