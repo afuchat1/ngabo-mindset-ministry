@@ -174,7 +174,7 @@ export function MemberWorkspace({ active, title, kicker, description, pendingAcc
               {openMenu === "Inbox" && <div className="mp-dropdown-panel mp-inbox-panel" style={{ top: inboxTop }}>
                 <div className="mp-inbox-heading"><strong>Inbox</strong><span>{unreadInboxCount} unread</span></div>
                 {inboxQuery.isPending || notificationsQuery.isPending ? <p className="mp-inbox-empty">Loading inbox…</p>
-                  : inboxQuery.isError && notificationsQuery.isError ? <p className="mp-inbox-empty">Your inbox could not be loaded. Close and try again.</p>
+                  : (inboxQuery.isError || notificationsQuery.isError) && !inboxItems.length ? <p className="mp-inbox-empty" role="status">Some inbox items could not be loaded. Close and retry to refresh.</p>
                   : inboxItems.length ? inboxItems.map(item => item.kind === "notification"
                     ? <button key={`notification-${item.id}`} type="button" onClick={() => void openNotification(item.notification)} className={`mp-inbox-item w-full text-left ${item.is_unread ? "is-unread" : ""}`}>
                         <span className="mp-inbox-item-title">{item.subject}<span className="ml-2 text-[10px] font-semibold uppercase tracking-wide text-primary">Reminder</span>{item.is_unread && <span className="mp-inbox-item-unread">Unread</span>}</span>
