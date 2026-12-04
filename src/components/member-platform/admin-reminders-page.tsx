@@ -30,19 +30,23 @@ function nextReminderDate(reminder: Reminder, now = new Date()) {
   if (reminder.recurrence === "none") return base;
   const candidate = new Date(base);
   if (reminder.recurrence === "yearly") {
-    candidate.setFullYear(now.getFullYear());
-    if (candidate < new Date(now.toDateString())) candidate.setFullYear(now.getFullYear() + 1);
+    const yearDiff = Math.max(0, now.getFullYear() - base.getFullYear());
+    candidate.setFullYear(base.getFullYear() + Math.ceil(yearDiff / reminder.recurrence_interval) * reminder.recurrence_interval);
+    if (candidate < new Date(now.toDateString())) candidate.setFullYear(candidate.getFullYear() + reminder.recurrence_interval);
     return candidate;
   }
   if (reminder.recurrence === "monthly") {
-    candidate.setFullYear(now.getFullYear(), now.getMonth(), Math.min(base.getDate(), new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()));
-    if (candidate < new Date(now.toDateString())) candidate.setMonth(candidate.getMonth() + 1);
+    const monthDiff = Math.max(0, (now.getFullYear() - base.getFullYear()) * 12 + now.getMonth() - base.getMonth());
+    const nextMonth = Math.ceil(monthDiff / reminder.recurrence_interval) * reminder.recurrence_interval;
+    candidate.setFullYear(base.getFullYear(), base.getMonth() + nextMonth, 1);
+    candidate.setDate(Math.min(base.getDate(), new Date(candidate.getFullYear(), candidate.getMonth() + 1, 0).getDate()));
+    if (candidate < new Date(now.toDateString())) candidate.setMonth(candidate.getMonth() + reminder.recurrence_interval);
     return candidate;
   }
   if (reminder.recurrence === "weekly" || reminder.recurrence === "daily" || reminder.recurrence === "custom") {
     const today = new Date(now.toDateString());
     while (candidate < today || (
-      reminder.recurrence === "weekly" && reminder.recurrence_days.length > 0 && !reminder.recurrence_days.includes(candidate.getDay())
+      reminder.recurrence === "weekly" && (reminder.recurrence_days.length > 0 ? !reminder.recurrence_days.includes(candidate.getDay()) : candidate.getDay() !== base.getDay())
     ) || (
       reminder.recurrence === "custom" && !reminder.recurrence_days.includes(candidate.getDay())
     ) || (
