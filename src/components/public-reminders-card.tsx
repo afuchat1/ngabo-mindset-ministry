@@ -11,19 +11,24 @@ function nextDate(item: PublicReminder, now = new Date()) {
   const base = new Date(`${item.reminder_date}T12:00:00`);
   if (item.recurrence === "none") return base;
   if (item.recurrence === "yearly") {
-    const date = new Date(base); date.setFullYear(now.getFullYear());
-    if (date < new Date(now.toDateString())) date.setFullYear(now.getFullYear() + 1);
+    const date = new Date(base);
+    const yearDiff = Math.max(0, now.getFullYear() - base.getFullYear());
+    date.setFullYear(base.getFullYear() + Math.ceil(yearDiff / item.recurrence_interval) * item.recurrence_interval);
+    if (date < new Date(now.toDateString())) date.setFullYear(date.getFullYear() + item.recurrence_interval);
     return date;
   }
   if (item.recurrence === "monthly") {
-    const date = new Date(now.getFullYear(), now.getMonth(), Math.min(base.getDate(), new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()), 12);
-    if (date < new Date(now.toDateString())) date.setMonth(date.getMonth() + 1);
+    const monthDiff = Math.max(0, (now.getFullYear() - base.getFullYear()) * 12 + now.getMonth() - base.getMonth());
+    const date = new Date(base.getFullYear(), base.getMonth() + Math.ceil(monthDiff / item.recurrence_interval) * item.recurrence_interval, 1, 12);
+    date.setDate(Math.min(base.getDate(), new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()));
+    if (date < new Date(now.toDateString())) date.setMonth(date.getMonth() + item.recurrence_interval);
     return date;
   }
   const date = new Date(base);
   while (date < new Date(now.toDateString()) || (
-    (item.recurrence === "weekly" || item.recurrence === "custom") &&
-    item.recurrence_days.length > 0 && !item.recurrence_days.includes(date.getDay())
+    item.recurrence === "weekly" && (item.recurrence_days.length > 0 ? !item.recurrence_days.includes(date.getDay()) : date.getDay() !== base.getDay())
+  ) || (
+    item.recurrence === "custom" && !item.recurrence_days.includes(date.getDay())
   ) || (
     item.recurrence !== "daily" &&
     Math.floor((date.getTime() - base.getTime()) / 604800000) % item.recurrence_interval !== 0
