@@ -47,7 +47,10 @@ export function ProductShowcase() {
 
       const container = strip.current;
       const firstRepeatedItem = container?.children.item(topProducts.length) as HTMLElement | null;
-      const loopWidth = firstRepeatedItem?.offsetLeft ?? 0;
+      const firstItem = container?.children.item(0) as HTMLElement | null;
+      const loopWidth = firstRepeatedItem && firstItem
+        ? firstRepeatedItem.offsetLeft - firstItem.offsetLeft
+        : 0;
 
       if (container && loopWidth > 0) {
         container.scrollLeft += elapsed * 0.025;
@@ -128,7 +131,7 @@ export function ProductShowcase() {
           onTouchStart={pauseAutoScroll}
           onKeyDown={pauseAutoScroll}
           onFocusCapture={pauseAutoScroll}
-          className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex gap-3 overflow-x-auto overscroll-x-contain scroll-auto pb-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {scrollingProducts.map((product, index) => (
             <Button
@@ -147,7 +150,7 @@ export function ProductShowcase() {
                   ),
                 );
               }}
-              className="h-auto w-24 shrink-0 snap-start overflow-hidden rounded-lg border-0 bg-transparent p-0 shadow-none hover:bg-transparent focus-visible:ring-2 focus-visible:ring-primary sm:w-28"
+              className="h-auto w-24 shrink-0 overflow-hidden rounded-lg border-0 bg-transparent p-0 shadow-none hover:bg-transparent focus-visible:ring-2 focus-visible:ring-primary sm:w-28"
             >
               <ProductCover
                 key={product.cover_url}
