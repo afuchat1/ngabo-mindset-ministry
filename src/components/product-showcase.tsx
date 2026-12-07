@@ -17,21 +17,24 @@ function recycleProductStrip(container: HTMLDivElement) {
   const gap = Number.parseFloat(styles.columnGap || styles.gap) || 0;
   const viewport = container.getBoundingClientRect();
 
-  // Moving right: recycle cards that have completely left the viewport.
-  while (container.firstElementChild) {
+  const spacer = container.lastElementChild as HTMLElement | null;
+
+  // Auto/manual movement to the left: recycle cards that leave the left edge.
+  while (container.firstElementChild && container.firstElementChild !== spacer) {
     const first = container.firstElementChild as HTMLElement;
     if (first.getBoundingClientRect().right > viewport.left) break;
     const shift = first.getBoundingClientRect().width + gap;
-    container.appendChild(first);
+    container.insertBefore(first, spacer);
     container.scrollLeft -= shift;
   }
 
-  // Moving left: bring the last card around to the front before the
-  // native scroll reaches its beginning.
-  while (container.scrollLeft <= 0 && container.lastElementChild) {
-    const last = container.lastElementChild as HTMLElement;
-    const shift = last.getBoundingClientRect().width + gap;
-    container.prepend(last);
+  // Manual movement to the right: bring the last real card around before
+  // the first card, keeping the invisible buffer at the end.
+  while (container.scrollLeft <= 0) {
+    const lastCard = container.children.item(container.children.length - 2) as HTMLElement | null;
+    if (!lastCard || lastCard === spacer) break;
+    const shift = lastCard.getBoundingClientRect().width + gap;
+    container.insertBefore(lastCard, container.firstElementChild);
     container.scrollLeft += shift;
   }
 }
@@ -194,6 +197,7 @@ export function ProductShowcase() {
               />
             </Button>
           ))}
+          <div aria-hidden="true" className="w-full shrink-0 pointer-events-none" />
         </div>
       )}
 
