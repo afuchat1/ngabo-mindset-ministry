@@ -29,6 +29,7 @@ import { Route as MemberDashboardNetworkRouteImport } from './routes/_member/das
 import { Route as MemberDashboardProfileRouteImport } from './routes/_member/dashboard/profile'
 import { Route as MemberDashboardQuizzesRouteImport } from './routes/_member/dashboard/quizzes'
 import { Route as MemberDashboardSupportRouteImport } from './routes/_member/dashboard/support'
+import { Route as MemberDashboardNetworkGroupIdRouteImport } from './routes/_member/dashboard/network_.$groupId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -129,6 +130,12 @@ const MemberDashboardSupportRoute = MemberDashboardSupportRouteImport.update({
   path: '/support',
   getParentRoute: () => MemberDashboardRouteRoute,
 } as any)
+const MemberDashboardNetworkGroupIdRoute =
+  MemberDashboardNetworkGroupIdRouteImport.update({
+    id: '/network_/$groupId',
+    path: '/network/$groupId',
+    getParentRoute: () => MemberDashboardRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -149,6 +156,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/quizzes': typeof MemberDashboardQuizzesRoute
   '/dashboard/support': typeof MemberDashboardSupportRoute
   '/dashboard/': typeof MemberDashboardIndexRoute
+  '/dashboard/network/$groupId': typeof MemberDashboardNetworkGroupIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -168,6 +176,7 @@ export interface FileRoutesByTo {
   '/dashboard/quizzes': typeof MemberDashboardQuizzesRoute
   '/dashboard/support': typeof MemberDashboardSupportRoute
   '/dashboard': typeof MemberDashboardIndexRoute
+  '/dashboard/network/$groupId': typeof MemberDashboardNetworkGroupIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -191,6 +200,7 @@ export interface FileRoutesById {
   '/_member/dashboard/quizzes': typeof MemberDashboardQuizzesRoute
   '/_member/dashboard/support': typeof MemberDashboardSupportRoute
   '/_member/dashboard/': typeof MemberDashboardIndexRoute
+  '/_member/dashboard/network_/$groupId': typeof MemberDashboardNetworkGroupIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -213,6 +223,7 @@ export interface FileRouteTypes {
     | '/dashboard/quizzes'
     | '/dashboard/support'
     | '/dashboard/'
+    | '/dashboard/network/$groupId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -232,6 +243,7 @@ export interface FileRouteTypes {
     | '/dashboard/quizzes'
     | '/dashboard/support'
     | '/dashboard'
+    | '/dashboard/network/$groupId'
   id:
     | '__root__'
     | '/'
@@ -254,6 +266,7 @@ export interface FileRouteTypes {
     | '/_member/dashboard/quizzes'
     | '/_member/dashboard/support'
     | '/_member/dashboard/'
+    | '/_member/dashboard/network_/$groupId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -411,6 +424,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MemberDashboardSupportRouteImport
       parentRoute: typeof MemberDashboardRouteRoute
     }
+    '/_member/dashboard/network_/$groupId': {
+      id: '/_member/dashboard/network_/$groupId'
+      path: '/network/$groupId'
+      fullPath: '/dashboard/network/$groupId'
+      preLoaderRoute: typeof MemberDashboardNetworkGroupIdRouteImport
+      parentRoute: typeof MemberDashboardRouteRoute
+    }
   }
 }
 
@@ -443,6 +463,7 @@ interface MemberDashboardRouteRouteChildren {
   MemberDashboardQuizzesRoute: typeof MemberDashboardQuizzesRoute
   MemberDashboardSupportRoute: typeof MemberDashboardSupportRoute
   MemberDashboardIndexRoute: typeof MemberDashboardIndexRoute
+  MemberDashboardNetworkGroupIdRoute: typeof MemberDashboardNetworkGroupIdRoute
 }
 
 const MemberDashboardRouteRouteChildren: MemberDashboardRouteRouteChildren = {
@@ -452,6 +473,7 @@ const MemberDashboardRouteRouteChildren: MemberDashboardRouteRouteChildren = {
   MemberDashboardQuizzesRoute: MemberDashboardQuizzesRoute,
   MemberDashboardSupportRoute: MemberDashboardSupportRoute,
   MemberDashboardIndexRoute: MemberDashboardIndexRoute,
+  MemberDashboardNetworkGroupIdRoute: MemberDashboardNetworkGroupIdRoute,
 }
 
 const MemberDashboardRouteRouteWithChildren =

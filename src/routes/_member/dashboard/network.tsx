@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { MemberNetworkPage } from "@/components/member-platform/network-groups";
+import { ChatList } from "@/components/member-platform/chat";
 import { MemberWorkspace } from "@/components/member-platform/shared";
 
 export const Route = createFileRoute("/_member/dashboard/network")({
@@ -7,5 +7,5 @@ export const Route = createFileRoute("/_member/dashboard/network")({
 });
 
 function NetworkRoute() {
-  return <MemberWorkspace active="/dashboard/network" title="Network" kicker="COMMUNITY" description="Find your people and join a conversation."><MemberNetworkPage /></MemberWorkspace>;
+  return <MemberWorkspace active="/dashboard/network" title="Chats" kicker="COMMUNITY" description="Your conversations in one place."><ChatList /></MemberWorkspace>;
 }

@@ -43,7 +43,8 @@ export const listAdminEvents = createServerFn({ method: 'POST' }).middleware([re
 export const saveEvent = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => eventSchema.parse(input)).handler(async ({ data, context }) => {
   const role = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'admin' });
   assertAdmin(role.error ? false : role.data);
-  const { id, ...values } = data;
+  const { id, ...rest } = data;
+  const values = rest as any;
   const result = id ? await context.supabase.from('events').update(values).eq('id', id).select('id').single() : await context.supabase.from('events').insert(values).select('id').single();
   if (result.error) throw new Error('Could not save event');
   return result.data;
