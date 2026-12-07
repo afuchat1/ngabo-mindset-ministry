@@ -11,6 +11,31 @@ import {
   type Product,
 } from "@/lib/products";
 
+
+function recycleProductStrip(container: HTMLDivElement) {
+  const styles = window.getComputedStyle(container);
+  const gap = Number.parseFloat(styles.columnGap || styles.gap) || 0;
+  const viewport = container.getBoundingClientRect();
+
+  // Moving right: recycle cards that have completely left the viewport.
+  while (container.firstElementChild) {
+    const first = container.firstElementChild as HTMLElement;
+    if (first.getBoundingClientRect().right > viewport.left) break;
+    const shift = first.getBoundingClientRect().width + gap;
+    container.appendChild(first);
+    container.scrollLeft -= shift;
+  }
+
+  // Moving left: bring the last card around to the front before the
+  // native scroll reaches its beginning.
+  while (container.scrollLeft <= 0 && container.lastElementChild) {
+    const last = container.lastElementChild as HTMLElement;
+    const shift = last.getBoundingClientRect().width + gap;
+    container.prepend(last);
+    container.scrollLeft += shift;
+  }
+}
+
 export function ProductShowcase() {
   const { data, isError, isPending } = useQuery(productsOptions);
   const products = useMemo(() => data?.products ?? [], [data?.products]);
@@ -51,15 +76,7 @@ export function ProductShowcase() {
       if (container) {
         container.scrollLeft += elapsed * 0.025;
 
-        const firstItem = container.firstElementChild as HTMLElement | null;
-        const viewportLeft = container.getBoundingClientRect().left;
-        if (firstItem && firstItem.getBoundingClientRect().right <= viewportLeft) {
-          const itemWidth = firstItem.getBoundingClientRect().width;
-          const styles = window.getComputedStyle(container);
-          const gap = Number.parseFloat(styles.columnGap || styles.gap) || 0;
-          container.appendChild(firstItem);
-          container.scrollLeft -= itemWidth + gap;
-        }
+        recycleProductStrip(container);
       }
 
       frame = window.requestAnimationFrame(scroll);
@@ -146,6 +163,9 @@ export function ProductShowcase() {
           onTouchStart={pauseAutoScroll}
           onKeyDown={pauseAutoScroll}
           onFocusCapture={pauseAutoScroll}
+          onScroll={() => {
+            if (strip.current) recycleProductStrip(strip.current);
+          }}
           className="flex gap-3 overflow-x-auto overscroll-x-contain scroll-auto pb-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {topProducts.map((product) => (
