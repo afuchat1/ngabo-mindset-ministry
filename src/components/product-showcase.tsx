@@ -33,8 +33,8 @@ export function ProductShowcase() {
     return () => preference.removeEventListener("change", updateMotionPreference);
   }, []);
 
-  // Move the whole logo-style strip continuously. A second copy of the products
-  // lets the strip loop seamlessly without changing the featured product below.
+  // Keep the viewport inside the middle of three identical runs. Recycling the
+  // scroll position by exactly one run makes the motion appear endless.
   useEffect(() => {
     if (autoScrollPaused || !motionAllowed || topProducts.length < 2) return;
 
@@ -46,17 +46,18 @@ export function ProductShowcase() {
       previousTime = time;
 
       const container = strip.current;
-      const firstRepeatedItem = container?.children.item(topProducts.length) as HTMLElement | null;
       const firstItem = container?.children.item(0) as HTMLElement | null;
-      const loopWidth = firstRepeatedItem && firstItem
-        ? firstRepeatedItem.offsetLeft - firstItem.offsetLeft
+      const nextRunFirstItem = container?.children.item(topProducts.length) as HTMLElement | null;
+      const loopWidth = firstItem && nextRunFirstItem
+        ? nextRunFirstItem.offsetLeft - firstItem.offsetLeft
         : 0;
 
       if (container && loopWidth > 0) {
+        // Begin one full run into the strip, so neither end of the track is
+        // ever approached. The third run provides room past the recycle point.
+        if (container.scrollLeft < loopWidth) container.scrollLeft += loopWidth;
+        if (container.scrollLeft >= loopWidth * 2) container.scrollLeft -= loopWidth;
         container.scrollLeft += elapsed * 0.025;
-        if (container.scrollLeft >= loopWidth) {
-          container.scrollLeft -= loopWidth;
-        }
       }
       frame = window.requestAnimationFrame(scroll);
     };
@@ -106,7 +107,7 @@ export function ProductShowcase() {
   const visible = selectedPreviews.map(
     (product) => products.find((current) => current.id === product.id) ?? product,
   );
-  const scrollingProducts = [...topProducts, ...topProducts];
+  const scrollingProducts = [...topProducts, ...topProducts, ...topProducts];
 
   return (
     <section
