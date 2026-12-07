@@ -123,6 +123,51 @@ export type Database = {
         }
         Relationships: []
       }
+      event_occurrence_exceptions: {
+        Row: {
+          created_at: string
+          created_by: string
+          display_ends_at: string | null
+          display_starts_at: string | null
+          event_id: string
+          exception_type: string
+          occurrence_date: string
+          reason: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          display_ends_at?: string | null
+          display_starts_at?: string | null
+          event_id: string
+          exception_type?: string
+          occurrence_date: string
+          reason?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          display_ends_at?: string | null
+          display_starts_at?: string | null
+          event_id?: string
+          exception_type?: string
+          occurrence_date?: string
+          reason?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_occurrence_exceptions_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       events: {
         Row: {
           created_at: string
@@ -298,6 +343,43 @@ export type Database = {
           },
         ]
       }
+      member_notifications: {
+        Row: {
+          body: string
+          created_at: string
+          entity_id: string | null
+          entity_type: string | null
+          id: string
+          notification_type: string
+          read_at: string | null
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          notification_type: string
+          read_at?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          notification_type?: string
+          read_at?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       member_profiles: {
         Row: {
           age: number | null
@@ -343,6 +425,78 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      member_reminders: {
+        Row: {
+          category: string
+          created_at: string
+          created_by: string
+          description: string
+          id: string
+          member_user_id: string | null
+          notify_all_members: boolean
+          recurrence: string
+          recurrence_days: number[]
+          recurrence_interval: number
+          recurrence_until: string | null
+          reminder_date: string
+          reminder_time: string | null
+          status: string
+          timezone: string
+          title: string
+          updated_at: string
+          visibility: string
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string
+          created_at?: string
+          created_by: string
+          description?: string
+          id?: string
+          member_user_id?: string | null
+          notify_all_members?: boolean
+          recurrence?: string
+          recurrence_days?: number[]
+          recurrence_interval?: number
+          recurrence_until?: string | null
+          reminder_date: string
+          reminder_time?: string | null
+          status?: string
+          timezone?: string
+          title: string
+          updated_at?: string
+          visibility?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          created_by?: string
+          description?: string
+          id?: string
+          member_user_id?: string | null
+          notify_all_members?: boolean
+          recurrence?: string
+          recurrence_days?: number[]
+          recurrence_interval?: number
+          recurrence_until?: string | null
+          reminder_date?: string
+          reminder_time?: string | null
+          status?: string
+          timezone?: string
+          title?: string
+          updated_at?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_reminders_member_user_id_fkey"
+            columns: ["member_user_id"]
+            isOneToOne: false
+            referencedRelation: "member_profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       network_group_members: {
         Row: {
@@ -628,6 +782,59 @@ export type Database = {
           },
         ]
       }
+      reminder_notification_deliveries: {
+        Row: {
+          delivered_at: string
+          id: string
+          notification_id: string | null
+          occurrence_date: string
+          recipient_user_id: string
+          reminder_id: string
+          warning_level: string
+        }
+        ComputedFields: never
+        Insert: {
+          delivered_at?: string
+          id?: string
+          notification_id?: string | null
+          occurrence_date: string
+          recipient_user_id: string
+          reminder_id: string
+          warning_level: string
+        }
+        Update: {
+          delivered_at?: string
+          id?: string
+          notification_id?: string | null
+          occurrence_date?: string
+          recipient_user_id?: string
+          reminder_id?: string
+          warning_level?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reminder_notification_deliveries_notification_id_fkey"
+            columns: ["notification_id"]
+            isOneToOne: false
+            referencedRelation: "member_notifications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reminder_notification_deliveries_reminder_id_fkey"
+            columns: ["reminder_id"]
+            isOneToOne: false
+            referencedRelation: "member_reminders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reminder_notification_deliveries_reminder_id_fkey"
+            columns: ["reminder_id"]
+            isOneToOne: false
+            referencedRelation: "public_member_reminders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       support_messages: {
         Row: {
           body: string
@@ -722,7 +929,46 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      public_member_reminders: {
+        Row: {
+          category: string | null
+          description: string | null
+          id: string | null
+          recurrence: string | null
+          recurrence_days: number[] | null
+          recurrence_interval: number | null
+          recurrence_until: string | null
+          reminder_date: string | null
+          reminder_time: string | null
+          title: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string | null
+          description?: string | null
+          id?: string | null
+          recurrence?: string | null
+          recurrence_days?: number[] | null
+          recurrence_interval?: number | null
+          recurrence_until?: string | null
+          reminder_date?: string | null
+          reminder_time?: string | null
+          title?: string | null
+        }
+        Update: {
+          category?: string | null
+          description?: string | null
+          id?: string | null
+          recurrence?: string | null
+          recurrence_days?: number[] | null
+          recurrence_interval?: number | null
+          recurrence_until?: string | null
+          reminder_date?: string | null
+          reminder_time?: string | null
+          title?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       admin_list_user_roles: {
@@ -758,6 +1004,18 @@ export type Database = {
         Args: { p_message: string; p_subject: string }
         Returns: string
       }
+      get_public_events: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          destination_url: string
+          ends_at: string
+          icon: string
+          id: string
+          schedule_text: string
+          starts_at: string
+          title: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -779,6 +1037,10 @@ export type Database = {
         Returns: string
       }
       member_quiz_questions: { Args: { p_quiz_id: string }; Returns: Json }
+      process_member_reminder_notifications: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       reply_to_member_support_ticket: {
         Args: { p_message: string; p_ticket_id: string }
         Returns: string
