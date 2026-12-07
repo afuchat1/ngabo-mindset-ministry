@@ -34,8 +34,9 @@ export function ProductShowcase() {
     return () => preference.removeEventListener("change", updateMotionPreference);
   }, []);
 
-  // Keep the viewport inside the middle of three identical runs. Recycling the
-  // scroll position by exactly one run makes the motion appear endless.
+  // Scroll a single set of unique products. As each card leaves the
+  // viewport, move that same DOM node to the end and compensate scrollLeft.
+  // This creates an endless belt without rendering duplicate products.
   useEffect(() => {
     if (autoScrollPaused || !motionAllowed || topProducts.length < 2) return;
 
@@ -47,19 +48,20 @@ export function ProductShowcase() {
       previousTime = time;
 
       const container = strip.current;
-      const firstItem = container?.children.item(0) as HTMLElement | null;
-      const nextRunFirstItem = container?.children.item(topProducts.length) as HTMLElement | null;
-      const loopWidth = firstItem && nextRunFirstItem
-        ? nextRunFirstItem.offsetLeft - firstItem.offsetLeft
-        : 0;
-
-      if (container && loopWidth > 0) {
-        // Begin one full run into the strip, so neither end of the track is
-        // ever approached. The third run provides room past the recycle point.
-        if (container.scrollLeft < loopWidth) container.scrollLeft += loopWidth;
-        if (container.scrollLeft >= loopWidth * 2) container.scrollLeft -= loopWidth;
+      if (container) {
         container.scrollLeft += elapsed * 0.025;
+
+        const firstItem = container.firstElementChild as HTMLElement | null;
+        const viewportLeft = container.getBoundingClientRect().left;
+        if (firstItem && firstItem.getBoundingClientRect().right <= viewportLeft) {
+          const itemWidth = firstItem.getBoundingClientRect().width;
+          const styles = window.getComputedStyle(container);
+          const gap = Number.parseFloat(styles.columnGap || styles.gap) || 0;
+          container.appendChild(firstItem);
+          container.scrollLeft -= itemWidth + gap;
+        }
       }
+
       frame = window.requestAnimationFrame(scroll);
     };
 
@@ -121,8 +123,6 @@ export function ProductShowcase() {
   const visible = selectedPreviews.map(
     (product) => products.find((current) => current.id === product.id) ?? product,
   );
-  const scrollingProducts = [...topProducts, ...topProducts, ...topProducts];
-
   return (
     <section
       aria-labelledby="products-heading"
@@ -148,14 +148,12 @@ export function ProductShowcase() {
           onFocusCapture={pauseAutoScroll}
           className="flex gap-3 overflow-x-auto overscroll-x-contain scroll-auto pb-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {scrollingProducts.map((product, index) => (
+          {topProducts.map((product) => (
             <Button
-              key={`${product.id}-${index}`}
+              key={product.id}
               variant="ghost"
               title={product.title}
               aria-label={`Preview ${product.title}`}
-              aria-hidden={index >= topProducts.length}
-              tabIndex={index >= topProducts.length ? -1 : 0}
               onClick={() => {
                 pauseAutoScroll();
                 setPreviews((current) =>
