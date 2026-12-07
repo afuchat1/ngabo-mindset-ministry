@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Button } from "./ui/button";
 import { ProductCover } from "./product-cover";
 import { productsOptions } from "@/lib/products.query";
@@ -15,26 +15,16 @@ export function ProductShowcase() {
   const { data, isError, isPending } = useQuery(productsOptions);
   const products = useMemo(() => data?.products ?? [], [data?.products]);
   const [previews, setPreviews] = useState<Product[]>([]);
-  const [canAutoScroll, setCanAutoScroll] = useState(false);
   const [autoScrollPaused, setAutoScrollPaused] = useState(false);
   const [motionAllowed, setMotionAllowed] = useState(false);
   const strip = useRef<HTMLDivElement>(null);
   const topProducts = useMemo(() => productsForPlacement(products, "top"), [products]);
-  const activeTopProductId = previews.find((product) => product.placement === "top")?.id;
+
   useEffect(() => {
     setPreviews(chooseProductPreviews(data?.products ?? []));
+    setAutoScrollPaused(false);
   }, [data?.products]);
-  useEffect(() => {
-    const container = strip.current;
-    if (!container) return;
-    const updateOverflow = () =>
-      setCanAutoScroll(container.scrollWidth > container.clientWidth + 1);
-    updateOverflow();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(updateOverflow);
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, [topProducts.length]);
+
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const updateMotionPreference = () => setMotionAllowed(!preference.matches);
@@ -42,54 +32,38 @@ export function ProductShowcase() {
     preference.addEventListener("change", updateMotionPreference);
     return () => preference.removeEventListener("change", updateMotionPreference);
   }, []);
+
+  // Move the whole logo-style strip continuously. A second copy of the products
+  // lets the strip loop seamlessly without changing the featured product below.
   useEffect(() => {
     if (autoScrollPaused || !motionAllowed || topProducts.length < 2) return;
-    const interval = window.setInterval(() => {
+
+    let frame = 0;
+    let previousTime = 0;
+    const scroll = (time: number) => {
+      if (!previousTime) previousTime = time;
+      const elapsed = Math.min(time - previousTime, 40);
+      previousTime = time;
+
       const container = strip.current;
-      const currentProductIndex = topProducts.findIndex(
-        (product) => product.id === activeTopProductId,
-      );
-      const currentIndex = Math.max(currentProductIndex, 0);
-      const nextIndex = (currentIndex + 1) % topProducts.length;
-      const nextProduct = topProducts[nextIndex];
-      if (!nextProduct) return;
+      const firstRepeatedItem = container?.children.item(topProducts.length) as HTMLElement | null;
+      const loopWidth = firstRepeatedItem?.offsetLeft ?? 0;
 
-      setPreviews((current) =>
-        selectProductPreview(
-          current.length ? current : chooseProductPreviews(products),
-          nextProduct,
-        ),
-      );
+      if (container && loopWidth > 0) {
+        container.scrollLeft += elapsed * 0.025;
+        if (container.scrollLeft >= loopWidth) {
+          container.scrollLeft -= loopWidth;
+        }
+      }
+      frame = window.requestAnimationFrame(scroll);
+    };
 
-      if (!container || !canAutoScroll) return;
-      if (nextIndex === 0) {
-        container.scrollTo({ left: 0, behavior: "smooth" });
-        return;
-      }
-      const nextCover = container.children.item(nextIndex);
-      if (!nextCover) return;
-      const containerLeft = container.getBoundingClientRect().left;
-      const coverRect = nextCover.getBoundingClientRect();
-      const coverLeft = container.scrollLeft + coverRect.left - containerLeft;
-      const coverRight = coverLeft + coverRect.width;
-      let targetScroll = container.scrollLeft;
-      if (coverLeft < container.scrollLeft) targetScroll = coverLeft;
-      else if (coverRight > container.scrollLeft + container.clientWidth) {
-        targetScroll = coverRight - container.clientWidth;
-      }
-      const maxScroll = container.scrollWidth - container.clientWidth;
-      targetScroll = Math.max(0, Math.min(targetScroll, maxScroll));
-      if (Math.abs(targetScroll - container.scrollLeft) > 1) {
-        container.scrollTo({ left: targetScroll, behavior: "smooth" });
-      }
-    }, 3000);
-    return () => window.clearInterval(interval);
-  }, [activeTopProductId, autoScrollPaused, canAutoScroll, motionAllowed, products, topProducts]);
-  const pauseAutoScroll = () => {
-    setAutoScrollPaused(true);
-    const container = strip.current;
-    container?.scrollTo?.({ left: container.scrollLeft, behavior: "instant" });
-  };
+    frame = window.requestAnimationFrame(scroll);
+    return () => window.cancelAnimationFrame(frame);
+  }, [autoScrollPaused, motionAllowed, topProducts.length]);
+
+  const pauseAutoScroll = () => setAutoScrollPaused(true);
+
   if (isPending) {
     return (
       <section
@@ -106,6 +80,7 @@ export function ProductShowcase() {
       </section>
     );
   }
+
   if (isError) {
     return (
       <section
@@ -121,49 +96,26 @@ export function ProductShowcase() {
       </section>
     );
   }
+
   if (!data || !products.length || data.unavailable) return null;
+
   const selectedPreviews = previews.length ? previews : chooseProductPreviews(products);
   const visible = selectedPreviews.map(
     (product) => products.find((current) => current.id === product.id) ?? product,
   );
+  const scrollingProducts = [...topProducts, ...topProducts];
+
   return (
     <section
       aria-labelledby="products-heading"
       className="mx-auto w-full max-w-6xl px-6 pb-16 pt-8 md:px-12"
     >
-      <div className="mb-6 flex items-center justify-between gap-4">
+      <div className="mb-6">
         <h2 id="products-heading" className="text-3xl font-extrabold">
           Our products
         </h2>
-        {topProducts.length > 0 && (
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="icon"
-              title="Previous covers"
-              aria-label="Previous covers"
-              onClick={() => {
-                pauseAutoScroll();
-                strip.current?.scrollBy({ left: -280, behavior: "smooth" });
-              }}
-            >
-              <ArrowLeft />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              title="Next covers"
-              aria-label="Next covers"
-              onClick={() => {
-                pauseAutoScroll();
-                strip.current?.scrollBy({ left: 280, behavior: "smooth" });
-              }}
-            >
-              <ArrowRight />
-            </Button>
-          </div>
-        )}
       </div>
+
       {topProducts.length > 0 && (
         <div
           ref={strip}
@@ -176,15 +128,16 @@ export function ProductShowcase() {
           onTouchStart={pauseAutoScroll}
           onKeyDown={pauseAutoScroll}
           onFocusCapture={pauseAutoScroll}
-          className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-5"
+          className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {topProducts.map((product) => (
+          {scrollingProducts.map((product, index) => (
             <Button
-              key={product.id}
+              key={`${product.id}-${index}`}
               variant="ghost"
               title={product.title}
               aria-label={`Preview ${product.title}`}
-              aria-pressed={visible[0]?.id === product.id}
+              aria-hidden={index >= topProducts.length}
+              tabIndex={index >= topProducts.length ? -1 : 0}
               onClick={() => {
                 pauseAutoScroll();
                 setPreviews((current) =>
@@ -194,7 +147,7 @@ export function ProductShowcase() {
                   ),
                 );
               }}
-              className={`h-auto w-24 shrink-0 snap-start overflow-hidden rounded-lg border-2 p-0 sm:w-28 ${visible[0]?.id === product.id ? "border-primary" : "border-transparent"}`}
+              className="h-auto w-24 shrink-0 snap-start overflow-hidden rounded-lg border-0 bg-transparent p-0 shadow-none hover:bg-transparent focus-visible:ring-2 focus-visible:ring-primary sm:w-28"
             >
               <ProductCover
                 key={product.cover_url}
@@ -207,6 +160,7 @@ export function ProductShowcase() {
           ))}
         </div>
       )}
+
       <div className="mt-3 grid items-start gap-6" aria-label="Featured products">
         {visible.map((product, index) => (
           <article
