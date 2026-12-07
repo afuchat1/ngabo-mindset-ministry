@@ -18,6 +18,7 @@ export function ProductShowcase() {
   const [autoScrollPaused, setAutoScrollPaused] = useState(false);
   const [motionAllowed, setMotionAllowed] = useState(false);
   const strip = useRef<HTMLDivElement>(null);
+  const resumeTimer = useRef<number | null>(null);
   const topProducts = useMemo(() => productsForPlacement(products, "top"), [products]);
 
   useEffect(() => {
@@ -66,7 +67,20 @@ export function ProductShowcase() {
     return () => window.cancelAnimationFrame(frame);
   }, [autoScrollPaused, motionAllowed, topProducts.length]);
 
-  const pauseAutoScroll = () => setAutoScrollPaused(true);
+  const pauseAutoScroll = () => {
+    setAutoScrollPaused(true);
+    if (resumeTimer.current !== null) window.clearTimeout(resumeTimer.current);
+    resumeTimer.current = window.setTimeout(() => {
+      setAutoScrollPaused(false);
+      resumeTimer.current = null;
+    }, 2500);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (resumeTimer.current !== null) window.clearTimeout(resumeTimer.current);
+    };
+  }, []);
 
   if (isPending) {
     return (
