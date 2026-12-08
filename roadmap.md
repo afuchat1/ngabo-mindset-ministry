@@ -20,3 +20,6 @@
 - [x] Add AfuChat developer credit to existing footers with automatic contrast and searchable attribution; repair existing preview errors and verify.
 - [x] Move community and event reminders off the homepage and deliver them as member inbox notifications; public checks and rules tests pass.
 - [x] Open a full reminder details page when an inbox reminder notification is clicked; signed-in browser verification is unavailable for the external auth backend.
+
+- [ ] Add scheduled Updates & Ads with one random homepage preview and independent admin management.
+- [ ] Verify Updates & Ads scheduling, selection, links, and presentation.

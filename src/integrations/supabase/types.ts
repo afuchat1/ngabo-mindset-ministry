@@ -902,6 +902,43 @@ export type Database = {
         }
         Relationships: []
       }
+      updates_ads: {
+        Row: {
+          created_at: string
+          description: string
+          destination_url: string
+          ends_at: string
+          id: string
+          image_url: string
+          starts_at: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description: string
+          destination_url: string
+          ends_at: string
+          id?: string
+          image_url: string
+          starts_at: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          destination_url?: string
+          ends_at?: string
+          id?: string
+          image_url?: string
+          starts_at?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
