@@ -30,6 +30,7 @@ import { Route as MemberDashboardProfileRouteImport } from './routes/_member/das
 import { Route as MemberDashboardQuizzesRouteImport } from './routes/_member/dashboard/quizzes'
 import { Route as MemberDashboardSupportRouteImport } from './routes/_member/dashboard/support'
 import { Route as MemberDashboardNetworkGroupIdRouteImport } from './routes/_member/dashboard/network_.$groupId'
+import { Route as MemberDashboardRemindersReminderIdRouteImport } from './routes/_member/dashboard/reminders_.$reminderId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -136,6 +137,12 @@ const MemberDashboardNetworkGroupIdRoute =
     path: '/network/$groupId',
     getParentRoute: () => MemberDashboardRouteRoute,
   } as any)
+const MemberDashboardRemindersReminderIdRoute =
+  MemberDashboardRemindersReminderIdRouteImport.update({
+    id: '/reminders_/$reminderId',
+    path: '/reminders/$reminderId',
+    getParentRoute: () => MemberDashboardRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -157,6 +164,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/support': typeof MemberDashboardSupportRoute
   '/dashboard/': typeof MemberDashboardIndexRoute
   '/dashboard/network/$groupId': typeof MemberDashboardNetworkGroupIdRoute
+  '/dashboard/reminders/$reminderId': typeof MemberDashboardRemindersReminderIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -177,6 +185,7 @@ export interface FileRoutesByTo {
   '/dashboard/support': typeof MemberDashboardSupportRoute
   '/dashboard': typeof MemberDashboardIndexRoute
   '/dashboard/network/$groupId': typeof MemberDashboardNetworkGroupIdRoute
+  '/dashboard/reminders/$reminderId': typeof MemberDashboardRemindersReminderIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -201,6 +210,7 @@ export interface FileRoutesById {
   '/_member/dashboard/support': typeof MemberDashboardSupportRoute
   '/_member/dashboard/': typeof MemberDashboardIndexRoute
   '/_member/dashboard/network_/$groupId': typeof MemberDashboardNetworkGroupIdRoute
+  '/_member/dashboard/reminders_/$reminderId': typeof MemberDashboardRemindersReminderIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -224,6 +234,7 @@ export interface FileRouteTypes {
     | '/dashboard/support'
     | '/dashboard/'
     | '/dashboard/network/$groupId'
+    | '/dashboard/reminders/$reminderId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -244,6 +255,7 @@ export interface FileRouteTypes {
     | '/dashboard/support'
     | '/dashboard'
     | '/dashboard/network/$groupId'
+    | '/dashboard/reminders/$reminderId'
   id:
     | '__root__'
     | '/'
@@ -267,6 +279,7 @@ export interface FileRouteTypes {
     | '/_member/dashboard/support'
     | '/_member/dashboard/'
     | '/_member/dashboard/network_/$groupId'
+    | '/_member/dashboard/reminders_/$reminderId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -431,6 +444,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MemberDashboardNetworkGroupIdRouteImport
       parentRoute: typeof MemberDashboardRouteRoute
     }
+    '/_member/dashboard/reminders_/$reminderId': {
+      id: '/_member/dashboard/reminders_/$reminderId'
+      path: '/reminders/$reminderId'
+      fullPath: '/dashboard/reminders/$reminderId'
+      preLoaderRoute: typeof MemberDashboardRemindersReminderIdRouteImport
+      parentRoute: typeof MemberDashboardRouteRoute
+    }
   }
 }
 
@@ -464,6 +484,7 @@ interface MemberDashboardRouteRouteChildren {
   MemberDashboardSupportRoute: typeof MemberDashboardSupportRoute
   MemberDashboardIndexRoute: typeof MemberDashboardIndexRoute
   MemberDashboardNetworkGroupIdRoute: typeof MemberDashboardNetworkGroupIdRoute
+  MemberDashboardRemindersReminderIdRoute: typeof MemberDashboardRemindersReminderIdRoute
 }
 
 const MemberDashboardRouteRouteChildren: MemberDashboardRouteRouteChildren = {
@@ -474,6 +495,8 @@ const MemberDashboardRouteRouteChildren: MemberDashboardRouteRouteChildren = {
   MemberDashboardSupportRoute: MemberDashboardSupportRoute,
   MemberDashboardIndexRoute: MemberDashboardIndexRoute,
   MemberDashboardNetworkGroupIdRoute: MemberDashboardNetworkGroupIdRoute,
+  MemberDashboardRemindersReminderIdRoute:
+    MemberDashboardRemindersReminderIdRoute,
 }
 
 const MemberDashboardRouteRouteWithChildren =

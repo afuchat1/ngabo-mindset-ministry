@@ -44,12 +44,13 @@ function AdminWorkspaceHeader({ active }: { active: AdminSection }) {
   const inboxTriggerRef = useRef<HTMLButtonElement>(null);
   const [inboxTop, setInboxTop] = useState(80);
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const inboxQuery = useQuery({ queryKey: ["member-inbox"], queryFn: () => getMemberInbox(), refetchInterval: 30000 });
   const notificationsQuery = useQuery({
     queryKey: ["member-notifications"],
     queryFn: async () => {
       const { data, error } = await (supabase as any).from("member_notifications")
-        .select("id,title,body,created_at,read_at,entity_id")
+        .select("id,title,body,created_at,read_at,entity_type,entity_id")
         .order("created_at", { ascending: false }).limit(12);
       if (error) throw error;
       return data ?? [];
@@ -65,7 +66,7 @@ function AdminWorkspaceHeader({ active }: { active: AdminSection }) {
     })),
   ].sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at)).slice(0, 12);
   const unreadCount = (inboxQuery.data?.unread_count ?? 0) + unreadNotificationCount;
-  async function openNotification(item: { id: string; read_at: string | null }) {
+  async function openNotification(item: { id: string; read_at: string | null; entity_type: string | null; entity_id: string | null }) {
     if (!item.read_at) {
       const { error } = await (supabase as any).from("member_notifications").update({ read_at: new Date().toISOString() }).eq("id", item.id);
       if (!error) {
@@ -73,6 +74,8 @@ function AdminWorkspaceHeader({ active }: { active: AdminSection }) {
         await queryClient.invalidateQueries({ queryKey: ["member-inbox"] });
       }
     }
+    setOpenMenu(null);
+    if (item.entity_type === "member_reminder" && item.entity_id) await navigate({ to: "/admin/$section", params: { section: "reminders" } });
   }
 
   useEffect(() => {
