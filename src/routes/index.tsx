@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { EventsCard } from '@/components/events-card';
 import { ProductShowcase } from '@/components/product-showcase';
+import { UpdatesAds } from '@/components/updates-ads';
 import { HeroSlideshow } from '@/components/hero-slideshow';
 import { WhatsAppContact } from '@/components/whatsapp-contact';
 import { SiteHeader } from '@/components/site-header';
@@ -30,14 +31,9 @@ export const Route = createFileRoute("/")({
       { property: "og:url", content: "https://www.ngabomma.org/" },
       { property: "og:site_name", content: "NGABO (MMA) Network & Ministries" },
       { property: "og:locale", content: "en_UG" },
-      { property: "og:image", content: "https://www.ngabomma.org/og-image.jpg" },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "630" },
-      { property: "og:image:alt", content: "Apostle Ngabo Alex and NGABO (MMA) Network & Ministries" },
       { name: "twitter:title", content: "Apostle Ngabo Alex | NGABO (MMA) Network & Ministries" },
       { name: "twitter:description", content: "Official website of Apostle Ngabo Alex and NGABO (MMA) Network & Ministries, featuring ministry, leadership coaching, teaching and conferences in Uganda and Sweden." },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:image", content: "https://www.ngabomma.org/og-image.jpg" },
     ],
     links: [{ rel: "canonical", href: "https://www.ngabomma.org/" }],
     scripts: [{ type: 'application/ld+json', children: JSON.stringify({
@@ -114,6 +110,7 @@ function Index() {
         <a href="#about" aria-label="Scroll down" className="mt-10 animate-bob"><ArrowDown className="h-10 w-10" strokeWidth={1} /></a>
       </header>
       <ProductShowcase />
+      <UpdatesAds />
 
       {/* About */}
       <Section id="about" className="grid items-center gap-16 md:grid-cols-2">

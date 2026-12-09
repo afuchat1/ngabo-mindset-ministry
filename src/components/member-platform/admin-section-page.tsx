@@ -7,6 +7,7 @@ import logoImage from "@/assets/ngabo-logo.jpg";
 import { AdminLearningSection } from "@/components/member-platform/admin-learning-section";
 import { AdminProducts } from "@/components/admin-products";
 import { AdminHeroImages } from "@/components/admin-hero-images";
+import { AdminUpdatesAds } from "@/components/admin-updates-ads";
 import "@/components/member-platform/workspace.css";
 import { supabase } from "@/integrations/supabase/client";
 import { useAdminPlatformData } from "@/components/member-platform/use-platform";
@@ -14,7 +15,7 @@ import { AdminEventsPage } from "@/components/member-platform/admin-events-page"
 import { AdminRemindersPage } from "@/components/member-platform/admin-reminders-page";
 import { getMemberInbox } from "@/lib/member-platform.functions";
 
-type AdminSection = "overview" | "events" | "reminders" | "members" | "support" | "courses" | "quizzes" | "network" | "products" | "photos" | "profile";
+type AdminSection = "overview" | "events" | "reminders" | "members" | "support" | "courses" | "quizzes" | "network" | "products" | "photos" | "updates" | "profile";
 const items: Array<{ id: AdminSection; label: string; icon: typeof LayoutDashboard; href: string }> = [
   { id: "overview", label: "Overview", icon: LayoutDashboard, href: "/admin/overview" },
   { id: "events", label: "Events", icon: CalendarDays, href: "/admin/events" },
@@ -25,6 +26,7 @@ const items: Array<{ id: AdminSection; label: string; icon: typeof LayoutDashboa
   { id: "quizzes", label: "Quizzes", icon: CircleHelp, href: "/admin/quizzes" },
   { id: "network", label: "Network", icon: Network, href: "/admin/network" },
   { id: "products", label: "Products", icon: Package, href: "/admin/products" },
+  { id: "updates", label: "Updates & Ads", icon: Images, href: "/admin/updates" },
   { id: "photos", label: "Homepage photos", icon: Images, href: "/admin/photos" },
   { id: "profile", label: "My profile", icon: UserRound, href: "/admin/profile" },
 ];
@@ -33,7 +35,7 @@ export function AdminSectionPage({ section }: { section: AdminSection }) {
   return <main className="ng-admin-app">
     <div className="ng-admin-main">
       <AdminWorkspaceHeader active={section} />
-      <div className="ng-admin-page-content">{section === "overview" ? <AdminOverview/> : section === "profile" ? <AdminProfile/> : section === "events" ? <AdminEventsPage/> : section === "reminders" ? <AdminRemindersPage/> : section === "products" ? <><AdminProducts placement="top"/><AdminProducts placement="bottom"/></> : section === "photos" ? <AdminHeroImages/> : <AdminLearningSection initialSection={section} fixedSection={section}/>}</div>
+      <div className="ng-admin-page-content">{section === "overview" ? <AdminOverview/> : section === "profile" ? <AdminProfile/> : section === "events" ? <AdminEventsPage/> : section === "reminders" ? <AdminRemindersPage/> : section === "products" ? <><AdminProducts placement="top"/><AdminProducts placement="bottom"/></> : section === "photos" ? <AdminHeroImages/> : section === "updates" ? <AdminUpdatesAds/> : <AdminLearningSection initialSection={section} fixedSection={section}/>}</div>
     </div>
   </main>;
 }

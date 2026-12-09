@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 
 export const Route = createFileRoute('/complete-profile')({
   ssr: false,
-  head: () => ({ meta: [{ title: 'Complete your profile | NGABO (MMA)' }, { name: 'robots', content: 'noindex' }] }),
+  head: () => ({ meta: [{ title: 'Complete your profile | NGABO (MMA) Member Space' }, { name: 'description', content: 'Complete your NGABO membership registration details.' }, { property: 'og:title', content: 'Complete your profile | NGABO (MMA) Member Space' }, { property: 'og:description', content: 'Complete your NGABO membership registration details.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' }, { name: 'robots', content: 'noindex' }] }),
   component: CompleteProfilePage,
 });
 
