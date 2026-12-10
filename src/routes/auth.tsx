@@ -75,13 +75,13 @@ function AuthPage() {
       const user = data.session?.user;
       if (!user) return;
 
-      const role = await supabase.rpc('has_role', { _user_id: user.id, _role: 'admin' });
+      const roles = await Promise.all((['admin', 'staff', 'support'] as const).map(role => supabase.rpc('has_role', { _user_id: user.id, _role: role })));
       if (!active) return;
-      if (role.error) {
+      if (roles.some(role => role.error)) {
         setError('Could not check account access. Please try again.');
         return;
       }
-      if (role.data) {
+      if (roles.some(role => role.data)) {
         await navigate({ to: '/admin', replace: true });
         return;
       }
@@ -182,12 +182,10 @@ function AuthPage() {
         throw new Error('Email or password is incorrect.');
       }
 
-      const role = await supabase.rpc('has_role', {
-        _user_id: result.data.user.id,
-        _role: 'admin',
-      });
-      if (role.error) throw new Error('Could not check account access. Try again.');
-      if (role.data) {
+      const userId = result.data.user.id;
+      const roles = await Promise.all((['admin', 'staff', 'support'] as const).map(role => supabase.rpc('has_role', { _user_id: userId, _role: role })));
+      if (roles.some(role => role.error)) throw new Error('Could not check account access. Try again.');
+      if (roles.some(role => role.data)) {
         await navigate({ to: '/admin' });
         return;
       }

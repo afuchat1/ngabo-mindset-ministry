@@ -1,0 +1,11 @@
+CREATE SCHEMA IF NOT EXISTS member_management_private;
+REVOKE ALL ON SCHEMA member_management_private FROM PUBLIC,anon;
+GRANT USAGE ON SCHEMA member_management_private TO authenticated,service_role;
+ALTER FUNCTION public.team_create_member_ticket(uuid,text,text,text) SET SCHEMA member_management_private;
+ALTER FUNCTION public.team_member_directory() SET SCHEMA member_management_private;
+ALTER FUNCTION public.team_member_activity(uuid,integer) SET SCHEMA member_management_private;
+CREATE FUNCTION public.team_create_member_ticket(p_user_id uuid,p_subject text,p_message text,p_ticket_type text DEFAULT 'support') RETURNS jsonb LANGUAGE sql SECURITY INVOKER SET search_path=public AS $$ SELECT member_management_private.team_create_member_ticket(p_user_id,p_subject,p_message,p_ticket_type) $$;
+CREATE FUNCTION public.team_member_directory() RETURNS jsonb LANGUAGE sql SECURITY INVOKER SET search_path=public AS $$ SELECT member_management_private.team_member_directory() $$;
+CREATE FUNCTION public.team_member_activity(p_user_id uuid,p_offset integer DEFAULT 0) RETURNS jsonb LANGUAGE sql SECURITY INVOKER SET search_path=public AS $$ SELECT member_management_private.team_member_activity(p_user_id,p_offset) $$;
+REVOKE ALL ON FUNCTION public.team_create_member_ticket(uuid,text,text,text),public.team_member_directory(),public.team_member_activity(uuid,integer) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.team_create_member_ticket(uuid,text,text,text),public.team_member_directory(),public.team_member_activity(uuid,integer) TO authenticated,service_role;

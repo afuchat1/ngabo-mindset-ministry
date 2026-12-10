@@ -44,6 +44,7 @@ import { supabase } from "@/integrations/supabase/client";
 import "./workspace.css";
 import { AdminNetworkGroups } from "./network-groups";
 import { DeveloperCredit } from '@/components/developer-credit';
+import { MemberSupportButton, MemberAccountActivity } from './member-account-activity';
 
 type AdminTicket = SupportTicket & {
   member: MemberProfile | null;
@@ -213,7 +214,7 @@ function MemberReview({ data, search, setSearch }: { data: AdminData; search: st
               </div>
               <span className="mp-member-directory-country">{member.country || "—"}</span>
               <span className="mp-member-directory-date">{formatDate(member.created_at)}</span>
-              <span><StatusPill status={member.approval_status} /></span>
+              <span className="flex flex-col items-start gap-2"><StatusPill status={member.approval_status} /><MemberSupportButton member={member} /></span>
               <span><Button type="button" size="sm" variant="outline" className="mp-member-view-button" onClick={() => { setSelectedId(member.user_id); setError(""); }}>View details</Button></span>
             </div>
           ))}
@@ -238,11 +239,13 @@ function MemberReview({ data, search, setSearch }: { data: AdminData; search: st
               <div className="mp-info-row"><span>Account status</span><strong>{active.approval_status || "pending"}</strong></div>
             </div>
             <div className="mp-member-review-actions">
+              <MemberSupportButton member={active} />
               {active.approval_status !== "approved" && <Button className="mp-btn-primary mp-btn-small" disabled={!active.email_verified_at || review.isPending} onClick={() => void setStatus(active.user_id, "approved")} title={!active.email_verified_at ? "Member must verify email before approval" : "Approve member"}><Check size={14} />{review.isPending ? "Updating…" : "Approve access"}</Button>}
               {active.approval_status !== "rejected" && <Button variant="outline" className="mp-btn-small" disabled={review.isPending} onClick={() => void setStatus(active.user_id, "rejected")}>Decline application</Button>}
               {!active.email_verified_at && <p className="mp-pagination-note">This member must verify their email before approval is available.</p>}
             </div>
             {error && <p className="mp-form-error" role="alert">{error}</p>}
+            <MemberAccountActivity key={active.user_id} userId={active.user_id} />
           </>}
         </DialogContent>
       </Dialog>

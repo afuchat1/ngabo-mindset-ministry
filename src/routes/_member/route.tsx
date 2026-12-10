@@ -7,12 +7,13 @@ export const Route = createFileRoute('/_member')({
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) throw redirect({ to: '/auth' });
 
-    const [admin, support] = await Promise.all([
+    const [admin, support, staff] = await Promise.all([
       supabase.rpc('has_role', { _user_id: data.user.id, _role: 'admin' }),
       supabase.rpc('has_role', { _user_id: data.user.id, _role: 'support' }),
+      supabase.rpc('has_role', { _user_id: data.user.id, _role: 'staff' }),
     ]);
-    if (admin.error || support.error) throw new Error('Could not verify account permissions. Please try again.');
-    if (admin.data || support.data) throw redirect({ to: '/admin' });
+    if (admin.error || support.error || staff.error) throw new Error('Could not verify account permissions. Please try again.');
+    if (admin.data || support.data || staff.data) throw redirect({ to: '/admin' });
 
     if (!data.user.email_confirmed_at) throw redirect({ to: '/pending-approval' });
     const profile = await supabase.from('member_profiles').select('first_name,last_name,phone,country,age,gender,approval_status,email_verified_at')

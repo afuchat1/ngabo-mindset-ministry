@@ -24,3 +24,6 @@
 - [x] Add scheduled Updates & Ads with one random homepage preview and independent admin management.
 - [x] Verify Updates & Ads scheduling, selection, links, and presentation with 28 focused tests and phone/desktop browser checks using test responses.
 - [ ] Verify Updates & Ads creation, editing, and removal end-to-end as admin; blocked by unavailable managed session for external Supabase.
+- [ ] Allow admin, staff and support to open tickets for members, with inbox delivery.
+- [ ] Expand member details with counted roles, support/report/group tickets, purchases, courses, quizzes and group memberships.
+- [ ] Verify member activity access rules and ticket creation.

@@ -11,6 +11,7 @@ import logoImage from "@/assets/ngabo-logo.jpg";
 import "./workspace.css";
 import { StaffNetworkChat } from "./staff-network-chat";
 import { DeveloperCredit } from '@/components/developer-credit';
+import { TeamMemberDirectory } from './member-account-activity';
 
 function dateLabel(value: string) {
   const date = new Date(value);
@@ -59,6 +60,7 @@ export function SupportTeamDashboard() {
     </div></header>
     <div className="mp-admin-inner">
       <div className="mp-admin-title"><div><p className="mp-kicker">NGABO SUPPORT</p><h1>Support workspace</h1><p className="mt-2 text-sm text-muted-foreground">Manage member requests and continue conversations.</p></div></div>
+      <TeamMemberDirectory />
       <div className="mp-admin-stats">
         <div className="mp-admin-stat"><div className="mb-2 flex items-center justify-between"><span>All requests</span><LifeBuoy size={15} /></div><strong>{tickets.length}</strong></div>
         <div className="mp-admin-stat"><div className="mb-2 flex items-center justify-between"><span>Needs attention</span><MessageCircle size={15} /></div><strong>{openCount}</strong></div>

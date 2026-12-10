@@ -878,6 +878,7 @@ export type Database = {
           status: Database["public"]["Enums"]["support_ticket_state"]
           subject: string
           ticket_number: number
+          ticket_type: string
           updated_at: string
           user_id: string
         }
@@ -888,6 +889,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["support_ticket_state"]
           subject: string
           ticket_number?: number
+          ticket_type?: string
           updated_at?: string
           user_id: string
         }
@@ -897,6 +899,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["support_ticket_state"]
           subject?: string
           ticket_number?: number
+          ticket_type?: string
           updated_at?: string
           user_id?: string
         }
@@ -1098,6 +1101,20 @@ export type Database = {
         Args: { p_message: string; p_resolve?: boolean; p_ticket_id: string }
         Returns: string
       }
+      team_create_member_ticket: {
+        Args: {
+          p_message: string
+          p_subject: string
+          p_ticket_type?: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      team_member_activity: {
+        Args: { p_offset?: number; p_user_id: string }
+        Returns: Json
+      }
+      team_member_directory: { Args: Record<PropertyKey, never>; Returns: Json }
       update_member_profile: {
         Args: {
           p_age: number

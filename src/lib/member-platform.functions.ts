@@ -504,7 +504,10 @@ export const getSupportTeamDashboard = createServerFn({ method: "GET" })
     const { data: isAdmin, error: adminError } = await context.supabase.rpc("has_role", {
       _user_id: context.userId, _role: "admin",
     });
-    if (supportError || adminError || (!isSupport && !isAdmin)) {
+    const { data: isStaff, error: staffError } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId, _role: "staff",
+    });
+    if (supportError || adminError || staffError || (!isSupport && !isAdmin && !isStaff)) {
       throw new Error("Support team access required.");
     }
     const { data, error } = await context.supabase.rpc("support_team_list_tickets");
