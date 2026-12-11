@@ -73,9 +73,8 @@ export const getAdminInbox = createServerFn({ method: 'GET' })
       context.supabase.from('support_messages')
         .select('id,ticket_id,body,created_at,sender_role')
         .in('ticket_id', ticketIds)
-        .eq('sender_role', 'member')
         .order('created_at', { ascending: false })
-        .limit(100),
+        .limit(500),
       context.supabase.from('member_profiles')
         .select('user_id,first_name,last_name,email')
         .in('user_id', [...new Set((tickets ?? []).map((ticket: any) => ticket.user_id))]),
@@ -87,10 +86,11 @@ export const getAdminInbox = createServerFn({ method: 'GET' })
     for (const message of messagesResult.data ?? []) {
       if (!latestByTicket.has(message.ticket_id)) latestByTicket.set(message.ticket_id, message);
     }
-    const profileByUser = new Map((profilesResult.data ?? []).map((profile: any) => [profile.user_id, profile]));
+    const profileByUser = new Map<string, any>((profilesResult.data ?? []).map((profile: any): [string, any] => [profile.user_id, profile]));
     const items = (tickets ?? []).flatMap((ticket: any) => {
       const message = latestByTicket.get(ticket.id);
-      if (!message) return [];
+      // A conversation is unread for the team only while the latest reply is from a member.
+      if (!message || message.sender_role !== 'member') return [];
       const profile = profileByUser.get(ticket.user_id) as any;
       const reference = `#${String(ticket.ticket_number).padStart(6, '0')}`;
       return [{
