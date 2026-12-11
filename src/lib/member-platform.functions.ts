@@ -53,6 +53,59 @@ async function getDeliveryAddress(supabase: any, userId: string) {
   return profile?.email || '';
 }
 
+// Administrator inbox: show the latest messages submitted by members.
+ // This is deliberately separate from member_inbox_list(), which is member-scoped.
+export const getAdminInbox = createServerFn({ method: 'GET' })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireAdmin(context);
+    const { data: tickets, error: ticketsError } = await context.supabase
+      .from('support_tickets')
+      .select('id,ticket_number,subject,status,user_id,updated_at')
+      .neq('status', 'resolved')
+      .order('updated_at', { ascending: false })
+      .limit(50);
+    if (ticketsError) throw new Error('Could not load the administrator inbox.');
+    const ticketIds = (tickets ?? []).map((ticket: any) => ticket.id);
+    if (!ticketIds.length) return { unread_count: 0, unread_ticket_ids: [], items: [] };
+
+    const [messagesResult, profilesResult] = await Promise.all([
+      context.supabase.from('support_messages')
+        .select('id,ticket_id,body,created_at,sender_role')
+        .in('ticket_id', ticketIds)
+        .eq('sender_role', 'member')
+        .order('created_at', { ascending: false })
+        .limit(100),
+      context.supabase.from('member_profiles')
+        .select('user_id,first_name,last_name,email')
+        .in('user_id', [...new Set((tickets ?? []).map((ticket: any) => ticket.user_id))]),
+    ]);
+    if (messagesResult.error || profilesResult.error) {
+      throw new Error('Could not load administrator inbox messages.');
+    }
+    const latestByTicket = new Map<string, any>();
+    for (const message of messagesResult.data ?? []) {
+      if (!latestByTicket.has(message.ticket_id)) latestByTicket.set(message.ticket_id, message);
+    }
+    const profileByUser = new Map((profilesResult.data ?? []).map((profile: any) => [profile.user_id, profile]));
+    const items = (tickets ?? []).flatMap((ticket: any) => {
+      const message = latestByTicket.get(ticket.id);
+      if (!message) return [];
+      const profile = profileByUser.get(ticket.user_id) as any;
+      const reference = `#${String(ticket.ticket_number).padStart(6, '0')}`;
+      return [{
+        id: message.id,
+        ticket_id: ticket.id,
+        subject: ticket.subject,
+        body: `${profile ? `${profile.first_name} ${profile.last_name}`.trim() : 'Member'} · ${reference}: ${message.body}`,
+        created_at: message.created_at,
+        is_unread: true,
+      }];
+    }).sort((left: any, right: any) => Date.parse(right.created_at) - Date.parse(left.created_at)).slice(0, 30);
+    const unreadTicketIds = [...new Set(items.map((item: any) => item.ticket_id))];
+    return { unread_count: unreadTicketIds.length, unread_ticket_ids: unreadTicketIds, items };
+  });
+
 export const getMemberDashboard = createServerFn({ method: 'GET' })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
