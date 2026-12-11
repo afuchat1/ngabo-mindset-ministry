@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAdminPlatformData } from "@/components/member-platform/use-platform";
 import { AdminEventsPage } from "@/components/member-platform/admin-events-page";
 import { AdminRemindersPage } from "@/components/member-platform/admin-reminders-page";
-import { getMemberInbox } from "@/lib/member-platform.functions";
+import { getAdminInbox } from "@/lib/member-platform.functions";
 
 type AdminSection = "overview" | "events" | "reminders" | "members" | "support" | "courses" | "quizzes" | "network" | "products" | "photos" | "updates" | "profile";
 const items: Array<{ id: AdminSection; label: string; icon: typeof LayoutDashboard; href: string }> = [
@@ -47,7 +47,7 @@ function AdminWorkspaceHeader({ active }: { active: AdminSection }) {
   const [inboxTop, setInboxTop] = useState(80);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const inboxQuery = useQuery({ queryKey: ["member-inbox"], queryFn: () => getMemberInbox(), refetchInterval: 30000 });
+  const inboxQuery = useQuery({ queryKey: ["admin-inbox"], queryFn: () => getAdminInbox(), refetchInterval: 30000 });
   const notificationsQuery = useQuery({
     queryKey: ["member-notifications"],
     queryFn: async () => {
@@ -73,7 +73,7 @@ function AdminWorkspaceHeader({ active }: { active: AdminSection }) {
       const { error } = await (supabase as any).from("member_notifications").update({ read_at: new Date().toISOString() }).eq("id", item.id);
       if (!error) {
         await queryClient.invalidateQueries({ queryKey: ["member-notifications"] });
-        await queryClient.invalidateQueries({ queryKey: ["member-inbox"] });
+        await queryClient.invalidateQueries({ queryKey: ["admin-inbox"] });
       }
     }
     setOpenMenu(null);
@@ -84,7 +84,7 @@ function AdminWorkspaceHeader({ active }: { active: AdminSection }) {
     if (!openMenu) return;
     const closeOutside = (event: PointerEvent) => {
       const target = event.target instanceof Element ? event.target : null;
-      if (!target?.closest(".ng-admin-menu-dropdown")) setOpenMenu(null);
+      if (!target?.closest(`[data-menu-key="${openMenu}"]`)) setOpenMenu(null);
     };
     const closeEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpenMenu(null); };
     document.addEventListener("pointerdown", closeOutside);
