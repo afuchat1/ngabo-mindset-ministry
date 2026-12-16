@@ -40,7 +40,7 @@ it.each([
   expect(result.email).toEqual({ sent: true });
   expect(mocks.email).toHaveBeenCalledOnce();
   expect(mocks.email).toHaveBeenCalledWith(client, expect.objectContaining({ to: 'amina@example.com', subject }));
-  expect(mocks.email.mock.calls[0][1].message).toContain('Amina');
+  expect(mocks.email.mock.calls[0]?.[1].message).toContain('Amina');
 });
 
 it('does not email when the member profile has no address', async () => {
