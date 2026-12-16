@@ -19,7 +19,7 @@ type AdminSection = "overview" | "events" | "reminders" | "members" | "support" 
 const items: Array<{ id: AdminSection; label: string; icon: typeof LayoutDashboard; href: string }> = [
   { id: "overview", label: "Overview", icon: LayoutDashboard, href: "/admin/overview" },
   { id: "events", label: "Events", icon: CalendarDays, href: "/admin/events" },
-  { id: "reminders", label: "Member reminders", icon: CalendarClock, href: "/admin/reminders" },
+  { id: "reminders", label: "Reminders", icon: CalendarClock, href: "/admin/reminders" },
   { id: "members", label: "Members", icon: UsersRound, href: "/admin/members" },
   { id: "support", label: "Support", icon: LifeBuoy, href: "/admin/support" },
   { id: "courses", label: "Courses", icon: BookOpen, href: "/admin/courses" },
