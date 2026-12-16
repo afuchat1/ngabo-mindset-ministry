@@ -177,7 +177,7 @@ export function MemberDashboard() {
                 <div className="mp-journey-icon"><ShieldCheck size={18} /></div>
                 <div>
                   <p className="m-0 text-xs font-bold text-foreground">Your member space is ready</p>
-                  <p className="mt-1 mb-0 text-[12px] text-muted-foreground">Courses, quizzes, and personal support are all in one place.</p>
+                  <p className="mt-1 mb-0 text-[13px] text-muted-foreground">Courses, quizzes, and personal support are all in one place.</p>
                 </div>
               </div>
               <PageLink to="/dashboard/support">Talk to our team</PageLink>
@@ -284,7 +284,7 @@ export function MemberCourses() {
         </div>
       )}
       {actionError && <p className="mp-form-error mt-4" role="alert">{actionError}</p>}
-      <div className="mt-5 rounded-xl border border-border bg-muted p-4 text-[12px] leading-6 text-muted-foreground">
+      <div className="mt-5 rounded-xl border border-border bg-muted p-4 text-[13px] leading-6 text-muted-foreground">
         <strong className="text-foreground">A note on paid courses</strong><br />
         Some learning paths may have a fee. Checkout is planned, and paid enrollment is not available yet. You can still join any course marked free.
       </div>
@@ -421,7 +421,7 @@ function QuizTaking({ quiz, onBack }: { quiz: QuizListItem; onBack: () => void }
       ) : (
         <form className="grid gap-4" onSubmit={onSubmit}>
           <div className="mp-panel flex flex-wrap items-center justify-between gap-3">
-            <div><p className="m-0 text-sm font-bold text-foreground">{quiz.title}</p><p className="mt-1 mb-0 text-[12px] text-muted-foreground">{questions.length} {questions.length === 1 ? "question" : "questions"} · choose one answer for each</p></div>
+            <div><p className="m-0 text-sm font-bold text-foreground">{quiz.title}</p><p className="mt-1 mb-0 text-[13px] text-muted-foreground">{questions.length} {questions.length === 1 ? "question" : "questions"} · choose one answer for each</p></div>
             <span className="mp-status mp-status-open"><Clock3 size={12} /> At your own pace</span>
           </div>
           {questions.map((question, index) => (
@@ -431,7 +431,7 @@ function QuizTaking({ quiz, onBack }: { quiz: QuizListItem; onBack: () => void }
               </legend>
               <div className="grid gap-2">
                 {question.choices.map((choice, choiceIndex) => (
-                  <label key={`${question.id}-${choiceIndex}`} className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-3 text-[12px] leading-5 transition-colors ${answers[question.id] === choiceIndex ? "border-primary bg-brand-soft text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"}`}>
+                  <label key={`${question.id}-${choiceIndex}`} className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-3 text-[13px] leading-5 transition-colors ${answers[question.id] === choiceIndex ? "border-primary bg-brand-soft text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"}`}>
                     <input type="radio" name={question.id} value={choiceIndex} checked={answers[question.id] === choiceIndex} onChange={() => setAnswers((current) => ({ ...current, [question.id]: choiceIndex }))} className="mt-1 accent-primary" />
                     <span>{choice}</span>
                   </label>
@@ -441,7 +441,7 @@ function QuizTaking({ quiz, onBack }: { quiz: QuizListItem; onBack: () => void }
           ))}
           {submitError && <p role="alert" className="mp-form-error">{submitError}</p>}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[12px] text-muted-foreground">{answered} of {questions.length} answered</span>
+            <span className="text-[13px] text-muted-foreground">{answered} of {questions.length} answered</span>
             <Button className="mp-btn-primary" disabled={answered !== questions.length || submit.isPending}>
               {submit.isPending ? "Sending answers…" : "Submit reflection"} <Send size={14} />
             </Button>
@@ -554,7 +554,7 @@ export function MemberSupport({ pendingAccess = false }: { pendingAccess?: boole
                 )) : <p className="py-8 text-center text-xs text-muted-foreground">Your conversation is ready. Send a reply below to add a detail.</p>}
               </div>
               {active.status === "resolved" ? (
-                <div className="rounded-lg bg-muted p-3 text-[12px] text-muted-foreground">This conversation is marked resolved. If you still need help, you can open a new request.</div>
+                <div className="rounded-lg bg-muted p-3 text-[13px] text-muted-foreground">This conversation is marked resolved. If you still need help, you can open a new request.</div>
               ) : (
                 <form className="mp-inline-form" onSubmit={sendReply}>
                   <div className="mp-field"><Label htmlFor="member-support-reply">Continue the conversation</Label><Textarea id="member-support-reply" required maxLength={5000} placeholder="Write a reply…" value={replyText} onChange={(event) => setReplyText(event.target.value)} /></div>
@@ -678,7 +678,7 @@ export function MemberProfile() {
             {error && <p className="mp-form-error" role="alert">{error}</p>}
             {saved && <p className="mp-form-success" role="status">Your profile has been saved.</p>}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-              <p className="m-0 text-[12px] text-muted-foreground">Your details are only used to support your member experience.</p>
+              <p className="m-0 text-[13px] text-muted-foreground">Your details are only used to support your member experience.</p>
               <Button className="mp-btn-primary" disabled={update.isPending}>{update.isPending ? "Saving…" : "Save changes"} <Check size={14} /></Button>
             </div>
           </form>

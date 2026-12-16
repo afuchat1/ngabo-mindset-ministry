@@ -91,7 +91,7 @@ export function MemberNetworkPage() {
               messages.data.map((message) => (
                 <article key={message.id} className="max-w-[90%] rounded-lg bg-muted px-3 py-2">
                   <p className="whitespace-pre-wrap break-words text-sm text-foreground">{message.body}</p>
-                  <time className="mt-1 block text-[11px] text-muted-foreground">{new Date(message.created_at).toLocaleString()}</time>
+                  <time className="mt-1 block text-[13px] text-muted-foreground">{new Date(message.created_at).toLocaleString()}</time>
                 </article>
               ))
             ) : (

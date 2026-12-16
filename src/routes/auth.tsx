@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { genderOptions, memberProfileSchema, signupSchema } from '@/lib/member-platform';
+import { humanVerificationRequired } from '@/lib/human-verification-mode';
 import { DeveloperCredit } from '@/components/developer-credit';
 
 export const Route = createFileRoute('/auth')({
@@ -52,6 +53,7 @@ function AuthPage() {
   const [humanResetSignal, setHumanResetSignal] = useState(0);
 
   async function requireHumanVerification() {
+    if (!humanVerificationRequired) return;
     if (!humanToken) throw new Error('Please complete the human verification first.');
     let response: Response;
     try {

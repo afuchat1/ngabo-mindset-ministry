@@ -82,7 +82,7 @@ export function SupportTeamDashboard() {
             <div className="mp-message-meta"><strong>{item.sender_role==="member"?"Member":"NGABO support"}</strong><span>{dateLabel(item.created_at)}</span></div><p>{item.body}</p>
           </article>)}</div>
           {active.status === "resolved" ? (
-            <p className="rounded-lg bg-muted p-3 text-[12px] text-muted-foreground">This ticket is closed. No further messages can be sent. If more help is needed, the member must open a new request.</p>
+            <p className="rounded-lg bg-muted p-3 text-[13px] text-muted-foreground">This ticket is closed. No further messages can be sent. If more help is needed, the member must open a new request.</p>
           ) : (
             <form className="grid gap-3" onSubmit={sendReply}>
               <div className="mp-field"><Label htmlFor="support-team-reply">Your reply</Label><Textarea id="support-team-reply" required maxLength={5000} placeholder="Write a helpful response…" value={message} onChange={event=>setMessage(event.target.value)}/></div>

@@ -76,7 +76,7 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
           </a>
           <div className="min-w-0">
             <h1 className="text-2xl font-black leading-tight text-primary sm:text-3xl">NGABO</h1>
-            <p className="min-h-[1.1em] text-[10px] font-extrabold uppercase tracking-wider text-foreground sm:text-xs"><Typewriter words={["(MMA) Net Work", "Ministries"]} /></p>
+            <p className="min-h-[1.1em] text-[13px] font-extrabold uppercase tracking-wider text-foreground sm:text-xs"><Typewriter words={["(MMA) Net Work", "Ministries"]} /></p>
           </div>
         </div>
       </header>
