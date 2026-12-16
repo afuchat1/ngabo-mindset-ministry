@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import { StaffNetworkChat } from "./staff-network-chat";
+import { GroupChatWorkspace } from "./chat-kit";
 
 type Group = { id: string; name: string; description: string; is_active: boolean; created_at: string; member_count?: number; joined?: boolean };
 type Message = { id: string; group_id: string; user_id: string; body: string; created_at: string; sender_name?: string };
@@ -14,13 +14,41 @@ const db = supabase as any;
 
 export function AdminNetworkGroups() {
   const client = useQueryClient();
-  const [name,setName]=useState("");
-  const [description,setDescription]=useState("");
-  const [busy,setBusy]=useState(false);
-  const groups=useQuery({queryKey:["network-groups-admin"],queryFn:async()=>{const {data,error}=await db.from("network_groups").select("id,name,description,is_active,created_at").order("created_at",{ascending:false});if(error)throw error;return data as Group[];},refetchInterval:15000});
-  async function create(event:FormEvent){event.preventDefault();setBusy(true);try{const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error("Sign in again.");const {error}=await db.from("network_groups").insert({name:name.trim(),description:description.trim(),created_by:user.id});if(error)throw error;setName("");setDescription("");await client.invalidateQueries({queryKey:["network-groups-admin"]});}catch(e){window.alert(e instanceof Error?e.message:"Could not create group.");}finally{setBusy(false);}}
-  async function toggle(group:Group){const {error}=await db.from("network_groups").update({is_active:!group.is_active,updated_at:new Date().toISOString()}).eq("id",group.id);if(error){window.alert(error.message);return;}await client.invalidateQueries({queryKey:["network-groups-admin"]});}
-  return <section className="mt-6 space-y-6"><div><h2 className="text-lg font-bold">Community network groups</h2><p className="mt-1 text-sm text-muted-foreground">Create and manage public groups. Members, administrators and support staff can all take part in the shared group conversations; only administrators can create groups.</p></div><form onSubmit={create} className="max-w-2xl space-y-3"><Input value={name} onChange={e=>setName(e.target.value)} placeholder="Group name" maxLength={100} required/><Textarea value={description} onChange={e=>setDescription(e.target.value)} placeholder="What is this group about?" maxLength={500}/><Button disabled={busy||!name.trim()}><Plus size={16}/>{busy?"Creating…":"Create group"}</Button></form><div className="divide-y">{groups.isPending?<p className="py-6 text-sm text-muted-foreground">Loading groups…</p>:groups.isError?<p role="alert" className="py-6 text-sm text-destructive">Could not load groups.</p>:groups.data?.length?groups.data.map(g=><article key={g.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div className="min-w-0"><h3 className="font-semibold">{g.name}</h3><p className="text-sm text-muted-foreground">{g.description||"Community discussion group"}</p><span className="text-xs text-muted-foreground">{g.is_active?"Visible to members":"Archived"}</span></div><Button variant="outline" size="sm" onClick={()=>void toggle(g)}><Archive size={14}/>{g.is_active?"Archive":"Restore"}</Button></article>):<p className="py-6 text-sm text-muted-foreground">No groups yet. Create the first community group above.</p>}</div><StaffNetworkChat /></section>;
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [manageOpen, setManageOpen] = useState(false);
+  const groups = useQuery({ queryKey: ["network-groups-admin"], queryFn: async () => { const { data, error } = await db.from("network_groups").select("id,name,description,is_active,created_at").order("created_at", { ascending: false }); if (error) throw error; return data as Group[]; }, refetchInterval: 15000 });
+  async function create(event: FormEvent) { event.preventDefault(); setBusy(true); try { const { data: { user } } = await supabase.auth.getUser(); if (!user) throw new Error("Sign in again."); const { error } = await db.from("network_groups").insert({ name: name.trim(), description: description.trim(), created_by: user.id }); if (error) throw error; setName(""); setDescription(""); await Promise.all([client.invalidateQueries({ queryKey: ["network-groups-admin"] }), client.invalidateQueries({ queryKey: ["chat-kit-groups"] })]); } catch (e) { window.alert(e instanceof Error ? e.message : "Could not create group."); } finally { setBusy(false); } }
+  async function toggle(group: Group) { const { error } = await db.from("network_groups").update({ is_active: !group.is_active, updated_at: new Date().toISOString() }).eq("id", group.id); if (error) { window.alert(error.message); return; } await Promise.all([client.invalidateQueries({ queryKey: ["network-groups-admin"] }), client.invalidateQueries({ queryKey: ["chat-kit-groups"] })]); }
+
+  const manage = <section className="chat-manage">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div><h3>Manage groups</h3><p>Create a group, or archive one that has finished.</p></div>
+      <Button size="sm" variant="outline" onClick={() => setManageOpen(value => !value)}>{manageOpen ? "Hide" : "Manage"}</Button>
+    </div>
+    {manageOpen && <>
+      <form onSubmit={create} className="mt-3 grid max-w-2xl gap-3">
+        <Input value={name} onChange={event => setName(event.target.value)} placeholder="Group name" maxLength={100} required />
+        <Textarea value={description} onChange={event => setDescription(event.target.value)} placeholder="What is this group about?" maxLength={500} />
+        <Button className="w-fit" disabled={busy || !name.trim()}><Plus size={16} />{busy ? "Creating…" : "Create group"}</Button>
+      </form>
+      <div className="chat-manage-list">
+        {groups.isPending ? <p className="text-sm text-muted-foreground">Loading groups…</p>
+          : groups.isError ? <p role="alert" className="text-sm text-destructive">Could not load groups.</p>
+          : groups.data?.length ? groups.data.map(group => <div className="chat-manage-row" key={group.id}>
+              <div><strong>{group.name}</strong><span>{group.description || "Community discussion group"} · {group.is_active ? "Visible to members" : "Archived"}</span></div>
+              <Button size="sm" variant="outline" onClick={() => void toggle(group)}><Archive size={14} />{group.is_active ? "Archive" : "Restore"}</Button>
+            </div>)
+          : <p className="text-sm text-muted-foreground">No groups yet. Create the first community group above.</p>}
+      </div>
+    </>}
+  </section>;
+
+  return <section className="mt-6 space-y-6">
+    <div><h2 className="text-lg font-bold">Community network groups</h2><p className="mt-1 text-sm text-muted-foreground">Members, administrators and support staff share these group conversations; only administrators can create groups.</p></div>
+    <GroupChatWorkspace heading="Group chats" detail="Community conversations open to members" manage={manage} />
+  </section>;
 }
 
 export function MemberNetworkPage() {

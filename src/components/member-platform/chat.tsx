@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Send, UsersRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { ChatDay, MessageBubble } from "./chat-kit";
 
 const db = supabase as any;
 export type ChatGroup = { id: string; name: string; description: string; joined: boolean; last?: { body: string; created_at: string } };
@@ -152,12 +153,14 @@ export function ChatRoom({ groupId }: { groupId: string }) {
             const newDay = !prev || new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString();
             return (
               <div key={m.id} className="contents">
-                {newDay && <p className="chat-day">{new Date(m.created_at).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}</p>}
-                <div className={`chat-bubble ${mine ? "is-mine" : "is-theirs"} ${grouped && !newDay ? "is-grouped" : ""}`}>
-                  {!mine && !(grouped && !newDay) && <span className="chat-sender">Member</span>}
-                  <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                  <time className="chat-time">{m.pending ? "Sending…" : new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
-                </div>
+                {newDay && <ChatDay value={m.created_at} />}
+                <MessageBubble
+                  mine={mine}
+                  sender={!mine && !(grouped && !newDay) ? "Member" : undefined}
+                  body={m.body}
+                  createdAt={m.created_at}
+                  pending={m.pending}
+                />
               </div>
             );
           })}

@@ -43,6 +43,7 @@ import { formatCoursePrice, type Course, type MemberProfile, type SupportTicket 
 import { supabase } from "@/integrations/supabase/client";
 import "./workspace.css";
 import { AdminNetworkGroups } from "./network-groups";
+import { SupportChatWorkspace } from "./support-chat";
 import { DeveloperCredit } from '@/components/developer-credit';
 import { MemberSupportButton, MemberAccountActivity } from './member-account-activity';
 
@@ -284,71 +285,15 @@ function MemberReview({ data, search, setSearch }: { data: AdminData; search: st
 
 function AdminSupport({ tickets }: { tickets: AdminTicket[] }) {
   const reply = useReplyToSupportTicketAsAdmin();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [message, setMessage] = useState("");
-  const [resolve, setResolve] = useState(false);
-  const [error, setError] = useState("");
-  const active = tickets.find((ticket) => ticket.id === selectedId) ?? tickets[0] ?? null;
-
-  async function send(event: FormEvent) {
-    event.preventDefault();
-    if (!active) return;
-    setError("");
-    try {
-      await reply.mutateAsync({ ticket_id: active.id, message: message.trim(), resolve });
-      setMessage("");
-      setResolve(false);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send this reply.");
-    }
-  }
-
   return (
     <section className="mp-admin-panel">
       <SectionHeading title="Member support" detail="Resolving a ticket closes it for the member." />
-      {!tickets.length ? (
-        <EmptyState icon={LifeBuoy} title="No support requests" detail="Member requests will appear here when they need a hand." />
-      ) : (
-        <div className={`mp-ticket-admin ${selectedId ? "has-selected-thread" : ""}`}>
-          <div className="mp-ticket-list">
-            {tickets.map((ticket) => (
-              <button key={ticket.id} type="button" className={`mp-ticket-row ${active?.id === ticket.id ? "is-selected" : ""}`} onClick={() => { setSelectedId(ticket.id); setError(""); }}>
-                <strong>{ticket.subject}</strong>
-                <span className="font-mono text-xs font-semibold tracking-wide text-[#DE3F20]">#{String(ticket.ticket_number).padStart(6, "0")}</span>
-                <span>{memberName(ticket.member)} · {formatDate(ticket.updated_at)}</span>
-                <span className="mt-2"><StatusPill status={ticket.status} /></span>
-              </button>
-            ))}
-          </div>
-          {active && (
-            <div className="mp-panel mp-ticket-admin-detail">
-              <Button type="button" variant="ghost" size="sm" className="mp-mobile-thread-back" onClick={() => setSelectedId(null)}>
-                <ArrowLeft size={16} /> Back to requests
-              </Button>
-              <div className="mp-panel-title"><div><h3>{active.subject}</h3><p><span className="font-mono font-semibold text-[#DE3F20]">#{String(active.ticket_number).padStart(6, "0")}</span> · {memberName(active.member)} · {active.member?.email}</p></div><StatusPill status={active.status} /></div>
-              <div className="mp-message-list">
-                {active.messages.map((item) => (
-                  <div key={item.id} className={`mp-message ${item.sender_role === "admin" || item.sender_role === "staff" || item.sender_role === "support" ? "is-staff" : ""}`}>
-                    <div className="mp-message-meta"><strong>{item.sender_role === "admin" || item.sender_role === "staff" || item.sender_role === "support" ? "NGABO team" : memberName(active.member)}</strong><span>{formatDate(item.created_at)}</span></div><p>{item.body}</p>
-                  </div>
-                ))}
-              </div>
-              {active.status === "resolved" ? (
-                <p className="rounded-lg bg-muted p-3 text-[13px] text-muted-foreground">This ticket is closed. No further messages can be sent. The member must open a new request if more help is needed.</p>
-              ) : (
-                <form className="grid gap-3" onSubmit={send}>
-                  <div className="mp-field"><Label htmlFor="admin-support-reply">Your reply</Label><Textarea id="admin-support-reply" required maxLength={5000} placeholder="Write a helpful response…" value={message} onChange={(event) => setMessage(event.target.value)} /></div>
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <label className="mp-check-row"><input type="checkbox" checked={resolve} onChange={(event) => setResolve(event.target.checked)} /> Mark resolved after replying</label>
-                    <Button className="mp-btn-primary mp-btn-small" disabled={reply.isPending || !message.trim()}>{reply.isPending ? "Sending…" : "Send reply"} <Send size={13} /></Button>
-                  </div>
-                  {error && <p className="mp-form-error" role="alert">{error}</p>}
-                </form>
-              )}
-            </div>
-          )}
-        </div>
-      )}
+      <SupportChatWorkspace
+        viewer="staff"
+        tickets={tickets}
+        sending={reply.isPending}
+        onSend={async input => { await reply.mutateAsync({ ticket_id: input.ticket_id, message: input.message, resolve: input.resolve ?? false }); }}
+      />
     </section>
   );
 }

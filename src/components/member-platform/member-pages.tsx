@@ -6,7 +6,6 @@ import {
   Check,
   CircleHelp,
   Clock3,
-  Headphones,
   MessageCircle,
   Search,
   Send,
@@ -16,26 +15,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { genderOptions, formatCoursePrice, displayName } from "@/lib/member-platform";
-import type { MemberProfile, PublicQuizQuestion, SupportTicket } from "@/lib/member-platform";
+import type { MemberProfile, PublicQuizQuestion } from "@/lib/member-platform";
 import {
-  useCreateMemberSupportTicket,
   useEnrollInFreeCourse,
   useMemberCourses,
   useMemberDashboard,
   useMemberQuiz,
   useMemberQuizzes,
-  useMemberSupportTickets,
-  useMarkMemberInboxTicketRead,
-  useReplyToMemberSupportTicket,
   useSubmitMemberQuiz,
   useUpdateMemberProfile,
 } from "./use-platform";
@@ -410,138 +397,6 @@ function QuizTaking({ quiz, onBack }: { quiz: QuizListItem; onBack: () => void }
           </div>
         </form>
       )}
-    </MemberPageFrame>
-  );
-}
-
-type SupportTicketWithMessages = SupportTicket & {
-  messages: Array<{ id: string; sender_role: string; body: string; created_at: string }>;
-};
-
-export function MemberSupport({ pendingAccess = false }: { pendingAccess?: boolean } = {}) {
-  const query = useMemberSupportTickets();
-  const create = useCreateMemberSupportTicket();
-  const reply = useReplyToMemberSupportTicket();
-  const markInboxTicketRead = useMarkMemberInboxTicketRead();
-  const [createOpen, setCreateOpen] = useState(false);
-  const [subject, setSubject] = useState("");
-  const [message, setMessage] = useState("");
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [replyText, setReplyText] = useState("");
-  const [error, setError] = useState("");
-  const tickets = (query.data ?? []) as SupportTicketWithMessages[];
-  const active = tickets.find((ticket) => ticket.id === activeId) ?? null;
-
-  useEffect(() => {
-    if (!active?.id) return;
-    void markInboxTicketRead.mutateAsync(active.id).catch(() => undefined);
-  }, [active?.id]);
-
-  async function createTicket(event: FormEvent) {
-    event.preventDefault();
-    setError("");
-    try {
-      await create.mutateAsync({ subject, message });
-      setSubject("");
-      setMessage("");
-      setCreateOpen(false);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create your support request.");
-    }
-  }
-
-  async function sendReply(event: FormEvent) {
-    event.preventDefault();
-    if (!active || !replyText.trim()) return;
-    setError("");
-    try {
-      await reply.mutateAsync({ ticket_id: active.id, message: replyText.trim() });
-      setReplyText("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send your reply.");
-    }
-  }
-
-  return (
-    <MemberPageFrame
-      pendingAccess={pendingAccess}
-      active="/dashboard/support"
-      title="Member support"
-      description="Contact the NGABO team and follow your requests."
-    >
-      <SectionHeading
-        title="Your conversations"
-        action={<Button size="sm" className="mp-btn-primary mp-btn-small" onClick={() => { setError(""); setCreateOpen(true); }}><MessageCircle size={14} /> New request</Button>}
-      />
-      {query.isPending ? (
-        <LoadingState label="Loading support conversations" />
-      ) : query.isError ? (
-        <ErrorState message={query.error instanceof Error ? query.error.message : undefined} onRetry={() => void query.refetch()} />
-      ) : tickets.length === 0 ? (
-        <div className="mp-panel">
-          <EmptyState icon={Headphones} title="No conversations yet" detail="If you need guidance, start a conversation. We’ll be glad to help." action={<Button className="mp-btn-primary" onClick={() => setCreateOpen(true)}>Contact the team</Button>} />
-        </div>
-      ) : (
-        <div className={`mp-support-layout ${active ? "has-selected-thread" : ""}`}>
-          <div className="mp-panel">
-            <div className="mp-panel-title"><div><h3>Recent requests</h3><p>{tickets.length} conversation{tickets.length === 1 ? "" : "s"}</p></div></div>
-            <div className="mp-ticket-list">
-              {tickets.map((ticket) => (
-                <button type="button" key={ticket.id} className={`mp-ticket-row ${active?.id === ticket.id ? "is-selected" : ""}`} onClick={() => { setActiveId(ticket.id); setError(""); }}>
-                  <strong>{ticket.subject}</strong>
-                  <span className="font-mono text-xs font-semibold tracking-wide text-primary">#{String(ticket.ticket_number).padStart(6, "0")}</span>
-                  <span>{ticket.messages?.length ?? 0} messages · {shortDate(ticket.updated_at)}</span>
-                  <span className="mt-2"><StatusPill status={ticket.status} /></span>
-                </button>
-              ))}
-            </div>
-          </div>
-          {active ? (
-            <section className="mp-panel mp-ticket-detail">
-              <Button type="button" variant="ghost" size="sm" className="mp-mobile-thread-back" onClick={() => setActiveId(null)}>
-                <ArrowLeft size={16} /> Back to conversations
-              </Button>
-              <div className="mp-panel-title">
-                <div><h3>{active.subject}</h3><p><span className="font-mono font-semibold text-primary">#{String(active.ticket_number).padStart(6, "0")}</span> · Opened {shortDate(active.created_at)}</p></div>
-                <StatusPill status={active.status} />
-              </div>
-              <div className="mp-message-list" aria-live="polite">
-                {active.messages?.length ? active.messages.map((item) => (
-                  <div key={item.id} className={`mp-message ${item.sender_role === "admin" || item.sender_role === "staff" ? "is-staff" : ""}`}>
-                    <div className="mp-message-meta"><strong>{item.sender_role === "admin" || item.sender_role === "staff" ? "NGABO team" : "You"}</strong><span>{shortDate(item.created_at)}</span></div>
-                    <p>{item.body}</p>
-                  </div>
-                )) : <p className="py-8 text-center text-xs text-muted-foreground">Your conversation is ready. Send a reply below to add a detail.</p>}
-              </div>
-              {active.status === "resolved" ? (
-                <div className="rounded-lg bg-muted p-3 text-[13px] text-muted-foreground">This conversation is marked resolved. If you still need help, you can open a new request.</div>
-              ) : (
-                <form className="mp-inline-form" onSubmit={sendReply}>
-                  <div className="mp-field"><Label htmlFor="member-support-reply">Continue the conversation</Label><Textarea id="member-support-reply" required maxLength={5000} placeholder="Write a reply…" value={replyText} onChange={(event) => setReplyText(event.target.value)} /></div>
-                  <Button className="mp-btn-primary" size="icon" aria-label="Send reply" disabled={reply.isPending || !replyText.trim()}><Send size={15} /></Button>
-                </form>
-              )}
-            </section>
-          ) : (
-            <section className="mp-panel mp-ticket-detail mp-ticket-detail-empty">
-              <div className="mp-panel-title"><div><h3>Your conversation</h3><p>Choose a request to read its messages.</p></div></div>
-              <p className="py-8 text-center text-xs text-muted-foreground">Select a conversation from the list to open it. New team replies will remain unread until you open that conversation.</p>
-            </section>
-          )}
-        </div>
-      )}
-      {error && <p className="mp-form-error mt-4" role="alert">{error}</p>}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="mp-modal-content sm:max-w-lg">
-          <DialogHeader><DialogTitle className="mp-dialog-title">Start a conversation</DialogTitle><DialogDescription>Share a little context so our team can support you well.</DialogDescription></DialogHeader>
-          <form className="mp-form-stack" onSubmit={createTicket}>
-            <div className="mp-field"><Label htmlFor="support-subject">Subject</Label><Input id="support-subject" required minLength={1} maxLength={160} value={subject} onChange={(event) => setSubject(event.target.value)} placeholder="What can we help with?" /></div>
-            <div className="mp-field"><Label htmlFor="support-message">Message</Label><Textarea id="support-message" required maxLength={5000} value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Add the details our team should know…" /></div>
-            {error && <p className="mp-form-error" role="alert">{error}</p>}
-            <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button><Button className="mp-btn-primary" disabled={create.isPending}>{create.isPending ? "Sending…" : "Send request"} <Send size={14} /></Button></div>
-          </form>
-        </DialogContent>
-      </Dialog>
     </MemberPageFrame>
   );
 }
