@@ -1642,3 +1642,87 @@
   color: #FFFFFF !important;
   opacity: .65 !important;
 }
+
+
+/* Platform typography: the public homepage's Montserrat stack and a single
+   readable scale now cover every dashboard surface, including the
+   administration workspace chrome, overview and profile sections. */
+.mp-workspace,
+.mp-admin-shell,
+.mp-admin-events,
+.ng-admin-app {
+  --mp-font-family: var(--ngabo-font-family, "Montserrat", Arial, sans-serif);
+  --mp-type-caption: 13px;
+  --mp-type-body: 15px;
+  font-family: var(--mp-font-family);
+  font-size: var(--mp-type-body);
+  line-height: 1.6;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.mp-workspace *,
+.mp-admin-shell *,
+.mp-admin-events * {
+  font-family: inherit;
+}
+
+/* Administration chrome, overview and profile join the shared caption scale. */
+.ng-admin-app :is(.ng-admin-brand small,.ng-admin-nav-label,.ng-admin-eyebrow,.ng-admin-live,.ng-admin-refresh-note,.ng-admin-metric-label,.ng-admin-metric-link,.ng-admin-overview-heading p,.ng-admin-profile-role,.ng-admin-profile-note,.ng-admin-profile-section-heading p,.ng-admin-profile-field>div>span,.ng-admin-profile-security>div>span,.ng-admin-menu-heading span,.ngabo-admin-nav-link,.ngabo-admin-nav-button,.ngabo-admin-signout,.ng-admin-top-actions>button,.ng-admin-menu-links .mp-dropdown-item,.ng-admin-menu-footer .mp-dropdown-item,.ng-admin-mobile-nav a) {
+  font-size: var(--mp-type-caption) !important;
+  line-height: 1.5;
+}
+.ng-admin-app :is(.ng-admin-nav-link,.ng-admin-quick-link strong) {
+  font-size: 14px !important;
+}
+
+/* Captions that were still hard-coded below the shared scale. */
+.mp-workspace :is(.mp-kicker,.mp-welcome-overline,.mp-card-type,.mp-member-badge,.mp-text-link,.mp-price,.mp-form-error,.mp-form-success,.mp-ticket-row span,.mp-profile-aside p,.mp-admin-badge,.mp-admin-table td,.mp-check-row,.mp-question-editor-header,.mp-radio-label,.mp-support-greeting,.mp-tab-count),
+.mp-admin-shell :is(.mp-kicker,.mp-admin-badge,.mp-admin-table td,.mp-check-row,.mp-question-editor-header,.mp-radio-label,.mp-tab-count),
+.mp-admin-events :is(.mp-kicker,.mp-admin-badge,.mp-admin-table td,.mp-check-row,.mp-radio-label) {
+  font-size: var(--mp-type-caption) !important;
+  line-height: 1.5;
+}
+.mp-workspace :is(.mp-state-card p,.mp-empty-state p,.mp-learning-card p) {
+  font-size: var(--mp-type-body) !important;
+}
+
+/* Small print uses the same readable ink as the homepage body copy. */
+.mp-workspace :is(.mp-nav-label,.mp-footer,.mp-breadcrumb,.mp-course-arrow,.mp-search,.mp-tab),
+.mp-admin-shell :is(.mp-nav-label,.mp-footer,.mp-breadcrumb),
+.mp-admin-events :is(.mp-nav-label,.mp-footer,.mp-breadcrumb),
+.ng-admin-app :is(.ng-admin-brand small,.ng-admin-nav-label,.ng-admin-eyebrow,.ng-admin-overview-heading p,.ng-admin-metric-label,.ng-admin-quick-link>svg,.ng-admin-profile-field>div>span,.ng-admin-profile-security>div>span) {
+  color: #5f5a54;
+}
+
+/* Page titles carry the homepage's extrabold weight. */
+.mp-workspace .mp-page-heading h1,
+.mp-admin-shell .mp-admin-title h1,
+.mp-admin-events h1,
+.ng-admin-app :is(.ng-admin-topbar h1,.ng-admin-overview-heading h2,.ng-admin-profile-identity h2,.ng-admin-profile-section-heading h3) {
+  font-weight: 800;
+  letter-spacing: -.035em;
+  line-height: 1.2;
+}
+
+/* Every action control uses the homepage button type: 14px Montserrat bold. */
+.mp-workspace :is(button,.mp-btn,a[role="button"],[role="button"]),
+.mp-admin-shell :is(button,.mp-btn,a[role="button"],[role="button"]),
+.mp-admin-events :is(button,.mp-btn,a[role="button"],[role="button"]),
+.ng-admin-app :is(button,a[role="button"],[role="button"]) {
+  font-size: 14px !important;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+.mp-workspace button.mp-btn-small,
+.mp-admin-shell button.mp-btn-small,
+.mp-admin-events button.mp-btn-small {
+  font-size: 13px !important;
+}
+/* Soft actions keep the brand hue but at a deeper, readable shade. */
+.mp-workspace :is(.mp-btn-soft,.mp-btn-warm),
+.mp-admin-shell :is(.mp-btn-soft,.mp-btn-warm),
+.mp-admin-events :is(.mp-btn-soft,.mp-btn-warm) {
+  color: #B83219 !important;
+}
