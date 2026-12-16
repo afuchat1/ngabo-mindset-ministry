@@ -240,7 +240,7 @@ function MemberReview({ data, search, setSearch }: { data: AdminData; search: st
             </div>
             <div className="mp-member-review-actions">
               <MemberSupportButton member={active} />
-              {active.approval_status !== "approved" && <Button className="mp-btn-primary mp-btn-small" disabled={!active.email_verified_at || review.isPending} onClick={() => void setStatus(active.user_id, "approved")} title={!active.email_verified_at ? "Member must verify email before approval" : "Approve member"}><Check size={14} />{review.isPending ? "Updating…" : "Approve access"}</Button>}
+              {active.approval_status !== "approved" && <Button className="mp-btn-primary mp-btn-small mp-member-approve-button" disabled={!active.email_verified_at || review.isPending} onClick={() => void setStatus(active.user_id, "approved")} title={!active.email_verified_at ? "Member must verify email before approval" : "Approve member"}><Check size={14} />{review.isPending ? "Updating…" : "Approve access"}</Button>}
               {active.approval_status !== "rejected" && <Button variant="outline" className="mp-btn-small" disabled={review.isPending} onClick={() => void setStatus(active.user_id, "rejected")}>Decline application</Button>}
               {!active.email_verified_at && <p className="mp-pagination-note">This member must verify their email before approval is available.</p>}
             </div>
