@@ -40,13 +40,12 @@ const memberNavigation = [
 type WorkspaceProps = {
   active: string;
   title: string;
-  kicker: string;
   description?: string | undefined;
   pendingAccess?: boolean;
   children: ReactNode;
 };
 
-export function MemberWorkspace({ active, title, kicker, description, pendingAccess = false, children }: WorkspaceProps) {
+export function MemberWorkspace({ active, title, description, pendingAccess = false, children }: WorkspaceProps) {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const avatarMenuRef = useRef<HTMLDivElement>(null);
   const inboxTriggerRef = useRef<HTMLButtonElement>(null);
@@ -142,16 +141,6 @@ export function MemberWorkspace({ active, title, kicker, description, pendingAcc
   ] as const;
   return (
     <div className="mp-workspace min-h-[100dvh]">
-      {!pendingAccess && <div className="mp-news-updates-top">
-        <a href="/" className="mp-news-updates-banner" aria-label="Read our daily news and updates on the homepage">
-          <span>Read our daily</span>
-          <span className="mp-news-updates-words" aria-hidden="true">
-            <span>News</span>
-            <span>Updates</span>
-          </span>
-          <span className="sr-only">News and updates</span>
-        </a>
-      </div>}
       <main className="mp-main">
         {!pendingAccess && <header className="mp-topbar mp-member-header">
           <Link to="/dashboard" className="mp-brand mp-header-brand">
@@ -208,7 +197,7 @@ export function MemberWorkspace({ active, title, kicker, description, pendingAcc
         </header>}
         {pendingAccess && <header className="mp-topbar"><div className="mp-breadcrumb"><Link to="/pending-approval" className="inline-flex items-center gap-1 text-primary">Back to status</Link></div></header>}
         <div className="mp-content">
-          <div className="mp-page-heading"><div><p className="mp-kicker">{kicker}</p><h1>{title}</h1>{description && <p className="mp-page-description">{description}</p>}</div>{profile?.email_verified_at && profile?.approval_status === "approved" && <div className="mp-member-badge"><ShieldCheck size={15}/>Verified member</div>}</div>
+          <div className="mp-page-heading"><div><h1>{title}</h1>{description && <p className="mp-page-description">{description}</p>}</div>{profile?.email_verified_at && profile?.approval_status === "approved" && <div className="mp-member-badge"><ShieldCheck size={15}/>Verified member</div>}</div>
           {children}
           <footer className="mp-footer"><span>NGABO Ministries &amp; Missions of Africa</span><DeveloperCredit /></footer>
         </div>
@@ -297,23 +286,6 @@ export function StatusPill({ status }: { status: string }) {
   const normalized = status.toLowerCase();
   const friendly = normalized.replaceAll("_", " ");
   return <span className={`mp-status mp-status-${normalized.replaceAll("_", "-")}`}>{friendly}</span>;
-}
-
-export function MemberWelcome() {
-  const query = useMemberDashboard();
-  const first = query.data?.profile.first_name || "friend";
-  return (
-    <div className="mp-welcome-banner">
-      <div className="mp-welcome-copy">
-        <span className="mp-welcome-overline">NGABO MEMBER</span>
-        <h2>Welcome back, {first}.</h2>
-        <p>Your learning and activity, all in one place.</p>
-      </div>
-      <div className="mp-welcome-stamp" aria-hidden="true">
-        <div className="mp-stamp-ring"><span>NGABO<br />GROWTH</span><BookOpen size={25} /></div>
-      </div>
-    </div>
-  );
 }
 
 export function PageLink({

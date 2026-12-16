@@ -59,7 +59,7 @@ export function SupportTeamDashboard() {
       <div className="ngabo-admin-header-actions"><span className="text-sm font-semibold text-primary">Support team</span><Button className="ngabo-admin-signout" variant="outline" onClick={signOut}><LogOut />Sign out</Button></div>
     </div></header>
     <div className="mp-admin-inner">
-      <div className="mp-admin-title"><div><p className="mp-kicker">NGABO SUPPORT</p><h1>Support workspace</h1><p className="mt-2 text-sm text-muted-foreground">Manage member requests and continue conversations.</p></div></div>
+      <div className="mp-admin-title"><div><h1>Support workspace</h1></div></div>
       <TeamMemberDirectory />
       <div className="mp-admin-stats">
         <div className="mp-admin-stat"><div className="mb-2 flex items-center justify-between"><span>All requests</span><LifeBuoy size={15} /></div><strong>{tickets.length}</strong></div>

@@ -38,9 +38,7 @@ export function MemberNetworkPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="mp-kicker">COMMUNITY</p>
         <h2 className="text-xl font-bold text-foreground">Network</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Join a community group, meet others and take part in conversations.</p>
       </div>
       {groups.isPending ? (
         <p className="py-8 text-sm text-muted-foreground">Loading community groups…</p>

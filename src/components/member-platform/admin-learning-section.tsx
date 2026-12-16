@@ -106,7 +106,7 @@ export function AdminLearningSection({ initialSection = "members", fixedSection 
     <main className={`mp-admin-shell ${section === "members" ? "mp-admin-overview" : ""}`}>
       <div className="mp-admin-inner">
         <div className="mp-admin-title">
-          <div><p className="mp-kicker">NGABO ADMIN</p><h1>{fixedSection ? sectionLabels.find((item) => item.key === fixedSection)?.label ?? "Administration" : "Learning administration"}</h1></div>
+          <div><h1>{fixedSection ? sectionLabels.find((item) => item.key === fixedSection)?.label ?? "Administration" : "Learning administration"}</h1></div>
         </div>
         {query.isPending ? (
           <LoadingState label="Loading learning administration" />
@@ -193,7 +193,7 @@ function MemberReview({ data, search, setSearch }: { data: AdminData; search: st
   }
   return (
     <section className="mp-admin-panel">
-      <SectionHeading title="Members" detail="Browse registered users and open any profile to review all submitted details." />
+      <SectionHeading title="Members" />
       <nav className="mp-tabs mp-member-review-tabs" role="tablist" aria-label="Filter members by approval status">
         {filters.map((filter) => <button key={filter.key} type="button" role="tab" aria-selected={statusFilter === filter.key} className="mp-tab" onClick={() => setStatusFilter(filter.key)}>{filter.label}<span className="mp-tab-count">{filter.count}</span></button>)}
       </nav>
@@ -276,7 +276,7 @@ function AdminSupport({ tickets }: { tickets: AdminTicket[] }) {
 
   return (
     <section className="mp-admin-panel">
-      <SectionHeading title="Member support" detail="Continue conversations with care. Resolving a ticket closes it for the member." />
+      <SectionHeading title="Member support" detail="Resolving a ticket closes it for the member." />
       {!tickets.length ? (
         <EmptyState icon={LifeBuoy} title="No support requests" detail="Member requests will appear here when they need a hand." />
       ) : (
@@ -537,7 +537,6 @@ function QuizManagement({ quizzes, courses }: { quizzes: AdminQuiz[]; courses: C
     <section className="mp-admin-panel">
       <SectionHeading
         title="Quiz library"
-        detail="Quizzes are linked to a course and are visible to enrolled members."
         action={<Button size="sm" className="mp-btn-primary mp-btn-small" onClick={() => show()} disabled={!activeCourses.length} title={!activeCourses.length ? "Add an active course first" : "Add quiz"}><Plus size={14} /> Add quiz</Button>}
       />
       {!quizzes.length ? (

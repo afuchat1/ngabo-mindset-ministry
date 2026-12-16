@@ -51,7 +51,6 @@ export function ReminderDetails({ reminderId }: { reminderId: string }) {
     <MemberWorkspace
       active="/dashboard"
       title={query.data?.title ?? "Reminder"}
-      kicker="INBOX NOTIFICATION"
       description="Your reminder details and schedule."
     >
       <Link to="/dashboard" className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-primary">

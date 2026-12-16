@@ -10,7 +10,6 @@ import {
   MessageCircle,
   Search,
   Send,
-  ShieldCheck,
   Sparkles,
   UsersRound,
 } from "lucide-react";
@@ -44,7 +43,6 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
-  MemberWelcome,
   MemberWorkspace,
   PageLink,
   SectionHeading,
@@ -73,19 +71,17 @@ function MemberPageFrame({
   active,
   pendingAccess = false,
   title,
-  kicker,
   description,
   children,
 }: {
   active: string;
   pendingAccess?: boolean;
   title: string;
-  kicker: string;
   description?: string | undefined;
   children: ReactNode;
 }) {
   return (
-    <MemberWorkspace active={active} title={title} kicker={kicker} description={description} pendingAccess={pendingAccess}>
+    <MemberWorkspace active={active} title={title} description={description} pendingAccess={pendingAccess}>
       {children}
     </MemberWorkspace>
   );
@@ -99,7 +95,6 @@ export function MemberDashboard() {
     <MemberPageFrame
       active="/dashboard"
       title="Overview"
-      kicker="MEMBER"
     >
       {dashboard.isPending ? (
         <LoadingState label="Loading your member overview" />
@@ -110,20 +105,17 @@ export function MemberDashboard() {
         />
       ) : (
         <>
-          <MemberWelcome />
-          <div className="mp-stat-grid mt-4" aria-label="Learning activity summary">
+          <div className="mp-stat-grid" aria-label="Learning activity summary">
             <Stat icon={BookOpen} value={dashboard.data.counts.enrollments} label="Courses joined" />
             <Stat icon={CircleHelp} value={dashboard.data.counts.quizzes} label="Quizzes ready" warm />
             <Stat icon={MessageCircle} value={dashboard.data.counts.support} label="Open support" />
             <Stat icon={UsersRound} value={dashboard.data.counts.courses} label="Courses to explore" warm />
           </div>
-          <div className="mp-two-column">
-            <section>
-              <SectionHeading
-                title="A good place to begin"
-                detail="Explore a course that meets you where you are."
-                action={<PageLink to="/dashboard/courses">Browse all</PageLink>}
-              />
+          <section>
+            <SectionHeading
+              title="Courses"
+              action={<PageLink to="/dashboard/courses">Browse all</PageLink>}
+            />
               <div className="mp-panel">
                 {courses.isPending ? (
                   <div className="grid gap-3" aria-label="Loading courses">
@@ -155,33 +147,6 @@ export function MemberDashboard() {
                   </div>
                 )}
               </div>
-            </section>
-            <section>
-              <SectionHeading title="A note for today" detail="Your learning is part of a larger journey." />
-              <div className="mp-panel mp-journey-panel">
-                <div className="mp-journey-icon"><Sparkles size={19} /></div>
-                <h3>Keep a little room for discovery.</h3>
-                <p>Every new idea can become a way to serve your community with more confidence and care.</p>
-                <PageLink to="/dashboard/quizzes">See what’s ready</PageLink>
-              </div>
-            </section>
-          </div>
-          <section>
-            <SectionHeading
-              title="Your account"
-              detail={`Welcome to the NGABO learning community, ${displayName(dashboard.data.profile)}.`}
-              action={<PageLink to="/dashboard/profile">Review profile</PageLink>}
-            />
-            <div className="mp-panel flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="mp-journey-icon"><ShieldCheck size={18} /></div>
-                <div>
-                  <p className="m-0 text-xs font-bold text-foreground">Your member space is ready</p>
-                  <p className="mt-1 mb-0 text-[13px] text-muted-foreground">Courses, quizzes, and personal support are all in one place.</p>
-                </div>
-              </div>
-              <PageLink to="/dashboard/support">Talk to our team</PageLink>
-            </div>
           </section>
         </>
       )}
@@ -232,7 +197,6 @@ export function MemberCourses() {
     <MemberPageFrame
       active="/dashboard/courses"
       title="Courses"
-      kicker="LEARNING"
       description="Explore available courses and continue learning."
     >
       <div className="mp-filter-row">
@@ -316,10 +280,9 @@ export function MemberQuizzes() {
     <MemberPageFrame
       active="/dashboard/quizzes"
       title="Quizzes"
-      kicker="ASSESSMENT"
       description="Review your quizzes and results."
     >
-      <SectionHeading title="Ready when you are" detail="Each quiz is a chance to revisit a useful idea." />
+      <SectionHeading title="Available quizzes" />
       {query.isPending ? (
         <LoadingState label="Loading quizzes" />
       ) : query.isError ? (
@@ -353,7 +316,7 @@ export function MemberQuizzes() {
           </div>
           {data.attempts.length > 0 && (
             <section>
-              <SectionHeading title="Your recent reflections" detail="Your latest quiz results." />
+              <SectionHeading title="Recent results" />
               <div className="mp-panel">
                 {data.attempts.slice(0, 5).map((attempt) => {
                   const quiz = data.quizzes.find((item) => item.id === attempt.quiz_id);
@@ -399,7 +362,7 @@ function QuizTaking({ quiz, onBack }: { quiz: QuizListItem; onBack: () => void }
   }
 
   return (
-    <MemberPageFrame active="/dashboard/quizzes" title={quiz.title} kicker="QUIZ & REFLECT" description={quiz.course_title}>
+    <MemberPageFrame active="/dashboard/quizzes" title={quiz.title} description={quiz.course_title}>
       <Button variant="ghost" size="sm" className="mb-4 -ml-2 text-primary" onClick={onBack}><ArrowLeft size={15} /> All quizzes</Button>
       {quizQuery.isPending ? (
         <LoadingState label="Loading quiz questions" />
@@ -408,9 +371,8 @@ function QuizTaking({ quiz, onBack }: { quiz: QuizListItem; onBack: () => void }
       ) : result ? (
         <div className="mp-state-card">
           <div className="mp-state-symbol"><Sparkles size={21} /></div>
-          <p className="mp-kicker mt-4">REFLECTION COMPLETE</p>
-          <h2>You made space to learn.</h2>
-          <p>Your result: <strong className="text-primary">{result.score ?? "—"} of {result.total ?? questions.length}</strong>. Take what was useful and keep going at your own pace.</p>
+          <h2>Quiz complete</h2>
+          <p>Your result: <strong className="text-primary">{result.score ?? "—"} of {result.total ?? questions.length}</strong>.</p>
           <div className="flex flex-wrap justify-center gap-2">
             <Button className="mp-btn-primary" onClick={() => { setResult(null); setAnswers({}); }}>Review again</Button>
             <Button variant="outline" onClick={onBack}>Back to quizzes</Button>
@@ -505,12 +467,10 @@ export function MemberSupport({ pendingAccess = false }: { pendingAccess?: boole
       pendingAccess={pendingAccess}
       active="/dashboard/support"
       title="Member support"
-      kicker="SUPPORT"
       description="Contact the NGABO team and follow your requests."
     >
       <SectionHeading
         title="Your conversations"
-        detail="A member of our team will reply here."
         action={<Button size="sm" className="mp-btn-primary mp-btn-small" onClick={() => { setError(""); setCreateOpen(true); }}><MessageCircle size={14} /> New request</Button>}
       />
       {query.isPending ? (
@@ -647,7 +607,6 @@ export function MemberProfile() {
     <MemberPageFrame
       active="/dashboard/profile"
       title="My profile"
-      kicker="PROFILE"
     >
       {query.isPending ? (
         <LoadingState label="Loading your profile" />

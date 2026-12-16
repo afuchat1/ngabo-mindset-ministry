@@ -180,7 +180,7 @@ function AdminProfile() {
     {query.isPending ? <p>Loading your account details…</p> : query.isError ? <p role="alert">Could not load your profile. {query.error.message}</p> : <>
       <div className="ng-admin-profile-heading">
         <div className="ng-admin-profile-avatar">{name.split(/\s+/).map(part=>part[0]).join("").slice(0,2).toUpperCase()}</div>
-        <div className="ng-admin-profile-identity"><p className="ng-admin-eyebrow">ADMINISTRATOR ACCOUNT</p><h2>{name}</h2><p>{value(user?.email)}</p></div>
+        <div className="ng-admin-profile-identity"><h2>{name}</h2><p>{value(user?.email)}</p></div>
         <span className="ng-admin-profile-role"><ShieldCheck size={15}/> Administrator</span>
       </div>
       <section className="ng-admin-profile-section"><div className="ng-admin-profile-section-heading"><div><h3>Personal and account information</h3><p>Details associated with your signed-in account.</p></div></div>
@@ -206,8 +206,7 @@ function AdminOverview() {
     { label: "Active quizzes", value: data?.counts?.activeQuizzes ?? 0, icon: CircleHelp, href: "/admin/quizzes" },
   ];
   return <section className="ng-admin-overview">
-    <div className="ng-admin-overview-heading"><div><p className="ng-admin-eyebrow">MINISTRY OPERATIONS</p><h2>Workspace overview</h2><p>Monitor key activity and move directly into each administration area.</p></div><span className="ng-admin-refresh-note">{query.isFetching ? "Updating…" : "Live workspace data"}</span></div>
+    <div className="ng-admin-overview-heading"><div><h2>Overview</h2></div><span className="ng-admin-refresh-note">{query.isFetching ? "Updating…" : ""}</span></div>
     {query.isError ? <p role="alert" className="py-8 text-sm text-destructive">Could not load administration metrics. Open a section to continue.</p> : <div className="ng-admin-metrics">{stats.map(({label,value,icon:Icon,href})=><Link key={label} to={href as any} className="ng-admin-metric"><span className="ng-admin-metric-label">{label}<Icon size={17}/></span><strong>{query.isPending ? "—" : value}</strong><span className="ng-admin-metric-link">Open section <ArrowUpRight size={13}/></span></Link>)}</div>}
-    <div className="ng-admin-quick-grid">{items.filter(item=>item.id!=="overview" && item.id!=="profile").map(({id,label,icon:Icon,href})=><Link key={id} to={href as any} className="ng-admin-quick-link"><span><Icon size={19}/></span><strong>{label}</strong><ArrowUpRight size={15}/></Link>)}</div>
   </section>;
 }
