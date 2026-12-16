@@ -6,11 +6,11 @@
 
 .chat-inbox { padding-top: 14px; }
 .chat-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-.chat-search { display: flex; flex: 1; min-width: 0; align-items: center; gap: 8px; border: 0; border-radius: 0; background: transparent; padding: 0; color: var(--muted-foreground); }
+.chat-search { display: flex; flex: 1; min-width: 0; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--background); padding: 0 14px; color: var(--muted-foreground); }
+.chat-search:focus-within { border-color: var(--primary); }
 .chat-search input { width: 100%; min-width: 0; height: 42px; border: 0; outline: 0; background: transparent; color: var(--foreground); font-size: .88rem; }
 .chat-search input:focus,
-.chat-search input:focus-visible,
-.chat-search:focus-within { outline: 0; border: 0; box-shadow: none; }
+.chat-search input:focus-visible { outline: 0; box-shadow: none; }
 .chat-new { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); }
 .chat-new:hover { opacity: .9; }
 .chat-filters { display: flex; gap: 8px; margin-bottom: 6px; overflow-x: auto; scrollbar-width: none; }
