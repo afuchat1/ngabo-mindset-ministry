@@ -12,6 +12,7 @@ import { genderOptions, memberProfileSchema, signupSchema } from '@/lib/member-p
 import { humanVerificationRequired } from '@/lib/human-verification-mode';
 import { clearAccessCache, getAccess } from '@/lib/access';
 import { DeveloperCredit } from '@/components/developer-credit';
+import { ForgotPasswordForm } from '@/components/forgot-password-form';
 
 export const Route = createFileRoute('/auth')({
   validateSearch: (search: { mode?: unknown }): { mode?: 'signin' | 'signup' } => search.mode === 'signup' ? { mode: 'signup' } : {},
@@ -35,7 +36,7 @@ function AuthPage() {
   const navigate = useNavigate();
   const { mode: requestedMode } = Route.useSearch();
   const [mode, setMode] = useState<'signin' | 'signup'>(requestedMode ?? 'signin');
-  const [step, setStep] = useState<'choice' | 'email'>('choice');
+  const [step, setStep] = useState<'choice' | 'email' | 'forgot'>('choice');
   const [signupStep, setSignupStep] = useState<1 | 2>(1);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -273,7 +274,17 @@ function AuthPage() {
             <UserPlus className="size-4" /> Register
           </Button>
         </div>
-        {step === 'choice' ? (
+        {step === 'forgot' ? (
+          <ForgotPasswordForm
+            initialEmail={email}
+            onBack={() => {
+              setError('');
+              setMessage('');
+              setCanResend(false);
+              setStep('email');
+            }}
+          />
+        ) : step === 'choice' ? (
           <section className="w-full max-w-sm rounded-xl border border-border/80 bg-card p-6 shadow-sm">
             <h1 className="text-xl font-semibold tracking-tight">{signup ? 'Create account' : 'Sign in'}</h1>
             {error && <p role="alert" className="mt-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
@@ -399,6 +410,22 @@ function AuthPage() {
                     </div>
                     {signup && <p className="text-xs text-muted-foreground">Minimum 10 characters.</p>}
                   </div>
+                  {!signup && (
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        className="rounded text-sm font-semibold text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={() => {
+                          setError('');
+                          setMessage('');
+                          setCanResend(false);
+                          setStep('forgot');
+                        }}
+                      >
+                        Forgot password?
+                      </button>
+                    </div>
+                  )}
                 </>
               )}
               {(!signup || signupStep === 2) && <HumanVerification onToken={setHumanToken} resetSignal={humanResetSignal} />}

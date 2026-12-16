@@ -17,6 +17,7 @@ import { Route as CompleteProfileRouteImport } from './routes/complete-profile'
 import { Route as MemberSupportRouteImport } from './routes/member-support'
 import { Route as PendingApprovalRouteImport } from './routes/pending-approval'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
@@ -68,6 +69,11 @@ const PendingApprovalRoute = PendingApprovalRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -151,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/member-support': typeof MemberSupportRoute
   '/pending-approval': typeof PendingApprovalRoute
   '/privacy': typeof PrivacyRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/dashboard': typeof MemberDashboardRouteRouteWithChildren
@@ -173,6 +180,7 @@ export interface FileRoutesByTo {
   '/member-support': typeof MemberSupportRoute
   '/pending-approval': typeof PendingApprovalRoute
   '/privacy': typeof PrivacyRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
@@ -197,6 +205,7 @@ export interface FileRoutesById {
   '/member-support': typeof MemberSupportRoute
   '/pending-approval': typeof PendingApprovalRoute
   '/privacy': typeof PrivacyRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/_member/dashboard': typeof MemberDashboardRouteRouteWithChildren
@@ -221,6 +230,7 @@ export interface FileRouteTypes {
     | '/member-support'
     | '/pending-approval'
     | '/privacy'
+    | '/reset-password'
     | '/terms'
     | '/verify-email'
     | '/dashboard'
@@ -243,6 +253,7 @@ export interface FileRouteTypes {
     | '/member-support'
     | '/pending-approval'
     | '/privacy'
+    | '/reset-password'
     | '/terms'
     | '/verify-email'
     | '/admin'
@@ -266,6 +277,7 @@ export interface FileRouteTypes {
     | '/member-support'
     | '/pending-approval'
     | '/privacy'
+    | '/reset-password'
     | '/terms'
     | '/verify-email'
     | '/_member/dashboard'
@@ -291,6 +303,7 @@ export interface RootRouteChildren {
   MemberSupportRoute: typeof MemberSupportRoute
   PendingApprovalRoute: typeof PendingApprovalRoute
   PrivacyRoute: typeof PrivacyRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
 }
@@ -351,6 +364,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -533,6 +553,7 @@ const rootRouteChildren: RootRouteChildren = {
   MemberSupportRoute: MemberSupportRoute,
   PendingApprovalRoute: PendingApprovalRoute,
   PrivacyRoute: PrivacyRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
 }
