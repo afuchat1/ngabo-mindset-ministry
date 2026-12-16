@@ -23,6 +23,7 @@ function PendingApprovalPage() {
   const [status, setStatus] = useState<'loading' | 'pending' | 'rejected' | 'unverified' | 'signed-out' | 'error'>('loading');
   const [hasSession, setHasSession] = useState(false);
   const [ticketNumber, setTicketNumber] = useState<number | null>(null);
+  const [rejectionReason, setRejectionReason] = useState<string | null>(null);
   const [name, setName] = useState('Member');
 
   useEffect(() => {
@@ -69,10 +70,12 @@ function PendingApprovalPage() {
       }
       const [profile, approval] = await Promise.all([
         supabase.from('member_profiles').select('first_name,last_name,phone,country,age,gender,approval_status,email_verified_at').eq('user_id', auth.user.id).maybeSingle(),
-        supabase.from('member_approvals').select('registration_number,status').eq('user_id', auth.user.id).maybeSingle(),
+        supabase.from('member_approvals').select('registration_number,status,rejection_reason').eq('user_id', auth.user.id).maybeSingle(),
       ]);
       if (!active) return;
-      if (profile.error || !profile.data || approval.error) {
+      // The profile holds the authoritative status; the approval row only adds the
+      // ticket number and the decline reason.
+      if (profile.error || !profile.data) {
         setStatus('error');
         return;
       }
@@ -82,6 +85,7 @@ function PendingApprovalPage() {
       if (!complete) { await navigate({ to: '/complete-profile', replace: true }); return; }
       setName(profile.data.first_name || 'Member');
       setTicketNumber(approval.data?.registration_number ?? null);
+      setRejectionReason(approval.data?.rejection_reason ?? null);
       if (profile.data.approval_status === 'approved') {
         await navigate({ to: '/dashboard', replace: true });
       } else if (profile.data.approval_status === 'rejected') {
@@ -125,7 +129,9 @@ function PendingApprovalPage() {
           {status === 'pending'
             ? 'Your email is verified and your registration has been received by the NGABO team. We will notify you when your registration is processed.'
             : status === 'rejected'
-              ? 'We could not complete your registration. Please contact the NGABO team for assistance.'
+              ? rejectionReason
+                ? `We could not complete your registration. Reason: ${rejectionReason}. Please contact the NGABO team if you need help.`
+                : 'We could not complete your registration. Please contact the NGABO team for assistance.'
               : 'Please try again later. Your account is still safe; no changes were made.'}
         </p>
         {ticketNumber !== null && <p className="mt-5 rounded-xl bg-muted p-4 text-sm"><span className="font-semibold">Registration ticket</span><br /><span className="font-mono text-base font-semibold tracking-wide text-foreground">#{String(ticketNumber).padStart(6, '0')}</span></p>}

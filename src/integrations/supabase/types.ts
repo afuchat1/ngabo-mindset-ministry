@@ -264,7 +264,12 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          notification_error: string | null
+          notification_request_id: number | null
+          notification_status: string | null
+          notified_at: string | null
           registration_number: number
+          rejection_reason: string | null
           reviewed_at: string | null
           reviewed_by: string | null
           status: Database["public"]["Enums"]["member_approval_state"]
@@ -275,7 +280,12 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          notification_error?: string | null
+          notification_request_id?: number | null
+          notification_status?: string | null
+          notified_at?: string | null
           registration_number?: number
+          rejection_reason?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: Database["public"]["Enums"]["member_approval_state"]
@@ -285,7 +295,12 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          notification_error?: string | null
+          notification_request_id?: number | null
+          notification_status?: string | null
+          notified_at?: string | null
           registration_number?: number
+          rejection_reason?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: Database["public"]["Enums"]["member_approval_state"]
@@ -1062,6 +1077,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      member_approval_email_result: {
+        Args: { p_user_id: string }
+        Returns: Json
       }
       member_has_approved_access: {
         Args: Record<PropertyKey, never>

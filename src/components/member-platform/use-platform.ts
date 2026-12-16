@@ -127,7 +127,7 @@ export function useReplyToMemberSupportTicket() {
 export function useReviewMemberApproval() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: { user_id: string; status: "approved" | "rejected" }) =>
+    mutationFn: (input: { user_id: string; status: "approved" | "rejected"; rejection_reason?: string | undefined }) =>
       reviewMemberApproval({ data: input }),
     onSuccess: async () => {
       await Promise.all([
