@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import type { User } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { clearAccessCache, getAccess } from "@/lib/access";
 import logoImage from "@/assets/ngabo-logo.jpg";
 
 function Typewriter({ words }: { words: string[] }) {
@@ -36,6 +37,7 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
       else if (active && error) setAuthDestination("signed-out");
     });
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      clearAccessCache();
       if (active) setAuthUser(session?.user ?? null);
     });
     return () => { active = false; data.subscription.unsubscribe(); };
@@ -43,17 +45,16 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
 
   useEffect(() => {
     let active = true;
-    async function resolveDestination() {
-      if (!authUser) { setAuthDestination("signed-out"); return; }
-      const role = await supabase.rpc("has_role", { _user_id: authUser.id, _role: "admin" });
-      if (!active) return;
-      if (!role.error && role.data) { setAuthDestination("admin"); return; }
-      const { data: profile, error } = await supabase.from("member_profiles")
-        .select("approval_status,email_verified_at").eq("user_id", authUser.id).maybeSingle();
-      if (!active) return;
-      setAuthDestination(!error && authUser.email_confirmed_at && profile?.email_verified_at && profile.approval_status === "approved" ? "member" : "pending");
-    }
-    void resolveDestination();
+    getAccess()
+      .then(access => {
+        if (!active) return;
+        setAuthDestination(
+          !access.userId ? "signed-out"
+            : access.destination === "admin" ? "admin"
+              : access.destination === "member" ? "member" : "pending",
+        );
+      })
+      .catch(() => { if (active) setAuthDestination("signed-out"); });
     return () => { active = false; };
   }, [authUser]);
 

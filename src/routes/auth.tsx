@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { genderOptions, memberProfileSchema, signupSchema } from '@/lib/member-platform';
 import { humanVerificationRequired } from '@/lib/human-verification-mode';
+import { clearAccessCache, getAccess } from '@/lib/access';
 import { DeveloperCredit } from '@/components/developer-credit';
 
 export const Route = createFileRoute('/auth')({
@@ -72,39 +73,21 @@ function AuthPage() {
   useEffect(() => {
     let active = true;
     async function continueVerifiedSession() {
-      const { data, error: sessionError } = await supabase.auth.getSession();
-      if (!active || sessionError) return;
-      const user = data.session?.user;
-      if (!user) return;
-
-      const roles = await Promise.all((['admin', 'staff', 'support'] as const).map(role => supabase.rpc('has_role', { _user_id: user.id, _role: role })));
-      if (!active) return;
-      if (roles.some(role => role.error)) {
-        setError('Could not check account access. Please try again.');
+      let access: Awaited<ReturnType<typeof getAccess>>;
+      try {
+        access = await getAccess();
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : 'Could not check account access. Please try again.');
         return;
       }
-      if (roles.some(role => role.data)) {
+      if (!active || !access.userId) return;
+      if (access.isTeam) {
         await navigate({ to: '/admin', replace: true });
         return;
       }
-
-      const { data: profile, error: profileError } = await supabase
-        .from('member_profiles')
-        .select('first_name,last_name,phone,country,age,gender,approval_status,email_verified_at')
-        .eq('user_id', user.id)
-        .maybeSingle();
-      if (!active) return;
-      if (profileError) {
-        setError('Could not load your member status. Please try again.');
-        return;
-      }
-      const complete = Boolean(profile?.first_name?.trim() && profile.first_name !== 'Member' &&
-        profile.last_name?.trim() && profile.phone?.trim() && profile.country?.trim() &&
-        profile.age != null && profile.gender);
       await navigate({
-        to: !complete ? '/complete-profile' :
-          user.email_confirmed_at && profile?.email_verified_at && profile.approval_status === 'approved'
-            ? '/dashboard' : '/pending-approval',
+        to: !access.profileComplete ? '/complete-profile'
+          : access.destination === 'member' ? '/dashboard' : '/pending-approval',
         replace: true,
       });
     }
@@ -184,27 +167,19 @@ function AuthPage() {
         throw new Error('Email or password is incorrect.');
       }
 
-      const userId = result.data.user.id;
-      const roles = await Promise.all((['admin', 'staff', 'support'] as const).map(role => supabase.rpc('has_role', { _user_id: userId, _role: role })));
-      if (roles.some(role => role.error)) throw new Error('Could not check account access. Try again.');
-      if (roles.some(role => role.data)) {
+      const access = await getAccess(true);
+      if (access.isTeam) {
         await navigate({ to: '/admin' });
         return;
       }
-
-      const profile = await supabase
-        .from('member_profiles')
-        .select('approval_status,email_verified_at')
-        .eq('user_id', result.data.user.id)
-        .maybeSingle();
-      if (profile.error) throw new Error('Could not load your member status. Please try again.');
-      if (!result.data.user.email_confirmed_at || !profile.data?.email_verified_at) {
+      if (!access.emailConfirmed || !access.profile?.email_verified_at) {
         setCanResend(true);
         setMessage('Verify your email before continuing. You can resend the verification link below.');
         await supabase.auth.signOut();
+        clearAccessCache();
         return;
       }
-      await navigate({ to: profile.data.approval_status === 'approved' ? '/dashboard' : '/pending-approval' });
+      await navigate({ to: access.destination === 'member' ? '/dashboard' : '/pending-approval' });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not continue.');
     } finally {
