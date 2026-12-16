@@ -94,6 +94,7 @@ export function AdminLearningSection({ initialSection = "members", fixedSection 
   const [search, setSearch] = useState("");
   useEffect(() => { if (fixedSection) setSection(fixedSection); else if (initialSection === "support") setSection("support"); }, [initialSection, fixedSection]);
   const data = query.data as AdminData | undefined;
+  const chatOnly = fixedSection === "support";
   const sectionLabels: Array<{ key: Section; label: string; icon: typeof UsersRound }> = [
     { key: "members", label: "Member review", icon: UsersRound },
     { key: "support", label: "Support", icon: LifeBuoy },
@@ -106,9 +107,9 @@ export function AdminLearningSection({ initialSection = "members", fixedSection 
   return (
     <main className={`mp-admin-shell ${section === "members" ? "mp-admin-overview" : ""}`}>
       <div className="mp-admin-inner">
-        <div className="mp-admin-title">
+        {!chatOnly && <div className="mp-admin-title">
           <div><h1>{fixedSection ? sectionLabels.find((item) => item.key === fixedSection)?.label ?? "Administration" : "Learning administration"}</h1></div>
-        </div>
+        </div>}
         {query.isPending ? (
           <LoadingState label="Loading learning administration" />
         ) : query.isError ? (
@@ -146,7 +147,7 @@ export function AdminLearningSection({ initialSection = "members", fixedSection 
             {section === "network" && <AdminNetworkGroups />}
           </>
         ) : null}
-        <footer className="mp-footer"><span>NGABO (MMA)</span><DeveloperCredit /></footer>
+        {!chatOnly && <footer className="mp-footer"><span>NGABO (MMA)</span><DeveloperCredit /></footer>}
       </div>
     </main>
   );
@@ -286,15 +287,12 @@ function MemberReview({ data, search, setSearch }: { data: AdminData; search: st
 function AdminSupport({ tickets }: { tickets: AdminTicket[] }) {
   const reply = useReplyToSupportTicketAsAdmin();
   return (
-    <section className="mp-admin-panel">
-      <SectionHeading title="Member support" detail="Resolving a ticket closes it for the member." />
-      <SupportChatWorkspace
-        viewer="staff"
-        tickets={tickets}
-        sending={reply.isPending}
-        onSend={async input => { await reply.mutateAsync({ ticket_id: input.ticket_id, message: input.message, resolve: input.resolve ?? false }); }}
-      />
-    </section>
+    <SupportChatWorkspace
+      viewer="staff"
+      tickets={tickets}
+      sending={reply.isPending}
+      onSend={async input => { await reply.mutateAsync({ ticket_id: input.ticket_id, message: input.message, resolve: input.resolve ?? false }); }}
+    />
   );
 }
 

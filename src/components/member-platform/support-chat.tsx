@@ -13,8 +13,8 @@ import {
   useMemberSupportTickets,
   useReplyToMemberSupportTicket,
 } from "./use-platform";
-import { EmptyState, ErrorState, LoadingState, MemberWorkspace, StatusPill } from "./shared";
-import { ChatAvatar, ChatDay, ChatRoomMenu, ChatRoomShell, MessageBubble, chatDate, chatTime } from "./chat-kit";
+import { ErrorState, LoadingState, MemberWorkspace, StatusPill } from "./shared";
+import { ChatAvatar, ChatDay, ChatRoomMenu, ChatRoomShell, MessageBubble, chatTime } from "./chat-kit";
 import "./workspace.css";
 
 export type SupportChatMessage = { id: string; sender_role: string; body: string; created_at: string };
@@ -80,7 +80,6 @@ export function SupportChatWorkspace({
   const endRef = useRef<HTMLDivElement>(null);
 
   const active = tickets.find(ticket => ticket.id === activeId) ?? null;
-  const openCount = tickets.filter(ticket => ticket.status !== "resolved").length;
 
   const filtered = useMemo(() => tickets.filter(ticket => {
     const matchesFilter = filter === "all" || (filter === "open" ? ticket.status !== "resolved" : ticket.status === "resolved");
@@ -129,84 +128,59 @@ export function SupportChatWorkspace({
 
   return (
     <>
-      <section>
-        <div className="chat-list-head">
-          <div>
-            <h2>{staff ? "Support conversations" : "Your conversations"}</h2>
-            <p>{tickets.length} {tickets.length === 1 ? "conversation" : "conversations"} · {openCount} open</p>
-          </div>
-          {onNewRequest && <Button size="sm" className="mp-btn-primary mp-btn-small" onClick={onNewRequest}><Plus size={14} /> {newRequestLabel}</Button>}
+      <section className="chat-inbox">
+        <div className="chat-toolbar">
+          <label className="chat-search">
+            <Search size={16} />
+            <input aria-label="Search conversations" placeholder="Search" value={search} onChange={event => setSearch(event.target.value)} />
+          </label>
+          {onNewRequest && <button type="button" className="chat-new" aria-label={newRequestLabel} onClick={onNewRequest}><Plus size={18} /></button>}
         </div>
 
-        {isPending ? <LoadingState label="Loading support conversations" />
-          : errorMessage ? <ErrorState message={errorMessage} onRetry={onRetry ?? (() => undefined)} />
-          : !tickets.length ? (
-            <div className="mp-panel">
-              <EmptyState
-                icon={Headphones}
-                title="No conversations yet"
-                detail={staff ? "Member requests will appear here as soon as they start one." : "If you need guidance, start a conversation. We will be glad to help."}
-                action={onNewRequest ? <Button className="mp-btn-primary" onClick={onNewRequest}>{newRequestLabel}</Button> : undefined}
-              />
-            </div>
-          ) : (
-            <>
-              <div className="mp-filter-row">
-                <div className="mp-tabs" role="tablist" aria-label="Filter conversations">
-                  {([["all", "All"], ["open", "Open"], ["closed", "Closed"]] as const).map(([key, label]) => (
-                    <button key={key} type="button" role="tab" aria-selected={filter === key} className="mp-tab" onClick={() => setFilter(key)}>{label}</button>
-                  ))}
-                </div>
-                <label className="mp-search">
-                  <Search size={15} />
-                  <input aria-label="Search conversations" placeholder={staff ? "Search members or requests" : "Search your requests"} value={search} onChange={event => setSearch(event.target.value)} />
-                </label>
-              </div>
+        <div className="chat-filters" role="tablist" aria-label="Filter conversations">
+          {([["all", "All"], ["open", "Open"], ["closed", "Closed"]] as const).map(([key, label]) => (
+            <button key={key} type="button" role="tab" aria-selected={filter === key} className="chat-filter" onClick={() => setFilter(key)}>{label}</button>
+          ))}
+        </div>
 
-              {!filtered.length ? (
-                <p className="py-10 text-center text-sm text-muted-foreground">No conversations match this view.</p>
-              ) : (
-                <ul className="chat-list">
-                  {filtered.map(ticket => {
-                    const last = ticket.messages.at(-1);
-                    const unread = unreadIds.includes(ticket.id);
-                    return (
-                      <li key={ticket.id}>
-                        <button type="button" className={`chat-row w-full text-left ${unread ? "is-unread" : ""}`} onClick={() => openTicket(ticket)}>
-                          <ChatAvatar label={staff ? memberName(ticket) : ticket.subject} icon={staff ? LifeBuoy : Headphones} />
-                          <span className="chat-row-main">
-                            <span className="chat-row-top">
-                              <strong>{ticket.subject}</strong>
-                              <time>{chatTime(ticket.updated_at)}</time>
-                            </span>
-                            <span className="chat-row-preview">{last ? `${isTeamMessage(last.sender_role) ? "NGABO team: " : ""}${last.body}` : "No messages yet"}</span>
-                            <span className="chat-row-foot">
-                              <span className="chat-row-ref">{ticketReference(ticket)}</span>
-                              {staff && <span className="text-[13px] text-muted-foreground">· {memberName(ticket)}</span>}
-                              <StatusPill status={ticket.status} />
-                              {unread && <span className="chat-unread-dot" aria-label="Unread messages" />}
-                            </span>
+        {isPending ? <LoadingState label="Loading conversations" />
+          : errorMessage ? <ErrorState message={errorMessage} onRetry={onRetry ?? (() => undefined)} />
+          : !filtered.length ? <p className="chat-empty">{tickets.length ? "Nothing here." : "No conversations yet."}</p>
+          : (
+            <ul className="chat-list">
+              {filtered.map(ticket => {
+                const last = ticket.messages.at(-1);
+                const unread = unreadIds.includes(ticket.id);
+                return (
+                  <li key={ticket.id}>
+                    <button type="button" className={`chat-row w-full text-left ${unread ? "is-unread" : ""}`} onClick={() => openTicket(ticket)}>
+                      <ChatAvatar label={staff ? memberName(ticket) : ticket.subject} icon={staff ? LifeBuoy : Headphones} />
+                      <span className="chat-row-main">
+                        <span className="chat-row-top">
+                          <strong>{staff ? memberName(ticket) : ticket.subject}</strong>
+                          <span className="chat-row-side">
+                            <time>{chatTime(ticket.updated_at)}</time>
+                            {ticket.status === "resolved" && <span className="chat-row-tag">Closed</span>}
                           </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </>
+                        </span>
+                        <span className="chat-row-preview">{last ? `${isTeamMessage(last.sender_role) ? "NGABO team: " : ""}${last.body}` : ticket.subject}</span>
+                      </span>
+                      {unread && <span className="chat-unread-dot" aria-label="Unread messages" />}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           )}
       </section>
 
       {active && (
         <ChatRoomShell
           onBack={() => { setActiveId(null); setDraft(""); setError(""); }}
-          title={active.subject}
+          title={staff ? memberName(active) : active.subject}
           subtitle={<>
-            {ticketReference(active)}
+            {staff ? active.subject : ticketReference(active)}
             <span className="chat-status-inline"> · {active.status.replaceAll("_", " ")}</span>
-            {staff
-              ? ` · ${memberName(active)}${active.member?.email ? ` · ${active.member.email}` : ""}`
-              : ` · Opened ${chatDate(active.created_at)}`}
           </>}
           avatar={<ChatAvatar label={staff ? memberName(active) : active.subject} icon={staff ? LifeBuoy : Headphones} />}
           meta={<StatusPill status={active.status} />}
@@ -219,10 +193,10 @@ export function SupportChatWorkspace({
             ...(onNewRequest ? [{ label: newRequestLabel, icon: Plus, onSelect: onNewRequest }] : []),
           ]} />}
           banner={active.status === "resolved"
-            ? <div className="chat-banner"><CheckCircle2 size={15} /> This conversation is closed. Open a new request if you need more help.</div>
+            ? <div className="chat-banner"><CheckCircle2 size={15} /> Closed. Open a new request if you need more help.</div>
             : undefined}
           composer={active.status === "resolved"
-            ? <div className="chat-closed"><CheckCircle2 size={16} /> This conversation is closed and cannot receive new messages.</div>
+            ? <div className="chat-closed"><CheckCircle2 size={16} /> Conversation closed</div>
             : (
               <form className="chat-composer" onSubmit={sendReply}>
                 <textarea value={draft} onChange={event => setDraft(event.target.value)} rows={1} maxLength={5000} placeholder="Message" aria-label={staff ? "Reply to the member" : "Reply to the NGABO team"} />

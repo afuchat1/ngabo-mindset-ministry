@@ -296,10 +296,10 @@
 }
 
 /* Chat */
-.chat-list { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--background); }
+.chat-list { display: flex; flex-direction: column; }
 .chat-list > li + li { border-top: 1px solid var(--border); }
-.chat-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; min-height: 72px; color: var(--foreground); transition: background-color .15s; }
-a.chat-row:hover, a.chat-row:focus-visible { background: var(--muted); outline: none; }
+.chat-row { display: flex; align-items: center; gap: 12px; padding: 12px 8px; min-height: 68px; color: var(--foreground); transition: background-color .15s; }
+.chat-row:hover, .chat-row:focus-visible { background: var(--muted); outline: none; }
 .chat-skeleton { background: var(--muted); animation: pulse 1.2s ease-in-out infinite; }
 .chat-avatar { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 999px; background: color-mix(in oklab, var(--primary) 12%, transparent); color: var(--primary); }
 .chat-join { border-radius: 999px; background: var(--primary); color: var(--primary-foreground); padding: 6px 14px; font-size: 13px; font-weight: 600; }
