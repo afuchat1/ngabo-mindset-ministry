@@ -1611,3 +1611,34 @@
     padding: 15px;
   }
 }
+
+
+/* Keep the member approval action unmistakably visible in the admin profile dialog. */
+.mp-admin-panel .mp-member-review-actions button.mp-member-approve-button,
+.mp-admin-panel .mp-member-review-actions button.mp-member-approve-button:visited {
+  background: #B83219 !important;
+  background-color: #B83219 !important;
+  border: 1px solid #B83219 !important;
+  color: #FFFFFF !important;
+  opacity: 1 !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 6px rgb(90 25 12 / 18%);
+}
+.mp-admin-panel .mp-member-review-actions button.mp-member-approve-button:hover:not(:disabled) {
+  background: #922713 !important;
+  background-color: #922713 !important;
+  border-color: #922713 !important;
+}
+.mp-admin-panel .mp-member-review-actions button.mp-member-approve-button :is(svg, span) {
+  color: #FFFFFF !important;
+}
+.mp-admin-panel .mp-member-review-actions button.mp-member-approve-button:focus-visible {
+  outline: 3px solid rgb(184 50 25 / 35%) !important;
+  outline-offset: 2px;
+}
+.mp-admin-panel .mp-member-review-actions button.mp-member-approve-button:disabled {
+  background: #B83219 !important;
+  background-color: #B83219 !important;
+  color: #FFFFFF !important;
+  opacity: .65 !important;
+}
