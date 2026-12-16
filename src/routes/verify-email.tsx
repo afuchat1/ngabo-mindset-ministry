@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { HumanVerification } from '@/components/human-verification';
 import { AuthBrandHeader } from '@/components/auth-brand-header';
+import { humanVerificationRequired } from '@/lib/human-verification-mode';
 
 const RESEND_COOLDOWN_MS = 60_000;
 
@@ -54,6 +55,7 @@ function VerifyEmailPage() {
   }, [refreshCountdown]);
 
   async function verifyHuman() {
+    if (!humanVerificationRequired) return;
     if (!humanToken) throw new Error('Complete the Cloudflare human verification before requesting another email.');
     let response: Response;
     try {

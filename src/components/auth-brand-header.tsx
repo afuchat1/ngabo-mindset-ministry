@@ -15,7 +15,7 @@ export function AuthBrandHeader() {
             <span className="block truncate text-base font-black leading-tight tracking-wide text-primary sm:text-lg">
               NGABO (MMA)
             </span>
-            <span className="block truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:text-[11px]">
+            <span className="block truncate text-[13px] font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:text-[13px]">
               Network &amp; Ministries
             </span>
           </span>

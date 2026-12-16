@@ -9,7 +9,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { genderOptions, memberProfileSchema, signupSchema } from '@/lib/member-platform';
+import { humanVerificationRequired } from '@/lib/human-verification-mode';
+import { clearAccessCache, getAccess } from '@/lib/access';
 import { DeveloperCredit } from '@/components/developer-credit';
+import { ForgotPasswordForm } from '@/components/forgot-password-form';
 
 export const Route = createFileRoute('/auth')({
   validateSearch: (search: { mode?: unknown }): { mode?: 'signin' | 'signup' } => search.mode === 'signup' ? { mode: 'signup' } : {},
@@ -33,7 +36,7 @@ function AuthPage() {
   const navigate = useNavigate();
   const { mode: requestedMode } = Route.useSearch();
   const [mode, setMode] = useState<'signin' | 'signup'>(requestedMode ?? 'signin');
-  const [step, setStep] = useState<'choice' | 'email'>('choice');
+  const [step, setStep] = useState<'choice' | 'email' | 'forgot'>('choice');
   const [signupStep, setSignupStep] = useState<1 | 2>(1);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -52,6 +55,7 @@ function AuthPage() {
   const [humanResetSignal, setHumanResetSignal] = useState(0);
 
   async function requireHumanVerification() {
+    if (!humanVerificationRequired) return;
     if (!humanToken) throw new Error('Please complete the human verification first.');
     let response: Response;
     try {
@@ -70,39 +74,21 @@ function AuthPage() {
   useEffect(() => {
     let active = true;
     async function continueVerifiedSession() {
-      const { data, error: sessionError } = await supabase.auth.getSession();
-      if (!active || sessionError) return;
-      const user = data.session?.user;
-      if (!user) return;
-
-      const roles = await Promise.all((['admin', 'staff', 'support'] as const).map(role => supabase.rpc('has_role', { _user_id: user.id, _role: role })));
-      if (!active) return;
-      if (roles.some(role => role.error)) {
-        setError('Could not check account access. Please try again.');
+      let access: Awaited<ReturnType<typeof getAccess>>;
+      try {
+        access = await getAccess();
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : 'Could not check account access. Please try again.');
         return;
       }
-      if (roles.some(role => role.data)) {
+      if (!active || !access.userId) return;
+      if (access.isTeam) {
         await navigate({ to: '/admin', replace: true });
         return;
       }
-
-      const { data: profile, error: profileError } = await supabase
-        .from('member_profiles')
-        .select('first_name,last_name,phone,country,age,gender,approval_status,email_verified_at')
-        .eq('user_id', user.id)
-        .maybeSingle();
-      if (!active) return;
-      if (profileError) {
-        setError('Could not load your member status. Please try again.');
-        return;
-      }
-      const complete = Boolean(profile?.first_name?.trim() && profile.first_name !== 'Member' &&
-        profile.last_name?.trim() && profile.phone?.trim() && profile.country?.trim() &&
-        profile.age != null && profile.gender);
       await navigate({
-        to: !complete ? '/complete-profile' :
-          user.email_confirmed_at && profile?.email_verified_at && profile.approval_status === 'approved'
-            ? '/dashboard' : '/pending-approval',
+        to: !access.profileComplete ? '/complete-profile'
+          : access.destination === 'member' ? '/dashboard' : '/pending-approval',
         replace: true,
       });
     }
@@ -182,27 +168,19 @@ function AuthPage() {
         throw new Error('Email or password is incorrect.');
       }
 
-      const userId = result.data.user.id;
-      const roles = await Promise.all((['admin', 'staff', 'support'] as const).map(role => supabase.rpc('has_role', { _user_id: userId, _role: role })));
-      if (roles.some(role => role.error)) throw new Error('Could not check account access. Try again.');
-      if (roles.some(role => role.data)) {
+      const access = await getAccess(true);
+      if (access.isTeam) {
         await navigate({ to: '/admin' });
         return;
       }
-
-      const profile = await supabase
-        .from('member_profiles')
-        .select('approval_status,email_verified_at')
-        .eq('user_id', result.data.user.id)
-        .maybeSingle();
-      if (profile.error) throw new Error('Could not load your member status. Please try again.');
-      if (!result.data.user.email_confirmed_at || !profile.data?.email_verified_at) {
+      if (!access.emailConfirmed || !access.profile?.email_verified_at) {
         setCanResend(true);
         setMessage('Verify your email before continuing. You can resend the verification link below.');
         await supabase.auth.signOut();
+        clearAccessCache();
         return;
       }
-      await navigate({ to: profile.data.approval_status === 'approved' ? '/dashboard' : '/pending-approval' });
+      await navigate({ to: access.destination === 'member' ? '/dashboard' : '/pending-approval' });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not continue.');
     } finally {
@@ -266,7 +244,7 @@ function AuthPage() {
             size="lg"
             variant={mode === 'signin' ? 'default' : 'ghost'}
             aria-pressed={mode === 'signin'}
-            className="h-14 text-base font-extrabold tracking-wide sm:h-16 sm:text-lg"
+            className="h-11 text-sm font-semibold"
             onClick={() => {
               setMode('signin');
               setStep('choice');
@@ -276,14 +254,14 @@ function AuthPage() {
               setCanResend(false);
             }}
           >
-            <LogIn className="size-5" /> SIGN IN
+            <LogIn className="size-4" /> Sign in
           </Button>
           <Button
             type="button"
             size="lg"
             variant={mode === 'signup' ? 'default' : 'ghost'}
             aria-pressed={mode === 'signup'}
-            className="h-14 text-base font-extrabold tracking-wide sm:h-16 sm:text-lg"
+            className="h-11 text-sm font-semibold"
             onClick={() => {
               setMode('signup');
               setStep('choice');
@@ -293,19 +271,27 @@ function AuthPage() {
               setCanResend(false);
             }}
           >
-            <UserPlus className="size-5" /> REGISTER
+            <UserPlus className="size-4" /> Register
           </Button>
         </div>
-        {step === 'choice' ? (
-          <section className="w-full max-w-md rounded-2xl border border-border/80 bg-card p-6 shadow-sm sm:p-8">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Member access</p>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight">{signup ? 'Create your account' : 'Welcome back'}</h1>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{signup ? 'Create your NGABO (MMA) member account.' : 'Choose how you’d like to sign in to your account.'}</p>
+        {step === 'forgot' ? (
+          <ForgotPasswordForm
+            initialEmail={email}
+            onBack={() => {
+              setError('');
+              setMessage('');
+              setCanResend(false);
+              setStep('email');
+            }}
+          />
+        ) : step === 'choice' ? (
+          <section className="w-full max-w-sm rounded-xl border border-border/80 bg-card p-6 shadow-sm">
+            <h1 className="text-xl font-semibold tracking-tight">{signup ? 'Create account' : 'Sign in'}</h1>
             {error && <p role="alert" className="mt-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
-            <div className="mt-6 space-y-3">
+            <div className="mt-5 space-y-2.5">
               <Button
                 type="button"
-                className="h-14 w-full text-base font-bold sm:h-16 sm:text-lg"
+                className="h-11 w-full text-sm font-semibold"
                 disabled={busy}
                 onClick={() => {
                   setError('');
@@ -315,26 +301,26 @@ function AuthPage() {
                   setStep('email');
                 }}
               >
-                {signup ? 'Create account with email' : 'Continue with email'}
+                Continue with email
               </Button>
               <Button
                 type="button"
                 variant="outline"
-                className="h-14 w-full gap-3 bg-background text-base font-bold sm:h-16 sm:text-lg"
+                className="h-11 w-full gap-2 bg-background text-sm font-semibold"
                 disabled={busy}
                 onClick={() => void continueWithGoogle()}
               >
                 <GoogleMark />
-                {busy ? 'Connecting…' : signup ? 'Create account with Google' : 'Continue with Google'}
+                {busy ? 'Connecting…' : 'Continue with Google'}
               </Button>
             </div>
           </section>
         ) : (
-          <section className="w-full max-w-2xl rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-8">
+          <section className="w-full max-w-md rounded-xl border border-border/80 bg-card p-6 shadow-sm">
             <Button
               type="button"
               variant="ghost"
-              className="-ml-3 mb-5 h-9 px-3 text-muted-foreground"
+              className="-ml-3 mb-3 h-8 px-2 text-sm text-muted-foreground"
               onClick={() => {
                 setError('');
                 setMessage('');
@@ -343,21 +329,17 @@ function AuthPage() {
               }}
             >
               <ArrowLeft className="size-4" />
-              Back to {signup ? 'registration options' : 'sign-in options'}
+              Back
             </Button>
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Member access</p>
-              <h1 className="mt-2 text-2xl font-bold tracking-tight">{signup ? 'Create your account' : 'Welcome back'}</h1>
-              {!signup && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Sign in to continue to your member or administrator dashboard.</p>}
-            </div>
+            <h1 className="text-xl font-semibold tracking-tight">{signup ? 'Create account' : 'Sign in'}</h1>
 
             {signup && (
-              <div className="mt-6 mb-7">
-                <div className="mb-3 flex items-center justify-between text-xs font-semibold">
-                  <span className={signupStep === 1 ? 'text-primary' : 'text-muted-foreground'}>Personal details</span>
-                  <span className={signupStep === 2 ? 'text-primary' : 'text-muted-foreground'}>Account details</span>
+              <div className="mt-4 mb-5">
+                <div className="mb-2 flex items-center justify-between text-xs font-medium text-muted-foreground">
+                  <span className={signupStep === 1 ? 'text-foreground' : ''}>Personal details</span>
+                  <span className={signupStep === 2 ? 'text-foreground' : ''}>Account details</span>
                 </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                <div className="h-1 overflow-hidden rounded-full bg-muted">
                   <div className={`h-full rounded-full bg-primary transition-all duration-300 ${signupStep === 1 ? 'w-1/2' : 'w-full'}`} />
                 </div>
               </div>
@@ -366,7 +348,6 @@ function AuthPage() {
             <form onSubmit={submit} className="space-y-4">
               {signup && signupStep === 1 && (
                 <>
-                  <h2 className="mb-2 text-lg font-bold">Your personal details</h2>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2"><Label htmlFor="first-name">First name</Label><Input id="first-name" autoComplete="given-name" value={firstName} onChange={event => setFirstName(event.target.value)} required /></div>
                     <div className="space-y-2"><Label htmlFor="last-name">Last name</Label><Input id="last-name" autoComplete="family-name" value={lastName} onChange={event => setLastName(event.target.value)} required /></div>
@@ -399,12 +380,9 @@ function AuthPage() {
               {(!signup || signupStep === 2) && (
                 <>
                   {signup && (
-                    <div className="mb-2">
-                      <h2 className="text-lg font-bold">Set up your sign-in</h2>
-                      <Button type="button" variant="ghost" className="-ml-3 mt-2 h-8 px-3 text-sm text-muted-foreground" onClick={() => { setError(''); setSignupStep(1); }}>
-                        <ArrowLeft className="size-4" /> Edit personal details
-                      </Button>
-                    </div>
+                    <Button type="button" variant="ghost" className="-ml-3 h-8 px-3 text-sm text-muted-foreground" onClick={() => { setError(''); setSignupStep(1); }}>
+                      <ArrowLeft className="size-4" /> Edit personal details
+                    </Button>
                   )}
                   <div className="space-y-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} required /></div>
                   <div className="space-y-2">
@@ -432,6 +410,22 @@ function AuthPage() {
                     </div>
                     {signup && <p className="text-xs text-muted-foreground">Minimum 10 characters.</p>}
                   </div>
+                  {!signup && (
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        className="rounded text-sm font-semibold text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={() => {
+                          setError('');
+                          setMessage('');
+                          setCanResend(false);
+                          setStep('forgot');
+                        }}
+                      >
+                        Forgot password?
+                      </button>
+                    </div>
+                  )}
                 </>
               )}
               {(!signup || signupStep === 2) && <HumanVerification onToken={setHumanToken} resetSignal={humanResetSignal} />}
@@ -445,7 +439,7 @@ function AuthPage() {
               ) : (
                 <Button type="submit" disabled={busy || !humanToken} className="w-full">
                   {signup ? <UserPlus /> : <LogIn />}
-                  {busy ? 'Please wait…' : signup ? 'Create my account' : 'Sign in with email'}
+                  {busy ? 'Please wait…' : signup ? 'Create account' : 'Sign in'}
                 </Button>
               )}
             </form>

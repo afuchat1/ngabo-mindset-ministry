@@ -13,7 +13,7 @@ import {
   type SupportMessage,
   type SupportTicket,
 } from '@/lib/member-platform';
-import { sendPlatformEmail, sendSupportTeamEmail, type EmailDelivery } from '@/lib/platform-email';
+import { readApprovalEmailResult, sendPlatformEmail, sendSupportTeamEmail } from '@/lib/platform-email';
 
 async function loadProfile(supabase: any, userId: string) {
   const { data, error } = await supabase
@@ -46,11 +46,6 @@ async function requireMemberSupportAccess(context: any) {
   const profile = await loadProfile(context.supabase, context.userId);
   if (!profile) throw new Error('Member profile not found.');
   return profile;
-}
-
-async function getDeliveryAddress(supabase: any, userId: string) {
-  const profile = await loadProfile(supabase, userId);
-  return profile?.email || '';
 }
 
 // Administrator inbox: show the latest messages submitted by members.
@@ -419,30 +414,26 @@ export const reviewMemberApproval = createServerFn({ method: 'POST' })
   .inputValidator(input => z.object({
     user_id: z.string().uuid(),
     status: z.enum(['approved', 'rejected']),
+    rejection_reason: z.string().trim().max(500).optional(),
   }).parse(input))
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
+    const rejectionReason = data.status === 'rejected' ? data.rejection_reason?.trim() || null : null;
     const { data: approval, error } = await context.supabase
       .from('member_approvals')
-      .update({ status: data.status, reviewed_by: context.userId })
+      .update({ status: data.status, reviewed_by: context.userId, rejection_reason: rejectionReason })
       .eq('user_id', data.user_id)
-      .select('user_id,status')
+      .select('user_id,status,rejection_reason')
       .single();
     if (error) {
       if (error.message.includes('verified')) throw new Error('Verify this member’s email before approving the account.');
+      if (error.code === '42703' || error.message.includes('rejection_reason')) {
+        throw new Error('Member approval emails need the latest database migration applied.');
+      }
       throw new Error('Could not update member approval.');
     }
-    const emailAddress = await getDeliveryAddress(context.supabase, data.user_id);
-    let email: EmailDelivery = { sent: false, reason: 'missing_configuration' };
-    if (emailAddress) {
-      email = await sendPlatformEmail(context.supabase, {
-        to: emailAddress,
-        subject: data.status === 'approved' ? 'Your NGABO account is approved' : 'Your NGABO account update',
-        message: data.status === 'approved'
-          ? 'Your email is verified and your member account has been approved. Sign in to access your dashboard, courses, quizzes, and support.'
-          : 'Your member account request was not approved. Please contact NGABO support if you need help.',
-      });
-    }
+    // The member_approvals trigger sends the email; read back what it delivered.
+    const email = await readApprovalEmailResult(context.supabase, data.user_id);
     return { ...approval, email };
   });
 

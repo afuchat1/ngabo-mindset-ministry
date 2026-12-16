@@ -43,6 +43,7 @@ import { formatCoursePrice, type Course, type MemberProfile, type SupportTicket 
 import { supabase } from "@/integrations/supabase/client";
 import "./workspace.css";
 import { AdminNetworkGroups } from "./network-groups";
+import { SupportChatWorkspace } from "./support-chat";
 import { DeveloperCredit } from '@/components/developer-credit';
 import { MemberSupportButton, MemberAccountActivity } from './member-account-activity';
 
@@ -57,7 +58,7 @@ type AdminQuiz = {
   description: string;
   is_active: boolean;
 };
-type ApprovalMember = MemberProfile & { approval: { status: string } | null; role: "admin" | "user" | "staff" | "support" };
+type ApprovalMember = MemberProfile & { approval: { status: string; rejection_reason: string | null } | null; role: "admin" | "user" | "staff" | "support" };
 type AdminData = {
   profiles: MemberProfile[];
   roles: Array<{ user_id: string; role: "admin" | "user" | "staff" | "support" }>;
@@ -93,6 +94,7 @@ export function AdminLearningSection({ initialSection = "members", fixedSection 
   const [search, setSearch] = useState("");
   useEffect(() => { if (fixedSection) setSection(fixedSection); else if (initialSection === "support") setSection("support"); }, [initialSection, fixedSection]);
   const data = query.data as AdminData | undefined;
+  const chatOnly = fixedSection === "support";
   const sectionLabels: Array<{ key: Section; label: string; icon: typeof UsersRound }> = [
     { key: "members", label: "Member review", icon: UsersRound },
     { key: "support", label: "Support", icon: LifeBuoy },
@@ -105,9 +107,9 @@ export function AdminLearningSection({ initialSection = "members", fixedSection 
   return (
     <main className={`mp-admin-shell ${section === "members" ? "mp-admin-overview" : ""}`}>
       <div className="mp-admin-inner">
-        <div className="mp-admin-title">
-          <div><p className="mp-kicker">NGABO ADMIN</p><h1>{fixedSection ? sectionLabels.find((item) => item.key === fixedSection)?.label ?? "Administration" : "Learning administration"}</h1></div>
-        </div>
+        {!chatOnly && <div className="mp-admin-title">
+          <div><h1>{fixedSection ? sectionLabels.find((item) => item.key === fixedSection)?.label ?? "Administration" : "Learning administration"}</h1></div>
+        </div>}
         {query.isPending ? (
           <LoadingState label="Loading learning administration" />
         ) : query.isError ? (
@@ -133,7 +135,7 @@ export function AdminLearningSection({ initialSection = "members", fixedSection 
                 return (
                 <button type="button" key={key} role="tab" aria-selected={section === key} className="mp-tab" onClick={() => setSection(key)}>
                   <Icon className="mr-1 inline-block align-[-3px]" size={14} /> {label}
-                  {count > 0 ? <span className="ml-1 rounded-full bg-brand-soft px-1.5 py-0.5 text-[11px] text-primary" aria-label={`${count} ${label.toLowerCase()}`}>{count > 99 ? "99+" : count}</span> : null}
+                  {count > 0 ? <span className="ml-1 rounded-full bg-brand-soft px-1.5 py-0.5 text-[13px] text-primary" aria-label={`${count} ${label.toLowerCase()}`}>{count > 99 ? "99+" : count}</span> : null}
                 </button>
               );})}
             </nav>}
@@ -145,7 +147,7 @@ export function AdminLearningSection({ initialSection = "members", fixedSection 
             {section === "network" && <AdminNetworkGroups />}
           </>
         ) : null}
-        <footer className="mp-footer"><span>NGABO (MMA)</span><DeveloperCredit /></footer>
+        {!chatOnly && <footer className="mp-footer"><span>NGABO (MMA)</span><DeveloperCredit /></footer>}
       </div>
     </main>
   );
@@ -161,7 +163,10 @@ function MemberReview({ data, search, setSearch }: { data: AdminData; search: st
   const queryClient = useQueryClient();
   const [roleBusy, setRoleBusy] = useState(false);
   const [error, setError] = useState("");
+  const [receipt, setReceipt] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [declining, setDeclining] = useState(false);
+  const [declineReason, setDeclineReason] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "approved" | "rejected">("all");
   const filteredMembers = useMemo(() => {
     const term = search.toLowerCase().trim();
@@ -186,14 +191,28 @@ function MemberReview({ data, search, setSearch }: { data: AdminData; search: st
     } catch (err) { setError(err instanceof Error ? err.message : "Could not update this user role."); }
     finally { setRoleBusy(false); }
   }
-  async function setStatus(user_id: string, status: "approved" | "rejected") {
-    setError("");
-    try { await review.mutateAsync({ user_id, status }); }
+  async function setStatus(user_id: string, status: "approved" | "rejected", reason?: string) {
+    setError(""); setReceipt("");
+    try {
+      const result = await review.mutateAsync({ user_id, status, rejection_reason: reason });
+      const member = data.approvals.find((entry) => entry.user_id === user_id);
+      const name = member ? memberName(member) : "This member";
+      const outcome = status === "approved" ? "approved" : "declined";
+      const address = member?.email ?? "the member";
+      const delivery = result.email.sent
+        ? `A confirmation email was sent to ${address}.`
+        : result.email.reason === "queued"
+          ? `A confirmation email is on its way to ${address}.`
+          : `The confirmation email could not be sent. Check the email setup.`;
+      setReceipt(`${name} was ${outcome}. ${delivery}`);
+      setDeclining(false);
+      setDeclineReason("");
+    }
     catch (err) { setError(err instanceof Error ? err.message : "Could not update member access."); }
   }
   return (
     <section className="mp-admin-panel">
-      <SectionHeading title="Members" detail="Browse registered users and open any profile to review all submitted details." />
+      <SectionHeading title="Members" />
       <nav className="mp-tabs mp-member-review-tabs" role="tablist" aria-label="Filter members by approval status">
         {filters.map((filter) => <button key={filter.key} type="button" role="tab" aria-selected={statusFilter === filter.key} className="mp-tab" onClick={() => setStatusFilter(filter.key)}>{filter.label}<span className="mp-tab-count">{filter.count}</span></button>)}
       </nav>
@@ -215,12 +234,12 @@ function MemberReview({ data, search, setSearch }: { data: AdminData; search: st
               <span className="mp-member-directory-country">{member.country || "—"}</span>
               <span className="mp-member-directory-date">{formatDate(member.created_at)}</span>
               <span className="flex flex-col items-start gap-2"><StatusPill status={member.approval_status} /><MemberSupportButton member={member} /></span>
-              <span><Button type="button" size="sm" variant="outline" className="mp-member-view-button" onClick={() => { setSelectedId(member.user_id); setError(""); }}>View details</Button></span>
+              <span><Button type="button" size="sm" variant="outline" className="mp-member-view-button" onClick={() => { setSelectedId(member.user_id); setError(""); setReceipt(""); setDeclining(false); setDeclineReason(""); }}>View details</Button></span>
             </div>
           ))}
         </div>
       )}
-      <Dialog open={!!active} onOpenChange={(open) => { if (!open) { setSelectedId(null); setError(""); } }}>
+      <Dialog open={!!active} onOpenChange={(open) => { if (!open) { setSelectedId(null); setError(""); setReceipt(""); setDeclining(false); setDeclineReason(""); } }}>
         <DialogContent className="mp-modal-content sm:max-w-xl">
           {active && <>
             <DialogHeader><DialogTitle>{memberName(active)}</DialogTitle><DialogDescription>Complete registration profile and account review</DialogDescription></DialogHeader>
@@ -237,13 +256,25 @@ function MemberReview({ data, search, setSearch }: { data: AdminData; search: st
               <div className="mp-info-row"><span>Registered</span><strong>{formatDate(active.created_at)}</strong></div>
               <div className="mp-info-row"><span>Email verified on</span><strong>{formatDate(active.email_verified_at)}</strong></div>
               <div className="mp-info-row"><span>Account status</span><strong>{active.approval_status || "pending"}</strong></div>
+              {active.approval?.rejection_reason && <div className="mp-info-row"><span>Decline reason</span><strong>{active.approval.rejection_reason}</strong></div>}
             </div>
             <div className="mp-member-review-actions">
               <MemberSupportButton member={active} />
               {active.approval_status !== "approved" && <Button className="mp-btn-primary mp-btn-small mp-member-approve-button" disabled={!active.email_verified_at || review.isPending} onClick={() => void setStatus(active.user_id, "approved")} title={!active.email_verified_at ? "Member must verify email before approval" : "Approve member"}><Check size={14} />{review.isPending ? "Updating…" : "Approve access"}</Button>}
-              {active.approval_status !== "rejected" && <Button variant="outline" className="mp-btn-small" disabled={review.isPending} onClick={() => void setStatus(active.user_id, "rejected")}>Decline application</Button>}
+              {active.approval_status !== "rejected" && !declining && <Button variant="outline" className="mp-btn-small" disabled={review.isPending} onClick={() => { setDeclining(true); setError(""); setReceipt(""); }}>Decline application</Button>}
               {!active.email_verified_at && <p className="mp-pagination-note">This member must verify their email before approval is available.</p>}
             </div>
+            {declining && (
+              <div className="mp-field">
+                <Label htmlFor="member-decline-reason">Reason for declining (sent to the member)</Label>
+                <textarea id="member-decline-reason" className="mp-textarea" maxLength={500} value={declineReason} onChange={(event) => setDeclineReason(event.target.value)} placeholder="Explain what the member needs to correct, for example incomplete registration details." />
+                <div className="mp-member-review-actions">
+                  <Button className="mp-btn-small" disabled={!declineReason.trim() || review.isPending} onClick={() => void setStatus(active.user_id, "rejected", declineReason.trim())}>{review.isPending ? "Updating…" : "Confirm decline"}</Button>
+                  <Button variant="outline" className="mp-btn-small" disabled={review.isPending} onClick={() => { setDeclining(false); setDeclineReason(""); }}>Cancel</Button>
+                </div>
+              </div>
+            )}
+            {receipt && <p className="mp-pagination-note" role="status">{receipt}</p>}
             {error && <p className="mp-form-error" role="alert">{error}</p>}
             <MemberAccountActivity key={active.user_id} userId={active.user_id} />
           </>}
@@ -255,72 +286,13 @@ function MemberReview({ data, search, setSearch }: { data: AdminData; search: st
 
 function AdminSupport({ tickets }: { tickets: AdminTicket[] }) {
   const reply = useReplyToSupportTicketAsAdmin();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [message, setMessage] = useState("");
-  const [resolve, setResolve] = useState(false);
-  const [error, setError] = useState("");
-  const active = tickets.find((ticket) => ticket.id === selectedId) ?? tickets[0] ?? null;
-
-  async function send(event: FormEvent) {
-    event.preventDefault();
-    if (!active) return;
-    setError("");
-    try {
-      await reply.mutateAsync({ ticket_id: active.id, message: message.trim(), resolve });
-      setMessage("");
-      setResolve(false);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send this reply.");
-    }
-  }
-
   return (
-    <section className="mp-admin-panel">
-      <SectionHeading title="Member support" detail="Continue conversations with care. Resolving a ticket closes it for the member." />
-      {!tickets.length ? (
-        <EmptyState icon={LifeBuoy} title="No support requests" detail="Member requests will appear here when they need a hand." />
-      ) : (
-        <div className={`mp-ticket-admin ${selectedId ? "has-selected-thread" : ""}`}>
-          <div className="mp-ticket-list">
-            {tickets.map((ticket) => (
-              <button key={ticket.id} type="button" className={`mp-ticket-row ${active?.id === ticket.id ? "is-selected" : ""}`} onClick={() => { setSelectedId(ticket.id); setError(""); }}>
-                <strong>{ticket.subject}</strong>
-                <span className="font-mono text-xs font-semibold tracking-wide text-[#DE3F20]">#{String(ticket.ticket_number).padStart(6, "0")}</span>
-                <span>{memberName(ticket.member)} · {formatDate(ticket.updated_at)}</span>
-                <span className="mt-2"><StatusPill status={ticket.status} /></span>
-              </button>
-            ))}
-          </div>
-          {active && (
-            <div className="mp-panel mp-ticket-admin-detail">
-              <Button type="button" variant="ghost" size="sm" className="mp-mobile-thread-back" onClick={() => setSelectedId(null)}>
-                <ArrowLeft size={16} /> Back to requests
-              </Button>
-              <div className="mp-panel-title"><div><h3>{active.subject}</h3><p><span className="font-mono font-semibold text-[#DE3F20]">#{String(active.ticket_number).padStart(6, "0")}</span> · {memberName(active.member)} · {active.member?.email}</p></div><StatusPill status={active.status} /></div>
-              <div className="mp-message-list">
-                {active.messages.map((item) => (
-                  <div key={item.id} className={`mp-message ${item.sender_role === "admin" || item.sender_role === "staff" || item.sender_role === "support" ? "is-staff" : ""}`}>
-                    <div className="mp-message-meta"><strong>{item.sender_role === "admin" || item.sender_role === "staff" || item.sender_role === "support" ? "NGABO team" : memberName(active.member)}</strong><span>{formatDate(item.created_at)}</span></div><p>{item.body}</p>
-                  </div>
-                ))}
-              </div>
-              {active.status === "resolved" ? (
-                <p className="rounded-lg bg-muted p-3 text-[12px] text-muted-foreground">This ticket is closed. No further messages can be sent. The member must open a new request if more help is needed.</p>
-              ) : (
-                <form className="grid gap-3" onSubmit={send}>
-                  <div className="mp-field"><Label htmlFor="admin-support-reply">Your reply</Label><Textarea id="admin-support-reply" required maxLength={5000} placeholder="Write a helpful response…" value={message} onChange={(event) => setMessage(event.target.value)} /></div>
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <label className="mp-check-row"><input type="checkbox" checked={resolve} onChange={(event) => setResolve(event.target.checked)} /> Mark resolved after replying</label>
-                    <Button className="mp-btn-primary mp-btn-small" disabled={reply.isPending || !message.trim()}>{reply.isPending ? "Sending…" : "Send reply"} <Send size={13} /></Button>
-                  </div>
-                  {error && <p className="mp-form-error" role="alert">{error}</p>}
-                </form>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-    </section>
+    <SupportChatWorkspace
+      viewer="staff"
+      tickets={tickets}
+      sending={reply.isPending}
+      onSend={async input => { await reply.mutateAsync({ ticket_id: input.ticket_id, message: input.message, resolve: input.resolve ?? false }); }}
+    />
   );
 }
 
@@ -393,7 +365,7 @@ function CourseManagement({ courses }: { courses: Course[] }) {
             <thead><tr><th>Course</th><th>Price</th><th>Member visibility</th><th>Created</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{courses.map((course) => (
               <tr key={course.id}>
-                <td><strong>{course.title}</strong><div className="mt-1 max-w-sm truncate text-[12px] text-muted-foreground">{course.description}</div></td>
+                <td><strong>{course.title}</strong><div className="mt-1 max-w-sm truncate text-[13px] text-muted-foreground">{course.description}</div></td>
                 <td>{formatCoursePrice(course.price, course.currency)}</td>
                 <td><StatusPill status={course.is_active ? "active" : "archived"} /></td>
                 <td>{formatDate(course.created_at)}</td>
@@ -537,7 +509,6 @@ function QuizManagement({ quizzes, courses }: { quizzes: AdminQuiz[]; courses: C
     <section className="mp-admin-panel">
       <SectionHeading
         title="Quiz library"
-        detail="Quizzes are linked to a course and are visible to enrolled members."
         action={<Button size="sm" className="mp-btn-primary mp-btn-small" onClick={() => show()} disabled={!activeCourses.length} title={!activeCourses.length ? "Add an active course first" : "Add quiz"}><Plus size={14} /> Add quiz</Button>}
       />
       {!quizzes.length ? (
@@ -548,7 +519,7 @@ function QuizManagement({ quizzes, courses }: { quizzes: AdminQuiz[]; courses: C
             <thead><tr><th>Quiz</th><th>Course</th><th>Member visibility</th><th>Created</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{quizzes.map((quiz) => (
               <tr key={quiz.id}>
-                <td><strong>{quiz.title}</strong><div className="mt-1 max-w-sm truncate text-[12px] text-muted-foreground">{quiz.description}</div></td>
+                <td><strong>{quiz.title}</strong><div className="mt-1 max-w-sm truncate text-[13px] text-muted-foreground">{quiz.description}</div></td>
                 <td>{courseName(quiz.course_id)}</td>
                 <td><StatusPill status={quiz.is_active ? "active" : "archived"} /></td>
                 <td>{formatDate((quiz as AdminQuiz & { created_at?: string }).created_at)}</td>
@@ -581,7 +552,7 @@ function QuizManagement({ quizzes, courses }: { quizzes: AdminQuiz[]; courses: C
                   <legend className="sr-only">Question {questionIndex + 1}</legend>
                   <div className="mp-question-editor-header"><span>Question {questionIndex + 1}</span>{draft.questions.length > 1 && <button className="mp-icon-button" type="button" aria-label={`Remove question ${questionIndex + 1}`} onClick={() => setDraft((current) => ({ ...current, questions: current.questions.filter((_, index) => index !== questionIndex) }))}><X size={14} /></button>}</div>
                   <div className="mp-field"><Label htmlFor={`quiz-prompt-${questionIndex}`}>Prompt</Label><Textarea id={`quiz-prompt-${questionIndex}`} required maxLength={1000} value={question.prompt} onChange={(event) => updateQuestion(questionIndex, { prompt: event.target.value })} placeholder="What would you like members to reflect on?" /></div>
-                  <div className="mt-3 flex items-center justify-between gap-3"><span className="mp-label">Answer choices <span className="font-normal text-muted-foreground">· mark the correct answer</span></span>{question.choices.length < 8 && <button type="button" className="text-[12px] font-bold text-primary" onClick={() => addChoice(questionIndex)}>Add choice</button>}</div>
+                  <div className="mt-3 flex items-center justify-between gap-3"><span className="mp-label">Answer choices <span className="font-normal text-muted-foreground">· mark the correct answer</span></span>{question.choices.length < 8 && <button type="button" className="text-[13px] font-bold text-primary" onClick={() => addChoice(questionIndex)}>Add choice</button>}</div>
                   {question.choices.map((choice, choiceIndex) => (
                     <div className="mp-question-choice" key={choiceIndex}>
                       <label className="mp-radio-label"><input type="radio" name={`correct-${questionIndex}`} checked={question.correct_index === choiceIndex} onChange={() => updateQuestion(questionIndex, { correct_index: choiceIndex })} aria-label={`Mark choice ${choiceIndex + 1} correct`} /> Correct</label>

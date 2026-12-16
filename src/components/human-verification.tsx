@@ -1,5 +1,10 @@
 import { useEffect, useRef } from "react";
 
+import {
+  HUMAN_VERIFICATION_DEV_TOKEN,
+  humanVerificationRequired,
+} from "@/lib/human-verification-mode";
+
 declare global {
   interface Window {
     turnstile?: {
@@ -26,7 +31,13 @@ export function HumanVerification({ onToken, resetSignal }: {
   const container = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
 
+  // Development preview: no widget, no third-party script, forms stay usable.
   useEffect(() => {
+    if (!humanVerificationRequired) onToken(HUMAN_VERIFICATION_DEV_TOKEN);
+  }, [onToken]);
+
+  useEffect(() => {
+    if (!humanVerificationRequired) return undefined;
     let script = document.querySelector<HTMLScriptElement>(
       'script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]',
     );
@@ -68,6 +79,8 @@ export function HumanVerification({ onToken, resetSignal }: {
       window.turnstile.reset(widgetId.current);
     }
   }, [resetSignal]);
+
+  if (!humanVerificationRequired) return null;
 
   return (
     <div className="space-y-2">

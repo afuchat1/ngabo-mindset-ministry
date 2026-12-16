@@ -26,4 +26,50 @@ Supabase Auth sends the signup verification link. To use the verified Resend dom
 5. Allow the deployed site's `/auth` URL in Supabase Auth redirect URLs. Add the Replit preview URL only if verification testing in preview is needed.
 6. Register a fresh test account and confirm the verification link returns to the deployed site before opening member features.
 
+## How approval and decline emails are sent
+
+Account status emails come from the database, not from the dashboard request. Migration
+`supabase/migrations/20261216120000_member_approval_email_trigger.sql` adds an
+`after update of status` trigger on `member_approvals`: any change into `approved` or
+`rejected` posts to the `platform-email` edge function through `pg_net`, so a status
+change made in the dashboard, in the Supabase table editor or by SQL all notify the
+member.
+
+The same migration adds `rejection_reason` (up to 500 characters). An administrator
+enters it when declining, the decline email includes it, and the member sees it on
+`/pending-approval`.
+
+Apply the migration to project `iethyrkvhonpzzhsieay` before deploying this code:
+
+```sh
+supabase db push --project-ref iethyrkvhonpzzhsieay
+```
+
+The trigger needs the `pg_net` extension (created by the migration) and stores the
+outcome in `member_approvals.notification_status` / `notification_error`. The
+`member_approval_email_result()` RPC reads the function's answer back from
+`net._http_response` so the member dialog can say whether the email was sent, is on
+its way, or failed. A mail failure never blocks the approval itself.
+
+## If approval emails do not arrive
+
+Member approval, rejection and ticket emails are sent by the Supabase edge function `platform-email` in project `iethyrkvhonpzzhsieay`. It reads the Resend credentials from that project's **edge-function secrets** — not from the Auth SMTP settings and not from the app's own environment.
+
+Check the deployed function:
+
+```sh
+curl -s -X POST "https://iethyrkvhonpzzhsieay.supabase.co/functions/v1/platform-email" \
+  -H "Authorization: Bearer <project publishable key>" \
+  -H "Content-Type: application/json" \
+  -d '{"kind":"member","to":"delivered@resend.dev","subject":"NGABO test","message":"Config check"}'
+```
+
+A reply of `{"sent":false,"reason":"email_configuration_missing"}` means the function cannot see its Resend values, so no account-update email is delivered. Set them as edge-function secrets for that project, using the names the function reads (`RESEND_API_KEY` and `RESEND_FROM_EMAIL` in this repository's setup):
+
+```sh
+supabase secrets set RESEND_API_KEY=... RESEND_FROM_EMAIL=updates@ngabomma.org --project-ref iethyrkvhonpzzhsieay
+```
+
+`{"sent":true}` means the function accepted the message. The administrator member dialog reports the same result after each approval or decline.
+
 The application cannot change DNS ownership or Supabase Auth's project-level SMTP settings from its browser client. Until these steps are complete, the platform can still create accounts and approval requests, but branded verification delivery is not confirmed. If Resend mail is missing its server environment configuration, member/admin actions remain saved and the UI reports the email setup requirement.

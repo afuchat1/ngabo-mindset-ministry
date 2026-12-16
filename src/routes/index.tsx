@@ -36,13 +36,6 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [{ rel: "canonical", href: "https://www.ngabomma.org/" }],
-    scripts: [{ type: 'application/ld+json', children: JSON.stringify({
-      '@context': 'https://schema.org', '@type': 'WebSite',
-      '@id': 'https://www.ngabomma.org/#website',
-      name: 'NGABO (MMA) Network & Ministries', url: 'https://www.ngabomma.org/',
-      creator: { '@id': 'https://www.ngabomma.org/#developer' },
-      creditText: 'Developed by ATL Uganda',
-    }) }],
   }),
   component: Index,
 });

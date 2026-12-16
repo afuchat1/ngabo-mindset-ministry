@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import logoImage from "@/assets/ngabo-logo.jpg";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from '@/integrations/supabase/client';
+import { clearAccessCache } from '@/lib/access';
 import { Toaster } from '@/components/ui/sonner';
 
 const siteStructuredData = JSON.stringify({
@@ -133,7 +134,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700;800;900&display=swap" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" },
       { rel: "icon", href: logoImage, type: "image/jpeg" },
     ],
   }),
@@ -164,6 +165,7 @@ function RootComponent() {
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange(event => {
       if (event !== 'SIGNED_IN' && event !== 'SIGNED_OUT' && event !== 'USER_UPDATED') return;
+      clearAccessCache();
       router.invalidate();
       if (event !== 'SIGNED_OUT') queryClient.invalidateQueries();
     });

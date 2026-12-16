@@ -8,5 +8,5 @@ export const Route = createFileRoute("/_member/dashboard/network")({
 });
 
 function NetworkRoute() {
-  return <MemberWorkspace active="/dashboard/network" title="Chats" kicker="COMMUNITY" description="Your conversations in one place."><ChatList /></MemberWorkspace>;
+  return <MemberWorkspace active="/dashboard/network" title="Chats" description="Your conversations in one place."><ChatList /></MemberWorkspace>;
 }
