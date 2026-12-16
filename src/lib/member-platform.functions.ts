@@ -48,9 +48,9 @@ async function requireMemberSupportAccess(context: any) {
   return profile;
 }
 
-async function getDeliveryAddress(supabase: any, userId: string) {
+async function getApprovalRecipient(supabase: any, userId: string) {
   const profile = await loadProfile(supabase, userId);
-  return profile?.email || '';
+  return { email: profile?.email || '', firstName: profile?.first_name?.trim() || 'there' };
 }
 
 // Administrator inbox: show the latest messages submitted by members.
@@ -432,15 +432,15 @@ export const reviewMemberApproval = createServerFn({ method: 'POST' })
       if (error.message.includes('verified')) throw new Error('Verify this member’s email before approving the account.');
       throw new Error('Could not update member approval.');
     }
-    const emailAddress = await getDeliveryAddress(context.supabase, data.user_id);
+    const recipient = await getApprovalRecipient(context.supabase, data.user_id);
     let email: EmailDelivery = { sent: false, reason: 'missing_configuration' };
-    if (emailAddress) {
+    if (recipient.email) {
       email = await sendPlatformEmail(context.supabase, {
-        to: emailAddress,
+        to: recipient.email,
         subject: data.status === 'approved' ? 'Your NGABO account is approved' : 'Your NGABO account update',
         message: data.status === 'approved'
-          ? 'Your email is verified and your member account has been approved. Sign in to access your dashboard, courses, quizzes, and support.'
-          : 'Your member account request was not approved. Please contact NGABO support if you need help.',
+          ? `Hello ${recipient.firstName},\n\nYour email is verified and your NGABO member account has been approved. Sign in to access your dashboard, courses, quizzes, and support.`
+          : `Hello ${recipient.firstName},\n\nYour NGABO member account request was not approved. Please contact NGABO support if you need help or more information.`,
       });
     }
     return { ...approval, email };

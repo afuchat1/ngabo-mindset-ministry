@@ -161,6 +161,7 @@ function MemberReview({ data, search, setSearch }: { data: AdminData; search: st
   const queryClient = useQueryClient();
   const [roleBusy, setRoleBusy] = useState(false);
   const [error, setError] = useState("");
+  const [receipt, setReceipt] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "approved" | "rejected">("all");
   const filteredMembers = useMemo(() => {
@@ -187,8 +188,16 @@ function MemberReview({ data, search, setSearch }: { data: AdminData; search: st
     finally { setRoleBusy(false); }
   }
   async function setStatus(user_id: string, status: "approved" | "rejected") {
-    setError("");
-    try { await review.mutateAsync({ user_id, status }); }
+    setError(""); setReceipt("");
+    try {
+      const result = await review.mutateAsync({ user_id, status });
+      const member = data.approvals.find((entry) => entry.user_id === user_id);
+      const name = member ? memberName(member) : "This member";
+      const outcome = status === "approved" ? "approved" : "declined";
+      setReceipt(result.email.sent
+        ? `${name} was ${outcome}. A confirmation email was sent to ${member?.email ?? "the member"}.`
+        : `${name} was ${outcome}, but the confirmation email could not be sent. Check the email setup.`);
+    }
     catch (err) { setError(err instanceof Error ? err.message : "Could not update member access."); }
   }
   return (
@@ -215,12 +224,12 @@ function MemberReview({ data, search, setSearch }: { data: AdminData; search: st
               <span className="mp-member-directory-country">{member.country || "—"}</span>
               <span className="mp-member-directory-date">{formatDate(member.created_at)}</span>
               <span className="flex flex-col items-start gap-2"><StatusPill status={member.approval_status} /><MemberSupportButton member={member} /></span>
-              <span><Button type="button" size="sm" variant="outline" className="mp-member-view-button" onClick={() => { setSelectedId(member.user_id); setError(""); }}>View details</Button></span>
+              <span><Button type="button" size="sm" variant="outline" className="mp-member-view-button" onClick={() => { setSelectedId(member.user_id); setError(""); setReceipt(""); }}>View details</Button></span>
             </div>
           ))}
         </div>
       )}
-      <Dialog open={!!active} onOpenChange={(open) => { if (!open) { setSelectedId(null); setError(""); } }}>
+      <Dialog open={!!active} onOpenChange={(open) => { if (!open) { setSelectedId(null); setError(""); setReceipt(""); } }}>
         <DialogContent className="mp-modal-content sm:max-w-xl">
           {active && <>
             <DialogHeader><DialogTitle>{memberName(active)}</DialogTitle><DialogDescription>Complete registration profile and account review</DialogDescription></DialogHeader>
@@ -244,6 +253,7 @@ function MemberReview({ data, search, setSearch }: { data: AdminData; search: st
               {active.approval_status !== "rejected" && <Button variant="outline" className="mp-btn-small" disabled={review.isPending} onClick={() => void setStatus(active.user_id, "rejected")}>Decline application</Button>}
               {!active.email_verified_at && <p className="mp-pagination-note">This member must verify their email before approval is available.</p>}
             </div>
+            {receipt && <p className="mp-pagination-note" role="status">{receipt}</p>}
             {error && <p className="mp-form-error" role="alert">{error}</p>}
             <MemberAccountActivity key={active.user_id} userId={active.user_id} />
           </>}
