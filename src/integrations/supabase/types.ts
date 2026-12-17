@@ -1058,6 +1058,10 @@ export type Database = {
         }
         Returns: Database["public"]["Enums"]["app_role"]
       }
+      claim_member_join_notification: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       create_member_support_ticket: {
         Args: { p_message: string; p_subject: string }
         Returns: string
@@ -1102,6 +1106,10 @@ export type Database = {
       process_member_reminder_notifications: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      release_member_join_notification: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       reply_to_member_support_ticket: {
         Args: { p_message: string; p_ticket_id: string }

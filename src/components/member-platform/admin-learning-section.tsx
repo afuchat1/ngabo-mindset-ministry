@@ -201,9 +201,7 @@ function MemberReview({ data, search, setSearch }: { data: AdminData; search: st
       const address = member?.email ?? "the member";
       const delivery = result.email.sent
         ? `A confirmation email was sent to ${address}.`
-        : result.email.reason === "queued"
-          ? `A confirmation email is on its way to ${address}.`
-          : `The confirmation email could not be sent. Check the email setup.`;
+        : `The confirmation email could not be sent. Check the email setup.`;
       setReceipt(`${name} was ${outcome}. ${delivery}`);
       setDeclining(false);
       setDeclineReason("");
