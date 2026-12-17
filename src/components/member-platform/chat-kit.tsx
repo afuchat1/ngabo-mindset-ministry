@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink, Link2, MoreVertical, Send, UsersRound } from "lucide-react";
+import { ArrowLeft, ExternalLink, Link2, Lock, MoreVertical, Send, UsersRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { loadChatReads, markChatRead, onChatReadsChange, unreadCount } from "./chat-reads";
 import "./chat-app.css";
 
 const db = supabase as any;
@@ -204,7 +205,15 @@ export function MessageBubble({
 /* Community group chats (member, admin and support dashboards)        */
 /* ------------------------------------------------------------------ */
 
-type NetworkGroup = { id: string; name: string; description: string; last?: { body: string; created_at: string } };
+type NetworkGroup = {
+  id: string;
+  name: string;
+  description: string;
+  is_private?: boolean;
+  created_at?: string;
+  last?: { body: string; created_at: string };
+  messages?: Array<{ body: string; created_at: string; user_id: string }>;
+};
 type NetworkMessage = { id: string; user_id: string; body: string; created_at: string; pending?: boolean };
 
 const groupsKey = ["chat-kit-groups"];
@@ -214,22 +223,29 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
   const [me, setMe] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [reads, setReads] = useState(() => loadChatReads());
   const endRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => onChatReadsChange(() => setReads(loadChatReads())), []);
 
   const groups = useQuery({
     queryKey: groupsKey,
     refetchInterval: 20_000,
     queryFn: async (): Promise<NetworkGroup[]> => {
-      const { data, error } = await db.from("network_groups").select("id,name,description").eq("is_active", true).order("name");
+      const { data, error } = await db.from("network_groups").select("*").eq("is_active", true).order("name");
       if (error) throw error;
       const ids = (data ?? []).map((group: { id: string }) => group.id);
       const last = new Map<string, { body: string; created_at: string }>();
+      const byGroup = new Map<string, Array<{ body: string; created_at: string; user_id: string }>>();
       if (ids.length) {
-        const { data: rows } = await db.from("network_group_messages").select("group_id,body,created_at").in("group_id", ids).order("created_at", { ascending: false }).limit(300);
-        for (const row of rows ?? []) if (!last.has(row.group_id)) last.set(row.group_id, row);
+        const { data: rows } = await db.from("network_group_messages").select("group_id,body,created_at,user_id").in("group_id", ids).order("created_at", { ascending: false }).limit(300);
+        for (const row of rows ?? []) {
+          if (!last.has(row.group_id)) last.set(row.group_id, row);
+          byGroup.set(row.group_id, [...(byGroup.get(row.group_id) ?? []), row]);
+        }
       }
       return (data ?? [])
-        .map((group: { id: string; name: string; description: string }) => ({ ...group, last: last.get(group.id) }))
+        .map((group: NetworkGroup) => ({ ...group, last: last.get(group.id), messages: byGroup.get(group.id) ?? [] }))
         .sort((left: NetworkGroup, right: NetworkGroup) => (right.last?.created_at ?? "").localeCompare(left.last?.created_at ?? ""));
     },
   });
@@ -257,6 +273,14 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
     return () => { void supabase.removeChannel(channel); };
   }, [selected, client, messagesKey]);
   useLayoutEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [messages.data?.length, selected]);
+
+  // Reading the room clears its unread count for this browser.
+  const openMessages = messages.data ?? [];
+  const latestOpenMessage = openMessages[openMessages.length - 1]?.created_at;
+  useEffect(() => {
+    if (!selected || !latestOpenMessage) return;
+    markChatRead(selected, latestOpenMessage);
+  }, [selected, latestOpenMessage]);
 
   async function send(event?: FormEvent) {
     event?.preventDefault();
@@ -291,17 +315,27 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
           : groups.isError ? <p role="alert" className="py-8 text-sm text-destructive">Group chats could not be loaded. Refresh and try again.</p>
           : !groups.data?.length ? <p className="py-10 text-center text-sm text-muted-foreground">No active group chats yet.</p>
           : <ul className="chat-list">
-            {groups.data.map(group => (
-              <li key={group.id}>
-                <button type="button" className="chat-row w-full text-left" onClick={() => { setSelected(group.id); setDraft(""); }}>
-                  <ChatAvatar icon={UsersRound} />
-                  <span className="chat-row-main">
-                    <span className="chat-row-top"><strong>{group.name}</strong>{group.last && <time>{chatTime(group.last.created_at)}</time>}</span>
-                    <span className="chat-row-preview">{group.last?.body ?? group.description ?? "No messages yet"}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
+            {groups.data.map(group => {
+              const unread = unreadCount(group.messages ?? [], reads[group.id], me);
+              return (
+                <li key={group.id}>
+                  <button type="button" className={`chat-row w-full text-left ${unread ? "is-unread" : ""}`} onClick={() => { setSelected(group.id); setDraft(""); }}>
+                    <ChatAvatar icon={UsersRound} />
+                    <span className="chat-row-main">
+                      <span className="chat-row-top">
+                        <strong>
+                          {group.name}
+                          {group.is_private && <span className="chat-private-tag"><Lock size={10} />Private</span>}
+                        </strong>
+                        {group.last && <time>{chatTime(group.last.created_at)}</time>}
+                      </span>
+                      <span className="chat-row-preview">{group.last?.body ?? group.description ?? "No messages yet"}</span>
+                    </span>
+                    {unread > 0 && <span className="chat-unread-count" aria-label={`${unread} unread ${unread === 1 ? "message" : "messages"}`}>{unread > 99 ? "99+" : unread}</span>}
+                  </button>
+                </li>
+              );
+            })}
           </ul>}
       </section>
       {manage}

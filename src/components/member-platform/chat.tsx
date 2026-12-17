@@ -4,9 +4,17 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Send, UsersRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { ChatDay, MessageBubble } from "./chat-kit";
+import { loadChatReads, markChatRead, onChatReadsChange, unreadCount } from "./chat-reads";
 
 const db = supabase as any;
-export type ChatGroup = { id: string; name: string; description: string; joined: boolean; last?: { body: string; created_at: string } };
+export type ChatGroup = {
+  id: string;
+  name: string;
+  description: string;
+  joined: boolean;
+  last?: { body: string; created_at: string };
+  messages?: Array<{ body: string; created_at: string; user_id: string }>;
+};
 type Message = { id: string; user_id: string; body: string; created_at: string; pending?: boolean };
 
 function shortTime(iso: string) {
@@ -32,11 +40,15 @@ export const chatGroupsQuery = {
     const joined = new Set((mine ?? []).map((x: any) => x.group_id));
     const ids = [...joined];
     const last = new Map<string, { body: string; created_at: string }>();
+    const byGroup = new Map<string, Array<{ body: string; created_at: string; user_id: string }>>();
     if (ids.length) {
-      const { data } = await db.from("network_group_messages").select("group_id,body,created_at").in("group_id", ids).order("created_at", { ascending: false }).limit(300);
-      for (const r of data ?? []) if (!last.has(r.group_id)) last.set(r.group_id, r);
+      const { data } = await db.from("network_group_messages").select("group_id,body,created_at,user_id").in("group_id", ids).order("created_at", { ascending: false }).limit(300);
+      for (const r of data ?? []) {
+        if (!last.has(r.group_id)) last.set(r.group_id, r);
+        byGroup.set(r.group_id, [...(byGroup.get(r.group_id) ?? []), r]);
+      }
     }
-    return (all ?? []).map((g: any) => ({ ...g, joined: joined.has(g.id), last: last.get(g.id) }))
+    return (all ?? []).map((g: any) => ({ ...g, joined: joined.has(g.id), last: last.get(g.id), messages: byGroup.get(g.id) ?? [] }))
       .sort((x: ChatGroup, y: ChatGroup) => Number(y.joined) - Number(x.joined) || (y.last?.created_at ?? "").localeCompare(x.last?.created_at ?? ""));
   },
 };
@@ -44,6 +56,10 @@ export const chatGroupsQuery = {
 export function ChatList() {
   const client = useQueryClient();
   const groups = useQuery(chatGroupsQuery);
+  const [me, setMe] = useState<string | null>(null);
+  const [reads, setReads] = useState(() => loadChatReads());
+  useEffect(() => onChatReadsChange(() => setReads(loadChatReads())), []);
+  useEffect(() => { void supabase.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null)); }, []);
   async function join(id: string) {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
@@ -56,10 +72,12 @@ export function ChatList() {
   if (!groups.data.length) return <p className="py-10 text-center text-sm text-muted-foreground">No chats yet. Check back soon.</p>;
   return (
     <ul className="chat-list">
-      {groups.data.map(g => (
+      {groups.data.map(g => {
+        const unread = g.joined ? unreadCount(g.messages ?? [], reads[g.id], me) : 0;
+        return (
         <li key={g.id}>
           {g.joined ? (
-            <Link to="/dashboard/network/$groupId" params={{ groupId: g.id }} preload="intent" className="chat-row">
+            <Link to="/dashboard/network/$groupId" params={{ groupId: g.id }} preload="intent" className={`chat-row ${unread ? "is-unread" : ""}`}>
               <span className="chat-avatar"><UsersRound size={18} /></span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-2">
@@ -68,6 +86,7 @@ export function ChatList() {
                 </span>
                 <span className="block truncate text-sm text-muted-foreground">{g.last?.body ?? "No messages yet"}</span>
               </span>
+              {unread > 0 && <span className="chat-unread-count" aria-label={`${unread} unread ${unread === 1 ? "message" : "messages"}`}>{unread > 99 ? "99+" : unread}</span>}
             </Link>
           ) : (
             <div className="chat-row">
@@ -80,7 +99,8 @@ export function ChatList() {
             </div>
           )}
         </li>
-      ))}
+        );
+      })}
     </ul>
   );
 }
@@ -109,6 +129,12 @@ export function ChatRoom({ groupId }: { groupId: string }) {
     return () => { void supabase.removeChannel(ch); };
   }, [groupId, client]);
   useLayoutEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [messages.data?.length]);
+
+  // Reading the room clears its unread count for this browser.
+  const latestMessageAt = messages.data?.[messages.data.length - 1]?.created_at;
+  useEffect(() => {
+    if (latestMessageAt) markChatRead(groupId, latestMessageAt);
+  }, [groupId, latestMessageAt]);
 
   async function send(e?: FormEvent) {
     e?.preventDefault();

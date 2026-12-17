@@ -30,6 +30,8 @@
 .chat-row.is-unread .chat-row-top strong { font-weight: 800; }
 .chat-avatar.is-initials { font-size: .82rem; font-weight: 800; letter-spacing: .02em; }
 .chat-unread-dot { display: inline-block; width: 9px; height: 9px; flex: none; border-radius: 999px; background: var(--primary); }
+.chat-unread-count { display: inline-grid; min-width: 20px; height: 20px; flex: none; place-items: center; border-radius: 999px; background: var(--primary); padding: 0 6px; color: var(--primary-foreground); font-size: .68rem; font-weight: 800; line-height: 1; }
+.chat-private-tag { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; border-radius: 999px; background: color-mix(in oklab, var(--primary) 12%, transparent); padding: 1px 7px; color: var(--primary); font-size: .62rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; vertical-align: middle; }
 
 .chat-room-head .chat-room-title { min-width: 0; flex: 1; }
 .chat-room-head h1 { margin: 0; font-size: 1rem; font-weight: 800; }
@@ -71,6 +73,19 @@
 .chat-manage-row:first-child { border-top: 0; padding-top: 0; }
 .chat-manage-row strong { display: block; font-size: .88rem; }
 .chat-manage-row span { font-size: .76rem; color: var(--muted-foreground); }
+.chat-manage-group { border-top: 1px solid var(--border); padding-top: 10px; }
+.chat-manage-group:first-child { border-top: 0; padding-top: 0; }
+
+.chat-picker-toggle { display: flex; align-items: flex-start; gap: 10px; font-size: .82rem; }
+.chat-picker-toggle input { margin-top: 3px; }
+.chat-picker-toggle strong { display: block; font-size: .85rem; }
+.chat-picker-toggle span span { display: block; font-size: .76rem; color: var(--muted-foreground); }
+.chat-picker-box { border: 1px solid var(--border); border-radius: 12px; background: var(--muted); padding: 10px 12px; }
+.chat-picker-note { margin: 0 0 8px; font-size: .76rem; color: var(--muted-foreground); }
+.chat-picker { display: grid; max-height: 240px; gap: 2px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.chat-picker-row { display: flex; align-items: center; gap: 10px; padding: 5px 2px; font-size: .82rem; }
+.chat-picker-row strong { display: block; font-size: .82rem; }
+.chat-picker-row span span { display: block; font-size: .72rem; color: var(--muted-foreground); }
 
 .chat-status-inline { display: none; }
 

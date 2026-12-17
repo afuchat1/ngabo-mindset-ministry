@@ -580,6 +580,7 @@ export type Database = {
           description: string
           id: string
           is_active: boolean
+          is_private: boolean
           name: string
           updated_at: string
         }
@@ -590,6 +591,7 @@ export type Database = {
           description?: string
           id?: string
           is_active?: boolean
+          is_private?: boolean
           name: string
           updated_at?: string
         }
@@ -599,6 +601,7 @@ export type Database = {
           description?: string
           id?: string
           is_active?: boolean
+          is_private?: boolean
           name?: string
           updated_at?: string
         }

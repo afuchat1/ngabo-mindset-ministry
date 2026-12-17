@@ -15,6 +15,7 @@ import {
 } from "./use-platform";
 import { ErrorState, LoadingState, MemberWorkspace, StatusPill } from "./shared";
 import { ChatAvatar, ChatDay, ChatRoomMenu, ChatRoomShell, MessageBubble, chatTime } from "./chat-kit";
+import { latestMemberMessageId, loadAdminInboxReads, markAdminInboxRead, onAdminInboxReadsChange } from "./inbox-reads";
 import "./workspace.css";
 
 export type SupportChatMessage = { id: string; sender_role: string; body: string; created_at: string };
@@ -42,6 +43,26 @@ function memberName(ticket: SupportChatTicket) {
 
 function isTeamMessage(role: string) {
   return role === "admin" || role === "staff" || role === "support";
+}
+
+function latestTime(messages: SupportChatMessage[], predicate: (message: SupportChatMessage) => boolean) {
+  return messages.reduce((latest, message) => (predicate(message) ? Math.max(latest, Date.parse(message.created_at)) : latest), 0);
+}
+
+// The team has unread messages when the member wrote after the team's last reply
+// and after this conversation was last opened in this browser.
+function teamUnreadCount(ticket: SupportChatTicket, readMessageId: string | undefined) {
+  const floor = Math.max(
+    latestTime(ticket.messages, message => isTeamMessage(message.sender_role)),
+    readMessageId ? latestTime(ticket.messages, message => message.id === readMessageId) : 0,
+  );
+  return ticket.messages.filter(message => !isTeamMessage(message.sender_role) && Date.parse(message.created_at) > floor).length;
+}
+
+// A member has unread messages when the team replied after the member's own last message.
+function memberUnreadCount(ticket: SupportChatTicket) {
+  const floor = latestTime(ticket.messages, message => !isTeamMessage(message.sender_role));
+  return ticket.messages.filter(message => isTeamMessage(message.sender_role) && Date.parse(message.created_at) > floor).length;
 }
 
 export function SupportChatWorkspace({
@@ -79,7 +100,13 @@ export function SupportChatWorkspace({
   const [search, setSearch] = useState("");
   const [closeOpen, setCloseOpen] = useState(false);
   const [closingMessage, setClosingMessage] = useState("This conversation is closed. If you still need help, open a new request and our team will pick it up.");
+  const [teamReads, setTeamReads] = useState<Record<string, string>>({});
   const endRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setTeamReads(loadAdminInboxReads());
+    return onAdminInboxReadsChange(() => setTeamReads(loadAdminInboxReads()));
+  }, []);
 
   const active = tickets.find(ticket => ticket.id === activeId) ?? null;
 
@@ -98,6 +125,11 @@ export function SupportChatWorkspace({
     setActiveId(ticket.id);
     setDraft("");
     setError("");
+    // Opening a conversation clears its unread count for this team member.
+    if (staff) {
+      const latestMemberMessage = latestMemberMessageId(ticket.messages);
+      if (latestMemberMessage) markAdminInboxRead(ticket.id, latestMemberMessage);
+    }
     onOpenTicket?.(ticket);
   }
 
@@ -162,7 +194,9 @@ export function SupportChatWorkspace({
             <ul className="chat-list">
               {filtered.map(ticket => {
                 const last = ticket.messages.at(-1);
-                const unread = unreadIds.includes(ticket.id);
+                const unread = staff
+                  ? teamUnreadCount(ticket, teamReads[ticket.id])
+                  : unreadIds.includes(ticket.id) ? memberUnreadCount(ticket) : 0;
                 return (
                   <li key={ticket.id}>
                     <button type="button" className={`chat-row w-full text-left ${unread ? "is-unread" : ""}`} onClick={() => openTicket(ticket)}>
@@ -177,7 +211,7 @@ export function SupportChatWorkspace({
                         </span>
                         <span className="chat-row-preview">{last ? `${isTeamMessage(last.sender_role) ? "NGABO team: " : ""}${last.body}` : ticket.subject}</span>
                       </span>
-                      {unread && <span className="chat-unread-dot" aria-label="Unread messages" />}
+                      {unread > 0 && <span className="chat-unread-count" aria-label={`${unread} unread ${unread === 1 ? "message" : "messages"}`}>{unread > 99 ? "99+" : unread}</span>}
                     </button>
                   </li>
                 );
