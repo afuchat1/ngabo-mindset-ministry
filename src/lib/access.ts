@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { notifyAdminsOfNewMember } from './platform-email';
+import { notifyAdminsOfNewMember } from './join-notice';
 
 export type AccessRole = 'admin' | 'support' | 'staff';
 
@@ -63,9 +63,9 @@ async function loadAccess(): Promise<AccessState> {
   const roles = { admin: Boolean(admin.data), support: Boolean(support.data), staff: Boolean(staff.data) };
   const isTeam = roles.admin || roles.support || roles.staff;
   const emailConfirmed = Boolean(user.email_confirmed_at);
-  // A member's first visit tells the administrators they joined; the function
+  // A member's first visit tells the administrators they joined; the server
   // records the send, so repeated visits stay silent.
-  if (!isTeam) void notifyAdminsOfNewMember(supabase, user.id);
+  if (!isTeam) void notifyAdminsOfNewMember(user.id);
 
   if (isTeam) {
     return { userId: user.id, emailConfirmed, roles, isTeam, profile: null, profileComplete: true, destination: 'admin' };

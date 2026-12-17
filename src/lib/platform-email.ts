@@ -1,83 +1,80 @@
-type PlatformEmail = { to: string; subject: string; message: string };
-type EmailFunctionClient = {
-  functions: {
-    invoke(name: string, options: { body: Record<string, string> }): Promise<{
-      data: { sent?: boolean; reason?: string } | null;
-      error: unknown;
-    }>;
-  };
-};
-
 export type EmailDelivery = { sent: true } | {
   sent: false;
-  reason: 'missing_configuration' | 'provider_rejected' | 'recipient_not_found' | 'queued';
+  reason: 'missing_configuration' | 'provider_rejected' | 'recipient_not_found';
 };
 
-// Email credentials stay in Supabase project secrets. Vercel calls this
-// authenticated function and never needs a second copy of the Resend key.
-export async function sendPlatformEmail(
-  supabase: EmailFunctionClient,
-  { to, subject, message }: PlatformEmail,
-): Promise<EmailDelivery> {
+type PlatformEmail = { to: string; subject: string; message: string };
+
+// Resend's verified sender for ngabomma.org.
+const DEFAULT_FROM = 'NGABO (MMA) <updates@ngabomma.org>';
+// The team inbox that receives support and new-member notices.
+export const PLATFORM_INBOX = 'updates@ngabomma.org';
+
+// Resend credentials are server environment values (RESEND_API_KEY,
+// RESEND_FROM_EMAIL). This module is imported by server functions only, so the
+// key never reaches the browser bundle.
+async function deliver({ to, subject, message }: PlatformEmail): Promise<EmailDelivery> {
   if (!to) return { sent: false, reason: 'recipient_not_found' };
+  const apiKey = process.env['RESEND_API_KEY']?.trim();
+  if (!apiKey) {
+    console.warn('NGABO email was not sent: RESEND_API_KEY is not configured.');
+    return { sent: false, reason: 'missing_configuration' };
+  }
   try {
-    const { data, error } = await supabase.functions.invoke('platform-email', {
-      body: { kind: 'member', to, subject, message },
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        from: process.env['RESEND_FROM_EMAIL']?.trim() || DEFAULT_FROM,
+        to: [to],
+        subject,
+        text: message,
+      }),
     });
-    if (error || data?.sent !== true) {
+    if (!response.ok) {
       // A rejected send is reported to the administrator who triggered it, so this
       // stays a one-line warning instead of an error with a stack trace.
-      console.warn(`NGABO member email was not accepted by platform-email (${data?.reason ?? (error instanceof Error ? error.message : 'unknown')})`);
+      console.warn(`NGABO email was rejected by Resend (${response.status})`);
       return { sent: false, reason: 'provider_rejected' };
     }
     return { sent: true };
   } catch (error) {
-    console.error('NGABO member email invocation failed', error);
+    console.error('NGABO email request failed', error);
     return { sent: false, reason: 'provider_rejected' };
   }
 }
 
-// Asks the platform-email function to tell the administrators that this member
-// joined. The function picks the recipients and records the send, so calling it
-// again on a later visit is harmless.
-export async function notifyAdminsOfNewMember(
-  supabase: EmailFunctionClient,
-  userId: string,
-): Promise<void> {
-  const key = `ngabo:join-notified:${userId}`;
-  try {
-    if (localStorage.getItem(key)) return;
-  } catch { /* storage can be unavailable; the function still de-duplicates */ }
-  try {
-    const { data, error } = await supabase.functions.invoke('platform-email', {
-      body: { kind: 'new_member' },
-    });
-    if (error || data?.sent !== true) return;
-  } catch {
-    return;
-  }
-  try {
-    localStorage.setItem(key, '1');
-  } catch { /* ignore */ }
+// The client argument is kept so existing call sites stay unchanged; delivery no
+// longer goes through the Supabase client.
+export async function sendPlatformEmail(
+  _client: unknown,
+  { to, subject, message }: PlatformEmail,
+): Promise<EmailDelivery> {
+  return deliver({ to, subject, message });
 }
 
+// Support notices always go to the team inbox, never to a member-supplied address.
 export async function sendSupportTeamEmail(
-  supabase: EmailFunctionClient,
-  ticketId: string,
+  _client: unknown,
+  _ticketId: string,
   subject: string,
   message: string,
 ): Promise<EmailDelivery> {
-  try {
-    const { data, error } = await supabase.functions.invoke('platform-email', {
-      body: { kind: 'support', ticket_id: ticketId, subject, message },
-    });
-    if (error || data?.sent !== true) {
-      console.warn(`NGABO support email was not accepted by platform-email (${data?.reason ?? (error instanceof Error ? error.message : 'unknown')})`);
-      return { sent: false, reason: 'provider_rejected' };
-    }
-    return { sent: true };
-  } catch (error) {
-    console.error('NGABO support email invocation failed', error);
-    return { sent: false, reason: 'provider_rejected' };
-  }
+  return deliver({ to: PLATFORM_INBOX, subject, message });
+}
+
+export async function sendNewMemberNotice(member: { name: string; email: string }): Promise<EmailDelivery> {
+  return deliver({
+    to: PLATFORM_INBOX,
+    subject: 'New NGABO member joined',
+    message: [
+      'A new member has joined the NGABO platform.',
+      '',
+      `Name: ${member.name}`,
+      `Email: ${member.email || 'not provided'}`,
+      `Joined: ${new Date().toISOString()}`,
+      '',
+      'Sign in to the NGABO admin dashboard to review the account.',
+    ].join('\n'),
+  });
 }
