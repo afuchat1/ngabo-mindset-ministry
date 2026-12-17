@@ -15,7 +15,7 @@ import {
 } from "./use-platform";
 import { ErrorState, LoadingState, MemberWorkspace, StatusPill } from "./shared";
 import { ChatAvatar, ChatDay, ChatRoomMenu, ChatRoomShell, MessageBubble, chatTime } from "./chat-kit";
-import { latestMemberMessageId, loadAdminInboxReads, markAdminInboxRead, onAdminInboxReadsChange } from "./inbox-reads";
+import { latestMemberMessageId, markAdminInboxRead } from "./inbox-reads";
 import "./workspace.css";
 
 export type SupportChatMessage = { id: string; sender_role: string; body: string; created_at: string };
@@ -49,13 +49,10 @@ function latestTime(messages: SupportChatMessage[], predicate: (message: Support
   return messages.reduce((latest, message) => (predicate(message) ? Math.max(latest, Date.parse(message.created_at)) : latest), 0);
 }
 
-// The team has unread messages when the member wrote after the team's last reply
-// and after this conversation was last opened in this browser.
-function teamUnreadCount(ticket: SupportChatTicket, readMessageId: string | undefined) {
-  const floor = Math.max(
-    latestTime(ticket.messages, message => isTeamMessage(message.sender_role)),
-    readMessageId ? latestTime(ticket.messages, message => message.id === readMessageId) : 0,
-  );
+// The team has unread messages when the member wrote after the team's last reply.
+// Opening a conversation does not clear them; only replying does.
+function teamUnreadCount(ticket: SupportChatTicket) {
+  const floor = latestTime(ticket.messages, message => isTeamMessage(message.sender_role));
   return ticket.messages.filter(message => !isTeamMessage(message.sender_role) && Date.parse(message.created_at) > floor).length;
 }
 
@@ -100,13 +97,7 @@ export function SupportChatWorkspace({
   const [search, setSearch] = useState("");
   const [closeOpen, setCloseOpen] = useState(false);
   const [closingMessage, setClosingMessage] = useState("This conversation is closed. If you still need help, open a new request and our team will pick it up.");
-  const [teamReads, setTeamReads] = useState<Record<string, string>>({});
   const endRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setTeamReads(loadAdminInboxReads());
-    return onAdminInboxReadsChange(() => setTeamReads(loadAdminInboxReads()));
-  }, []);
 
   const active = tickets.find(ticket => ticket.id === activeId) ?? null;
 
@@ -125,11 +116,6 @@ export function SupportChatWorkspace({
     setActiveId(ticket.id);
     setDraft("");
     setError("");
-    // Opening a conversation clears its unread count for this team member.
-    if (staff) {
-      const latestMemberMessage = latestMemberMessageId(ticket.messages);
-      if (latestMemberMessage) markAdminInboxRead(ticket.id, latestMemberMessage);
-    }
     onOpenTicket?.(ticket);
   }
 
@@ -143,12 +129,20 @@ export function SupportChatWorkspace({
     openTicket(ticket);
   }, [initialTicketId, tickets, onOpenTicket]);
 
+  // Replying is what clears a conversation from the team inbox, never opening it.
+  function markReplied(ticket: SupportChatTicket) {
+    if (!staff) return;
+    const latestMemberMessage = latestMemberMessageId(ticket.messages);
+    if (latestMemberMessage) markAdminInboxRead(ticket.id, latestMemberMessage);
+  }
+
   async function sendReply(event: FormEvent) {
     event.preventDefault();
     if (!active || !draft.trim()) return;
     setError("");
     try {
       await onSend({ ticket_id: active.id, message: draft.trim() });
+      markReplied(active);
       setDraft("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send this reply.");
@@ -161,6 +155,7 @@ export function SupportChatWorkspace({
     setCloseOpen(false);
     try {
       await onSend({ ticket_id: active.id, message: closingMessage.trim() || "This conversation is closed.", resolve: true });
+      markReplied(active);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not close this ticket.");
     }
@@ -195,7 +190,7 @@ export function SupportChatWorkspace({
               {filtered.map(ticket => {
                 const last = ticket.messages.at(-1);
                 const unread = staff
-                  ? teamUnreadCount(ticket, teamReads[ticket.id])
+                  ? teamUnreadCount(ticket)
                   : unreadIds.includes(ticket.id) ? memberUnreadCount(ticket) : 0;
                 return (
                   <li key={ticket.id}>

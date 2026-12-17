@@ -1,5 +1,6 @@
-// Team inbox reads live in the browser: opening a conversation clears it from this
-// administrator's inbox until the member writes again (a new latest message id).
+// Team inbox reads live in the browser: a conversation leaves this administrator's
+// inbox only after the team replies to it, not when it is opened. The member writing
+// again (a new latest message id) brings it back.
 export type AdminInboxReads = Record<string, string>;
 
 const STORAGE_KEY = "ngabo:admin-inbox-reads";

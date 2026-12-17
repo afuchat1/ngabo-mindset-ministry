@@ -14,7 +14,7 @@ import { useAdminPlatformData } from "@/components/member-platform/use-platform"
 import { AdminEventsPage } from "@/components/member-platform/admin-events-page";
 import { AdminRemindersPage } from "@/components/member-platform/admin-reminders-page";
 import { getAdminInbox } from "@/lib/member-platform.functions";
-import { loadAdminInboxReads, markAdminInboxRead, onAdminInboxReadsChange, type AdminInboxReads } from "@/components/member-platform/inbox-reads";
+import { loadAdminInboxReads, onAdminInboxReadsChange, type AdminInboxReads } from "@/components/member-platform/inbox-reads";
 
 type AdminSection = "overview" | "events" | "reminders" | "members" | "support" | "courses" | "quizzes" | "network" | "products" | "photos" | "updates" | "profile";
 const items: Array<{ id: AdminSection; label: string; icon: typeof LayoutDashboard; href: string }> = [
@@ -65,7 +65,7 @@ function AdminWorkspaceHeader({ active }: { active: AdminSection }) {
     setAdminReads(loadAdminInboxReads());
     return onAdminInboxReadsChange(() => setAdminReads(loadAdminInboxReads()));
   }, []);
-  // Only unread items stay in the inbox: opening a conversation clears it right away.
+  // Only unread items stay in the inbox: a conversation clears once the team replies to it.
   const unreadMessages = (inboxQuery.data?.items ?? []).filter(item => adminReads[item.ticket_id] !== item.id);
   const unreadNotifications = (notificationsQuery.data ?? []).filter((item: any) => !item.read_at);
   const inboxItems = [
@@ -77,7 +77,6 @@ function AdminWorkspaceHeader({ active }: { active: AdminSection }) {
   ].sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at)).slice(0, 12);
   const unreadCount = unreadMessages.length + unreadNotifications.length;
   function openSupportTicket(item: { id: string; ticket_id: string }) {
-    setAdminReads(markAdminInboxRead(item.ticket_id, item.id));
     setOpenMenu(null);
     void navigate({ to: "/admin/$section", params: { section: "support" }, search: { ticket: item.ticket_id } });
   }

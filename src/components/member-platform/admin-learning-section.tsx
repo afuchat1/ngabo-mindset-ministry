@@ -44,7 +44,6 @@ import { supabase } from "@/integrations/supabase/client";
 import "./workspace.css";
 import { AdminNetworkGroups } from "./network-groups";
 import { SupportChatWorkspace } from "./support-chat";
-import { latestMemberMessageId, markAdminInboxRead } from "./inbox-reads";
 import { DeveloperCredit } from '@/components/developer-credit';
 import { MemberSupportButton, MemberAccountActivity } from './member-account-activity';
 
@@ -293,10 +292,6 @@ function AdminSupport({ tickets, initialTicketId }: { tickets: AdminTicket[]; in
       tickets={tickets}
       sending={reply.isPending}
       initialTicketId={initialTicketId}
-      onOpenTicket={ticket => {
-        const latestMessageId = latestMemberMessageId(ticket.messages);
-        if (latestMessageId) markAdminInboxRead(ticket.id, latestMessageId);
-      }}
       onSend={async input => { await reply.mutateAsync({ ticket_id: input.ticket_id, message: input.message, resolve: input.resolve ?? false }); }}
     />
   );
