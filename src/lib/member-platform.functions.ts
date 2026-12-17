@@ -6,6 +6,7 @@ import {
   courseSchema,
   memberProfileSchema,
   quizSchema,
+  chatAttachmentSchema,
   supportReplySchema,
   supportTicketSchema,
   type Course,
@@ -14,6 +15,21 @@ import {
   type SupportTicket,
 } from '@/lib/member-platform';
 import { sendPlatformEmail, sendSupportTeamEmail } from '@/lib/platform-email';
+
+// Attachment values are written to the message row; a message may be a file alone.
+function attachmentParams(attachment?: { path: string; name: string; mime: string; size: number } | null) {
+  return {
+    p_attachment_path: attachment?.path ?? null,
+    p_attachment_name: attachment?.name ?? null,
+    p_attachment_mime: attachment?.mime ?? null,
+    p_attachment_size: attachment?.size ?? null,
+  };
+}
+
+// Emails and previews still need words for a file-only message.
+function messageSummary(message: string, attachment?: { name: string } | null) {
+  return message.trim() || (attachment ? `Shared a file: ${attachment.name}` : '');
+}
 
 async function loadProfile(supabase: any, userId: string) {
   const { data, error } = await supabase
@@ -66,7 +82,7 @@ export const getAdminInbox = createServerFn({ method: 'GET' })
 
     const [messagesResult, profilesResult] = await Promise.all([
       context.supabase.from('support_messages')
-        .select('id,ticket_id,body,created_at,sender_role')
+        .select('id,ticket_id,body,attachment_name,created_at,sender_role')
         .in('ticket_id', ticketIds)
         .order('created_at', { ascending: false })
         .limit(500),
@@ -92,7 +108,7 @@ export const getAdminInbox = createServerFn({ method: 'GET' })
         id: message.id,
         ticket_id: ticket.id,
         subject: ticket.subject,
-        body: `${profile ? `${profile.first_name} ${profile.last_name}`.trim() : 'Member'} · ${reference}: ${message.body}`,
+        body: `${profile ? `${profile.first_name} ${profile.last_name}`.trim() : 'Member'} · ${reference}: ${messageSummary(message.body, message.attachment_name ? { name: message.attachment_name } : null)}`,
         created_at: message.created_at,
         is_unread: true,
       }];
@@ -288,6 +304,7 @@ export const createMemberSupportTicket = createServerFn({ method: 'POST' })
     const { data: ticketId, error } = await context.supabase.rpc('create_member_support_ticket', {
       p_subject: data.subject,
       p_message: data.message,
+      ...attachmentParams(data.attachment),
     });
     if (error || !ticketId) throw new Error('Could not create support ticket.');
     const { data: ticket, error: ticketLookupError } = await context.supabase
@@ -305,7 +322,7 @@ export const createMemberSupportTicket = createServerFn({ method: 'POST' })
       }),
       sendSupportTeamEmail(context.supabase, ticketId,
         `New support request · ${ticketReference}`,
-        `A member has created a support request.\n\nTicket: ${ticketReference}\nMember: ${profile.first_name} ${profile.last_name} (${profile.email})\nSubject: ${ticket.subject}\n\nMessage: ${data.message}\n\nPlease sign in to the NGABO admin dashboard to respond.`,
+        `A member has created a support request.\n\nTicket: ${ticketReference}\nMember: ${profile.first_name} ${profile.last_name} (${profile.email})\nSubject: ${ticket.subject}\n\nMessage: ${messageSummary(data.message, data.attachment)}\n\nPlease sign in to the NGABO admin dashboard to respond.`,
       ),
     ]);
     return { ticket_id: ticketId, email: memberEmail, support_email: supportEmail };
@@ -315,13 +332,18 @@ export const replyToMemberSupportTicket = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator(input => z.object({
     ticket_id: z.string().uuid(),
-    message: z.string().trim().min(1).max(5000),
+    message: z.string().trim().max(5000).default(''),
+    attachment: chatAttachmentSchema.nullish(),
+  }).refine(input => input.message.length > 0 || Boolean(input.attachment), {
+    message: 'Add a message or a file.',
+    path: ['message'],
   }).parse(input))
   .handler(async ({ data, context }) => {
     const profile = await requireMemberSupportAccess(context);
     const { error } = await context.supabase.rpc('reply_to_member_support_ticket', {
       p_ticket_id: data.ticket_id,
       p_message: data.message,
+      ...attachmentParams(data.attachment),
     });
     if (error) throw new Error('Could not send your reply.');
     const { data: ticket, error: ticketError } = await context.supabase
@@ -342,7 +364,7 @@ export const replyToMemberSupportTicket = createServerFn({ method: 'POST' })
       }),
       sendSupportTeamEmail(context.supabase, data.ticket_id,
         `Member replied · ${ticketReference}`,
-        `A member has replied to a support ticket.\n\nTicket: ${ticketReference}\nMember: ${profile.first_name} ${profile.last_name} (${profile.email})\nSubject: ${ticket.subject}\n\nReply: ${data.message}\n\nPlease sign in to the NGABO admin dashboard to continue the conversation.`,
+        `A member has replied to a support ticket.\n\nTicket: ${ticketReference}\nMember: ${profile.first_name} ${profile.last_name} (${profile.email})\nSubject: ${ticket.subject}\n\nReply: ${messageSummary(data.message, data.attachment)}\n\nPlease sign in to the NGABO admin dashboard to continue the conversation.`,
       ),
     ]);
     return { sent: true, email: memberEmail, support_email: supportEmail };
@@ -526,6 +548,7 @@ export const replyToSupportTicketAsAdmin = createServerFn({ method: 'POST' })
       p_ticket_id: data.ticket_id,
       p_message: data.message,
       p_resolve: data.resolve ?? false,
+      ...attachmentParams(data.attachment),
     });
     if (error) throw new Error('Could not send support reply.');
 
@@ -549,8 +572,8 @@ export const replyToSupportTicketAsAdmin = createServerFn({ method: 'POST' })
         ? `Support ticket resolved · ${ticketReference}`
         : `New support reply · ${ticketReference}`,
       message: resolved
-        ? `Hello ${profile.first_name},\n\nOur support team has marked ticket ${ticketReference} as resolved.\n\nSubject: ${ticket.subject}\n\nTeam response: ${data.message}\n\nIf you still need help, reply from your NGABO member dashboard or open a new support request.`
-        : `Hello ${profile.first_name},\n\nOur support team has replied to ticket ${ticketReference}.\n\nSubject: ${ticket.subject}\n\nTeam response: ${data.message}\n\nSign in to your NGABO member dashboard to continue the conversation.`,
+        ? `Hello ${profile.first_name},\n\nOur support team has marked ticket ${ticketReference} as resolved.\n\nSubject: ${ticket.subject}\n\nTeam response: ${messageSummary(data.message, data.attachment)}\n\nIf you still need help, reply from your NGABO member dashboard or open a new support request.`
+        : `Hello ${profile.first_name},\n\nOur support team has replied to ticket ${ticketReference}.\n\nSubject: ${ticket.subject}\n\nTeam response: ${messageSummary(data.message, data.attachment)}\n\nSign in to your NGABO member dashboard to continue the conversation.`,
     });
     return { id: messageId, email };
   });
@@ -592,14 +615,19 @@ export const replyToSupportTeamTicket = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(input => z.object({
     ticket_id: z.string().uuid(),
-    message: z.string().trim().min(1).max(5000),
+    message: z.string().trim().max(5000).default(''),
     resolve: z.boolean().optional(),
+    attachment: chatAttachmentSchema.nullish(),
+  }).refine(input => input.message.length > 0 || Boolean(input.attachment), {
+    message: "Add a message or a file.",
+    path: ["message"],
   }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: messageId, error } = await context.supabase.rpc("support_team_reply_to_ticket", {
       p_ticket_id: data.ticket_id,
       p_message: data.message,
       p_resolve: data.resolve ?? false,
+      ...attachmentParams(data.attachment),
     });
     if (error) throw new Error("Could not send support reply.");
     const { data: tickets } = await context.supabase.rpc("support_team_list_tickets");
@@ -609,8 +637,8 @@ export const replyToSupportTeamTicket = createServerFn({ method: "POST" })
           to: ticket.member.email,
           subject: data.resolve ? `Support ticket resolved · #${String(ticket.ticket_number).padStart(6, "0")}` : `New support reply · #${String(ticket.ticket_number).padStart(6, "0")}`,
           message: data.resolve
-            ? `Hello ${ticket.member.first_name},\n\nOur support team has marked your request as resolved.\n\nSubject: ${ticket.subject}\n\nTeam response: ${data.message}\n\nIf you still need help, reply from your NGABO member dashboard.`
-            : `Hello ${ticket.member.first_name},\n\nOur support team has replied to your request.\n\nSubject: ${ticket.subject}\n\nTeam response: ${data.message}\n\nSign in to your NGABO member dashboard to continue the conversation.`,
+            ? `Hello ${ticket.member.first_name},\n\nOur support team has marked your request as resolved.\n\nSubject: ${ticket.subject}\n\nTeam response: ${messageSummary(data.message, data.attachment)}\n\nIf you still need help, reply from your NGABO member dashboard.`
+            : `Hello ${ticket.member.first_name},\n\nOur support team has replied to your request.\n\nSubject: ${ticket.subject}\n\nTeam response: ${messageSummary(data.message, data.attachment)}\n\nSign in to your NGABO member dashboard to continue the conversation.`,
         })
       : { sent: false as const, reason: "recipient_not_found" as const };
     return { id: messageId, email };

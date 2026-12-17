@@ -1,0 +1,97 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+
+export const CHAT_ATTACHMENT_BUCKET = "chat-attachments";
+export const MAX_CHAT_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+// Mirrors the bucket's allowed types, so the picker never offers a file storage rejects.
+export const CHAT_ATTACHMENT_ACCEPT =
+  "image/*,application/pdf,text/plain,.doc,.docx,.xls,.xlsx,.zip";
+
+export type ChatAttachment = {
+  path: string;
+  name: string;
+  mime: string;
+  size: number;
+};
+
+export type ChatAttachmentMeta = {
+  attachment_path?: string | null;
+  attachment_name?: string | null;
+  attachment_mime?: string | null;
+  attachment_size?: number | null;
+};
+
+export type ChatAttachmentScope =
+  { kind: "group"; id: string } | { kind: "ticket"; id: string } | { kind: "draft"; id: string };
+
+export function isImageAttachment(attachment: { mime?: string | null; name?: string | null }) {
+  if (attachment.mime?.startsWith("image/")) return true;
+  return /\.(png|jpe?g|gif|webp|avif|heic|heif|bmp)$/i.test(attachment.name ?? "");
+}
+
+/** List preview for a message that may carry only a file. */
+export function chatPreviewText(body?: string | null, attachmentName?: string | null) {
+  const text = body?.trim();
+  if (text) return text;
+  return attachmentName ? `📎 ${attachmentName}` : "";
+}
+
+export function formatAttachmentSize(bytes?: number | null) {
+  if (!bytes || bytes < 1) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+// Storage folders follow the bucket policies: group/<id>, support/<ticket id>, draft/<user id>.
+export function chatAttachmentFolder(scope: ChatAttachmentScope) {
+  if (scope.kind === "group") return `group/${scope.id}`;
+  if (scope.kind === "ticket") return `support/${scope.id}`;
+  return `draft/${scope.id}`;
+}
+
+function safeFileName(name: string) {
+  const cleaned = name
+    .normalize("NFKD")
+    .replace(/[^\w.-]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(-80);
+  return cleaned || "file";
+}
+
+export async function uploadChatAttachment(
+  file: File,
+  scope: ChatAttachmentScope,
+): Promise<ChatAttachment> {
+  if (file.size > MAX_CHAT_ATTACHMENT_BYTES) throw new Error("Files must be 10 MB or smaller.");
+  if (!file.size) throw new Error("That file is empty.");
+  const path = `${chatAttachmentFolder(scope)}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
+  const { error } = await supabase.storage.from(CHAT_ATTACHMENT_BUCKET).upload(path, file, {
+    contentType: file.type || "application/octet-stream",
+    upsert: false,
+  });
+  if (error) throw new Error(error.message);
+  return {
+    path,
+    name: file.name.slice(0, 160),
+    mime: file.type || "application/octet-stream",
+    size: file.size,
+  };
+}
+
+// Files are private, so each view asks for a short-lived link.
+export function useChatAttachmentUrl(path?: string | null) {
+  return useQuery({
+    queryKey: ["chat-attachment-url", path],
+    enabled: Boolean(path),
+    staleTime: 45 * 60 * 1000,
+    queryFn: async () => {
+      const { data, error } = await supabase.storage
+        .from(CHAT_ATTACHMENT_BUCKET)
+        .createSignedUrl(path as string, 60 * 60);
+      if (error || !data?.signedUrl) throw error ?? new Error("Could not open this file.");
+      return data.signedUrl;
+    },
+  });
+}

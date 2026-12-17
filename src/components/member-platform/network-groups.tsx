@@ -6,10 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { GroupChatWorkspace } from "./chat-kit";
+import { AttachmentPicker, MessageAttachment } from "./chat-attachment";
+import type { ChatAttachment, ChatAttachmentMeta } from "./chat-attachments";
 import { MemberPicker, useApprovedMembers } from "./private-group-picker";
 
 type Group = { id: string; name: string; description: string; is_active: boolean; created_at: string; is_private?: boolean; member_count?: number; joined?: boolean };
-type Message = { id: string; group_id: string; user_id: string; body: string; created_at: string; sender_name?: string };
+type Message = { id: string; group_id: string; user_id: string; body: string; created_at: string; sender_name?: string } & ChatAttachmentMeta;
 
 const db = supabase as any;
 
@@ -123,13 +125,14 @@ export function MemberNetworkPage() {
   const client=useQueryClient();
   const [selected,setSelected]=useState<string|null>(null);
   const [draft,setDraft]=useState("");
+  const [attachment,setAttachment]=useState<ChatAttachment|null>(null);
   const [sending,setSending]=useState(false);
   const groups=useQuery({queryKey:["network-groups"],queryFn:async()=>{const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error("Sign in again.");const [{data:all,error:a},{data:mine,error:m}]=await Promise.all([db.from("network_groups").select("id,name,description,is_active,created_at").eq("is_active",true).order("name"),db.from("network_group_members").select("group_id").eq("user_id",user.id)]);if(a||m)throw a||m;const joined=new Set((mine??[]).map((x:any)=>x.group_id));return (all??[]).map((g:Group)=>({...g,joined:joined.has(g.id)})) as Group[];},refetchInterval:20000});
-  const messages=useQuery({queryKey:["network-messages",selected],enabled:Boolean(selected),queryFn:async()=>{const {data,error}=await db.from("network_group_messages").select("id,group_id,user_id,body,created_at").eq("group_id",selected).order("created_at",{ascending:true}).limit(100);if(error)throw error;return data as Message[];},refetchInterval:5000});
+  const messages=useQuery({queryKey:["network-messages",selected],enabled:Boolean(selected),queryFn:async()=>{const {data,error}=await db.from("network_group_messages").select("id,group_id,user_id,body,created_at,attachment_path,attachment_name,attachment_mime,attachment_size").eq("group_id",selected).order("created_at",{ascending:true}).limit(100);if(error)throw error;return data as Message[];},refetchInterval:5000});
   useEffect(()=>{if(!selected)return;const channel=supabase.channel("network-group-"+selected).on("postgres_changes",{event:"*",schema:"public",table:"network_group_messages",filter:"group_id=eq."+selected},()=>void client.invalidateQueries({queryKey:["network-messages",selected]})).subscribe();return()=>{void supabase.removeChannel(channel);};},[selected,client]);
   async function join(group:Group){const {data:{user}}=await supabase.auth.getUser();if(!user)return;const {error}=await db.from("network_group_members").insert({group_id:group.id,user_id:user.id});if(error&&error.code!=="23505"){window.alert(error.message);return;}await client.invalidateQueries({queryKey:["network-groups"]});setSelected(group.id);}
   async function leave(group:Group){const {data:{user}}=await supabase.auth.getUser();if(!user)return;const {error}=await db.from("network_group_members").delete().eq("group_id",group.id).eq("user_id",user.id);if(error){window.alert(error.message);return;}setSelected(null);await client.invalidateQueries({queryKey:["network-groups"]});}
-  async function send(event:FormEvent){event.preventDefault();if(!selected||!draft.trim())return;setSending(true);const {data:{user}}=await supabase.auth.getUser();if(!user){setSending(false);return;}const {error}=await db.from("network_group_messages").insert({group_id:selected,user_id:user.id,body:draft.trim()});if(error)window.alert(error.message);else{setDraft("");await client.invalidateQueries({queryKey:["network-messages",selected]});}setSending(false);}
+  async function send(event:FormEvent){event.preventDefault();if(!selected)return;const body=draft.trim();const files=attachment;if(!body&&!files)return;setSending(true);const {data:{user}}=await supabase.auth.getUser();if(!user){setSending(false);return;}const {error}=await db.from("network_group_messages").insert({group_id:selected,user_id:user.id,body,...(files?{attachment_path:files.path,attachment_name:files.name,attachment_mime:files.mime,attachment_size:files.size}:{})});if(error)window.alert(error.message);else{setDraft("");setAttachment(null);await client.invalidateQueries({queryKey:["network-messages",selected]});}setSending(false);}
   const active=groups.data?.find(g=>g.id===selected);
   return (
     <div className="space-y-6">
@@ -155,7 +158,7 @@ export function MemberNetworkPage() {
                   <div className="mt-3 flex gap-2">
                     {group.joined ? (
                       <>
-                        <Button size="sm" onClick={() => setSelected(group.id)}><MessageCircle size={14} />Open chat</Button>
+                        <Button size="sm" onClick={() => { setSelected(group.id); setAttachment(null); }}><MessageCircle size={14} />Open chat</Button>
                         <Button size="sm" variant="outline" onClick={() => void leave(group)}>Leave</Button>
                       </>
                     ) : (
@@ -184,7 +187,8 @@ export function MemberNetworkPage() {
             ) : messages.data?.length ? (
               messages.data.map((message) => (
                 <article key={message.id} className="max-w-[90%] rounded-lg bg-muted px-3 py-2">
-                  <p className="whitespace-pre-wrap break-words text-sm text-foreground">{message.body}</p>
+                  {message.attachment_path && <MessageAttachment attachment={message} />}
+                  {message.body.trim() && <p className="whitespace-pre-wrap break-words text-sm text-foreground">{message.body}</p>}
                   <time className="mt-1 block text-[13px] text-muted-foreground">{new Date(message.created_at).toLocaleString()}</time>
                 </article>
               ))
@@ -192,9 +196,10 @@ export function MemberNetworkPage() {
               <p className="py-6 text-center text-sm text-muted-foreground">Start the conversation.</p>
             )}
           </div>
-          <form onSubmit={send} className="flex min-w-0 gap-2">
+          <form onSubmit={send} className="flex min-w-0 items-end gap-2">
+            <AttachmentPicker scope={{ kind: "group", id: active.id }} value={attachment} onChange={setAttachment} disabled={sending} />
             <Input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={3000} placeholder="Write a message…" aria-label="Group message" />
-            <Button type="submit" size="icon" disabled={sending || !draft.trim()} aria-label="Send message"><Send size={16} /></Button>
+            <Button type="submit" size="icon" disabled={sending || (!draft.trim() && !attachment)} aria-label="Send message"><Send size={16} /></Button>
           </form>
         </section>
       )}

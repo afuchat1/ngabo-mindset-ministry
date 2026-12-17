@@ -10,13 +10,14 @@ import { DeveloperCredit } from '@/components/developer-credit';
 import { TeamMemberDirectory } from './member-account-activity';
 import { SupportChatWorkspace } from "./support-chat";
 import { GroupChatWorkspace } from "./chat-kit";
+import type { ChatAttachment } from "./chat-attachments";
 
 export function SupportTeamDashboard() {
   const navigate = useNavigate();
   const client = useQueryClient();
   const query = useQuery({ queryKey: ["support-team", "tickets"], queryFn: () => getSupportTeamDashboard(), refetchInterval: 15000 });
   const reply = useMutation({
-    mutationFn: (input: { ticket_id: string; message: string; resolve: boolean }) => replyToSupportTeamTicket({ data: input }),
+    mutationFn: (input: { ticket_id: string; message: string; resolve: boolean; attachment?: ChatAttachment | null }) => replyToSupportTeamTicket({ data: input }),
     onSuccess: async () => { await client.invalidateQueries({ queryKey: ["support-team", "tickets"] }); },
   });
   const tickets = (query.data ?? []) as SupportTeamTicket[];
@@ -48,7 +49,7 @@ export function SupportTeamDashboard() {
         tickets={tickets}
         isPending={query.isPending}
         sending={reply.isPending}
-        onSend={async input => { await reply.mutateAsync({ ticket_id: input.ticket_id, message: input.message, resolve: input.resolve ?? false }); }}
+        onSend={async input => { await reply.mutateAsync({ ticket_id: input.ticket_id, message: input.message, resolve: input.resolve ?? false, attachment: input.attachment ?? null }); }}
       />
       <div className="mt-10">
         <GroupChatWorkspace heading="Network conversations" detail="Shared group chats with members" />

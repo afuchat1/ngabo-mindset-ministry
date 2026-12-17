@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink, Link2, Lock, MoreVertical, Send, UsersRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { loadChatReads, markChatRead, onChatReadsChange, unreadCount } from "./chat-reads";
+import { AttachmentPicker, MessageAttachment } from "./chat-attachment";
+import { chatPreviewText, type ChatAttachment, type ChatAttachmentMeta } from "./chat-attachments";
 import "./chat-app.css";
 
 const db = supabase as any;
@@ -185,17 +187,20 @@ export function MessageBubble({
   body,
   createdAt,
   pending = false,
+  attachment,
 }: {
   mine: boolean;
   sender?: string | undefined;
   body: string;
   createdAt: string;
   pending?: boolean | undefined;
+  attachment?: ChatAttachmentMeta | undefined;
 }) {
   return (
     <div className={`chat-bubble ${mine ? "is-mine" : "is-theirs"}`}>
       {!mine && sender && <span className="chat-sender">{sender}</span>}
-      <ChatText body={body} />
+      {attachment?.attachment_path && <MessageAttachment attachment={attachment} />}
+      {body.trim() ? <ChatText body={body} /> : null}
       <time className="chat-time">{pending ? "Sending…" : new Date(createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
     </div>
   );
@@ -211,10 +216,16 @@ type NetworkGroup = {
   description: string;
   is_private?: boolean;
   created_at?: string;
-  last?: { body: string; created_at: string };
-  messages?: Array<{ body: string; created_at: string; user_id: string }>;
+  last?: { body: string; attachment_name?: string | null; created_at: string };
+  messages?: Array<{ body: string; attachment_name?: string | null; created_at: string; user_id: string }>;
 };
-type NetworkMessage = { id: string; user_id: string; body: string; created_at: string; pending?: boolean };
+type NetworkMessage = {
+  id: string;
+  user_id: string;
+  body: string;
+  created_at: string;
+  pending?: boolean;
+} & ChatAttachmentMeta;
 
 const groupsKey = ["chat-kit-groups"];
 
@@ -223,6 +234,7 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
   const [me, setMe] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [attachment, setAttachment] = useState<ChatAttachment | null>(null);
   const [reads, setReads] = useState(() => loadChatReads());
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -235,10 +247,10 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
       const { data, error } = await db.from("network_groups").select("*").eq("is_active", true).order("name");
       if (error) throw error;
       const ids = (data ?? []).map((group: { id: string }) => group.id);
-      const last = new Map<string, { body: string; created_at: string }>();
-      const byGroup = new Map<string, Array<{ body: string; created_at: string; user_id: string }>>();
+      const last = new Map<string, { body: string; attachment_name?: string | null; created_at: string }>();
+      const byGroup = new Map<string, Array<{ body: string; attachment_name?: string | null; created_at: string; user_id: string }>>();
       if (ids.length) {
-        const { data: rows } = await db.from("network_group_messages").select("group_id,body,created_at,user_id").in("group_id", ids).order("created_at", { ascending: false }).limit(300);
+        const { data: rows } = await db.from("network_group_messages").select("group_id,body,attachment_name,created_at,user_id").in("group_id", ids).order("created_at", { ascending: false }).limit(300);
         for (const row of rows ?? []) {
           if (!last.has(row.group_id)) last.set(row.group_id, row);
           byGroup.set(row.group_id, [...(byGroup.get(row.group_id) ?? []), row]);
@@ -258,7 +270,7 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
     staleTime: 5_000,
     refetchInterval: 8_000,
     queryFn: async (): Promise<NetworkMessage[]> => {
-      const { data, error } = await db.from("network_group_messages").select("id,user_id,body,created_at").eq("group_id", selected).order("created_at", { ascending: false }).limit(150);
+      const { data, error } = await db.from("network_group_messages").select("id,user_id,body,created_at,attachment_path,attachment_name,attachment_mime,attachment_size").eq("group_id", selected).order("created_at", { ascending: false }).limit(150);
       if (error) throw error;
       return (data ?? []).reverse();
     },
@@ -285,14 +297,23 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
   async function send(event?: FormEvent) {
     event?.preventDefault();
     const body = draft.trim();
-    if (!body || !me || !selected) return;
+    if (!me || !selected || (!body && !attachment)) return;
+    const files = attachment;
     setDraft("");
-    const temp: NetworkMessage = { id: "tmp-" + Date.now(), user_id: me, body, created_at: new Date().toISOString(), pending: true };
+    setAttachment(null);
+    const temp: NetworkMessage = {
+      id: "tmp-" + Date.now(), user_id: me, body, created_at: new Date().toISOString(), pending: true,
+      ...(files ? { attachment_path: files.path, attachment_name: files.name, attachment_mime: files.mime, attachment_size: files.size } : {}),
+    };
     client.setQueryData<NetworkMessage[]>(messagesKey, old => [...(old ?? []), temp]);
-    const { error } = await db.from("network_group_messages").insert({ group_id: selected, user_id: me, body });
+    const { error } = await db.from("network_group_messages").insert({
+      group_id: selected, user_id: me, body,
+      ...(files ? { attachment_path: files.path, attachment_name: files.name, attachment_mime: files.mime, attachment_size: files.size } : {}),
+    });
     if (error) {
       client.setQueryData<NetworkMessage[]>(messagesKey, old => (old ?? []).filter(item => item.id !== temp.id));
       setDraft(body);
+      setAttachment(files);
       window.alert(error.message);
       return;
     }
@@ -319,7 +340,7 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
               const unread = unreadCount(group.messages ?? [], reads[group.id], me);
               return (
                 <li key={group.id}>
-                  <button type="button" className={`chat-row w-full text-left ${unread ? "is-unread" : ""}`} onClick={() => { setSelected(group.id); setDraft(""); }}>
+                  <button type="button" className={`chat-row w-full text-left ${unread ? "is-unread" : ""}`} onClick={() => { setSelected(group.id); setDraft(""); setAttachment(null); }}>
                     <ChatAvatar icon={UsersRound} />
                     <span className="chat-row-main">
                       <span className="chat-row-top">
@@ -329,7 +350,7 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
                         </strong>
                         {group.last && <time>{chatTime(group.last.created_at)}</time>}
                       </span>
-                      <span className="chat-row-preview">{group.last?.body ?? group.description ?? "No messages yet"}</span>
+                      <span className="chat-row-preview">{chatPreviewText(group.last?.body, group.last?.attachment_name) || group.description || "No messages yet"}</span>
                     </span>
                     {unread > 0 && <span className="chat-unread-count" aria-label={`${unread} unread ${unread === 1 ? "message" : "messages"}`}>{unread > 99 ? "99+" : unread}</span>}
                   </button>
@@ -341,14 +362,15 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
       {manage}
       {active && (
         <ChatRoomShell
-          onBack={() => setSelected(null)}
+          onBack={() => { setSelected(null); setAttachment(null); }}
           title={active.name}
           subtitle={active.description || "Community group chat"}
           avatar={<ChatAvatar icon={UsersRound} />}
           composer={
             <form className="chat-composer" onSubmit={send}>
+              <AttachmentPicker scope={{ kind: "group", id: active.id }} value={attachment} onChange={setAttachment} />
               <textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={onKey} rows={1} maxLength={3000} placeholder="Message" aria-label="Group message" />
-              <button type="submit" disabled={!draft.trim()} aria-label="Send message"><Send size={18} /></button>
+              <button type="submit" disabled={!draft.trim() && !attachment} aria-label="Send message"><Send size={18} /></button>
             </form>
           }
         >
@@ -362,7 +384,7 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
               return (
                 <div key={message.id} className="contents">
                   {newDay && <ChatDay value={message.created_at} />}
-                  <MessageBubble mine={mine} sender={mine ? undefined : "Member"} body={message.body} createdAt={message.created_at} pending={message.pending} />
+                  <MessageBubble mine={mine} sender={mine ? undefined : "Member"} body={message.body} createdAt={message.created_at} pending={message.pending} attachment={message} />
                 </div>
               );
             })}

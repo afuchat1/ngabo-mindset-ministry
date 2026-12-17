@@ -15,10 +15,13 @@ import {
 } from "./use-platform";
 import { ErrorState, LoadingState, MemberWorkspace, StatusPill } from "./shared";
 import { ChatAvatar, ChatDay, ChatRoomMenu, ChatRoomShell, MessageBubble, chatTime } from "./chat-kit";
+import { AttachmentPicker } from "./chat-attachment";
+import { chatPreviewText, type ChatAttachment, type ChatAttachmentMeta } from "./chat-attachments";
 import { latestMemberMessageId, markAdminInboxRead } from "./inbox-reads";
+import { supabase } from "@/integrations/supabase/client";
 import "./workspace.css";
 
-export type SupportChatMessage = { id: string; sender_role: string; body: string; created_at: string };
+export type SupportChatMessage = { id: string; sender_role: string; body: string; created_at: string } & ChatAttachmentMeta;
 
 export type SupportChatTicket = {
   id: string;
@@ -31,7 +34,7 @@ export type SupportChatTicket = {
   messages: SupportChatMessage[];
 };
 
-type ReplyInput = { ticket_id: string; message: string; resolve?: boolean };
+type ReplyInput = { ticket_id: string; message: string; resolve?: boolean; attachment?: ChatAttachment | null };
 
 function ticketReference(ticket: SupportChatTicket) {
   return `#${String(ticket.ticket_number).padStart(6, "0")}`;
@@ -92,6 +95,7 @@ export function SupportChatWorkspace({
   const staff = viewer === "staff";
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [attachment, setAttachment] = useState<ChatAttachment | null>(null);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<"all" | "open" | "closed">("all");
   const [search, setSearch] = useState("");
@@ -115,6 +119,7 @@ export function SupportChatWorkspace({
   function openTicket(ticket: SupportChatTicket) {
     setActiveId(ticket.id);
     setDraft("");
+    setAttachment(null);
     setError("");
     onOpenTicket?.(ticket);
   }
@@ -138,12 +143,13 @@ export function SupportChatWorkspace({
 
   async function sendReply(event: FormEvent) {
     event.preventDefault();
-    if (!active || !draft.trim()) return;
+    if (!active || (!draft.trim() && !attachment)) return;
     setError("");
     try {
-      await onSend({ ticket_id: active.id, message: draft.trim() });
+      await onSend({ ticket_id: active.id, message: draft.trim(), attachment });
       markReplied(active);
       setDraft("");
+      setAttachment(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send this reply.");
     }
@@ -204,7 +210,7 @@ export function SupportChatWorkspace({
                             {ticket.status === "resolved" && <span className="chat-row-tag">Closed</span>}
                           </span>
                         </span>
-                        <span className="chat-row-preview">{last ? `${isTeamMessage(last.sender_role) ? "NGABO team: " : ""}${last.body}` : ticket.subject}</span>
+                        <span className="chat-row-preview">{last ? `${isTeamMessage(last.sender_role) ? "NGABO team: " : ""}${chatPreviewText(last.body, last.attachment_name)}` : ticket.subject}</span>
                       </span>
                       {unread > 0 && <span className="chat-unread-count" aria-label={`${unread} unread ${unread === 1 ? "message" : "messages"}`}>{unread > 99 ? "99+" : unread}</span>}
                     </button>
@@ -240,8 +246,9 @@ export function SupportChatWorkspace({
             ? <div className="chat-closed"><CheckCircle2 size={16} /> Conversation closed</div>
             : (
               <form className="chat-composer" onSubmit={sendReply}>
+                <AttachmentPicker scope={{ kind: "ticket", id: active.id }} value={attachment} onChange={setAttachment} disabled={sending} />
                 <textarea value={draft} onChange={event => setDraft(event.target.value)} rows={1} maxLength={5000} placeholder="Message" aria-label={staff ? "Reply to the member" : "Reply to the NGABO team"} />
-                <button type="submit" disabled={sending || !draft.trim()} aria-label="Send message"><Send size={18} /></button>
+                <button type="submit" disabled={sending || (!draft.trim() && !attachment)} aria-label="Send message"><Send size={18} /></button>
               </form>
             )}
         >
@@ -259,6 +266,7 @@ export function SupportChatWorkspace({
                     sender={teamMessage ? "NGABO team" : staff ? memberName(active) : undefined}
                     body={message.body}
                     createdAt={message.created_at}
+                    attachment={message}
                   />
                 </div>
               );
@@ -298,16 +306,21 @@ export function MemberSupportChat({ pendingAccess = false, ticketId }: { pending
   const [createOpen, setCreateOpen] = useState(false);
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
+  const [attachment, setAttachment] = useState<ChatAttachment | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const tickets = (query.data ?? []) as SupportChatTicket[];
+
+  useEffect(() => { void supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null)); }, []);
 
   async function createTicket(event: FormEvent) {
     event.preventDefault();
     setError("");
     try {
-      await create.mutateAsync({ subject, message });
+      await create.mutateAsync({ subject, message, attachment });
       setSubject("");
       setMessage("");
+      setAttachment(null);
       setCreateOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create your support request.");
@@ -333,7 +346,7 @@ export function MemberSupportChat({ pendingAccess = false, ticketId }: { pending
         onOpenTicket={ticket => { void markInboxTicketRead.mutateAsync(ticket.id).catch(() => undefined); }}
         onNewRequest={() => { setError(""); setCreateOpen(true); }}
         newRequestLabel="New request"
-        onSend={async input => { await reply.mutateAsync({ ticket_id: input.ticket_id, message: input.message }); }}
+        onSend={async input => { await reply.mutateAsync({ ticket_id: input.ticket_id, message: input.message, attachment: input.attachment ?? null }); }}
       />
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="mp-modal-content sm:max-w-lg">
@@ -343,11 +356,17 @@ export function MemberSupportChat({ pendingAccess = false, ticketId }: { pending
           </DialogHeader>
           <form className="mp-form-stack" onSubmit={createTicket}>
             <div className="mp-field"><Label htmlFor="support-subject">Subject</Label><Input id="support-subject" required minLength={1} maxLength={160} value={subject} onChange={event => setSubject(event.target.value)} placeholder="What can we help with?" /></div>
-            <div className="mp-field"><Label htmlFor="support-message">Message</Label><Textarea id="support-message" required maxLength={5000} value={message} onChange={event => setMessage(event.target.value)} placeholder="Add the details our team should know…" /></div>
+            <div className="mp-field"><Label htmlFor="support-message">Message</Label><Textarea id="support-message" maxLength={5000} value={message} onChange={event => setMessage(event.target.value)} placeholder="Add the details our team should know…" /></div>
+            {userId && (
+              <div className="chat-attach-row">
+                <AttachmentPicker scope={{ kind: "draft", id: userId }} value={attachment} onChange={setAttachment} disabled={create.isPending} />
+                <span className="chat-attach-hint">Add a screenshot or a file (up to 10 MB)</span>
+              </div>
+            )}
             {error && <p className="mp-form-error" role="alert">{error}</p>}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
-              <Button className="mp-btn-primary" disabled={create.isPending}>{create.isPending ? "Sending…" : "Send request"} <Send size={14} /></Button>
+              <Button className="mp-btn-primary" disabled={create.isPending || (!message.trim() && !attachment)}>{create.isPending ? "Sending…" : "Send request"} <Send size={14} /></Button>
             </div>
           </form>
         </DialogContent>

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ChatAttachment } from "./chat-attachments";
 import {
   archiveAdminCourse,
   archiveAdminQuiz,
@@ -99,7 +100,7 @@ export function useSubmitMemberQuiz() {
 export function useCreateMemberSupportTicket() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: { subject: string; message: string }) =>
+    mutationFn: (input: { subject: string; message: string; attachment?: ChatAttachment | null }) =>
       createMemberSupportTicket({ data: input }),
     onSuccess: async () => {
       await Promise.all([
@@ -113,7 +114,7 @@ export function useCreateMemberSupportTicket() {
 export function useReplyToMemberSupportTicket() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: { ticket_id: string; message: string }) =>
+    mutationFn: (input: { ticket_id: string; message: string; attachment?: ChatAttachment | null }) =>
       replyToMemberSupportTicket({ data: input }),
     onSuccess: async () => {
       await Promise.all([
@@ -195,7 +196,7 @@ export function useArchiveAdminQuiz() {
 export function useReplyToSupportTicketAsAdmin() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: { ticket_id: string; message: string; resolve?: boolean }) =>
+    mutationFn: (input: { ticket_id: string; message: string; resolve?: boolean; attachment?: ChatAttachment | null }) =>
       replyToSupportTicketAsAdmin({ data: input }),
     onSuccess: async () => {
       await Promise.all([
