@@ -6,8 +6,8 @@ The app sends approval and support messages through Resend from `updates@ngabomm
 
 Configure these server environment values in both environments that run the application:
 
-- `RESEND_API_KEY` — a Resend API key, stored as a secret.
-- `RESEND_FROM_EMAIL` — `updates@ngabomma.org`.
+- `RESEND_API_KEY` — a Resend API key, stored as a secret. The edge function cannot work without it.
+- `RESEND_FROM_EMAIL` — optional; the function already defaults to `NGABO (MMA) <updates@ngabomma.org>`, so set it only to change the sender.
 
 Replit currently has the API key and sender address. Vercel has a separate environment-variable store; add both there for production mail to work and redeploy after saving them.
 
@@ -28,28 +28,28 @@ Supabase Auth sends the signup verification link. To use the verified Resend dom
 
 ## How approval and decline emails are sent
 
-Account status emails come from the database, not from the dashboard request. Migration
-`supabase/migrations/20261216120000_member_approval_email_trigger.sql` adds an
-`after update of status` trigger on `member_approvals`: any change into `approved` or
-`rejected` posts to the `platform-email` edge function through `pg_net`, so a status
-change made in the dashboard, in the Supabase table editor or by SQL all notify the
-member.
+Account status emails are sent from the administrator's dashboard request, which is the
+only caller that can present a signed-in user token to the `platform-email` edge
+function. `reviewMemberApproval` updates `member_approvals`, reads the member's address
+from `member_profiles`, sends the message through the function, and returns the
+delivery result so the member dialog can say whether the email was sent or why not. A
+mail failure never blocks the approval itself.
 
-The same migration adds `rejection_reason` (up to 500 characters). An administrator
-enters it when declining, the decline email includes it, and the member sees it on
-`/pending-approval`.
+Migration `supabase/migrations/20261216120000_member_approval_email_trigger.sql`
+originally queued these emails from an `after update of status` trigger on
+`member_approvals`. That trigger is removed by
+`supabase/migrations/20261217130000_approval_email_from_dashboard.sql`: the database
+can only present the project's public key, which the function gateway rejects with
+`Invalid JWT`, so no status email was ever delivered that way. The trigger migration
+also adds `rejection_reason` (up to 500 characters); an administrator enters it when
+declining, the decline email includes it, and the member sees it on
+`/pending-approval`. The notification columns stay for delivery history.
 
-Apply the migration to project `iethyrkvhonpzzhsieay` before deploying this code:
+Apply both migrations to project `iethyrkvhonpzzhsieay` before deploying this code:
 
 ```sh
 supabase db push --project-ref iethyrkvhonpzzhsieay
 ```
-
-The trigger needs the `pg_net` extension (created by the migration) and stores the
-outcome in `member_approvals.notification_status` / `notification_error`. The
-`member_approval_email_result()` RPC reads the function's answer back from
-`net._http_response` so the member dialog can say whether the email was sent, is on
-its way, or failed. A mail failure never blocks the approval itself.
 
 ## If approval emails do not arrive
 
