@@ -25,7 +25,9 @@ export async function sendPlatformEmail(
       body: { kind: 'member', to, subject, message },
     });
     if (error || data?.sent !== true) {
-      console.error('NGABO member email was not accepted by platform-email', error ?? data?.reason);
+      // A rejected send is reported to the administrator who triggered it, so this
+      // stays a one-line warning instead of an error with a stack trace.
+      console.warn(`NGABO member email was not accepted by platform-email (${data?.reason ?? (error instanceof Error ? error.message : 'unknown')})`);
       return { sent: false, reason: 'provider_rejected' };
     }
     return { sent: true };
@@ -46,7 +48,7 @@ export async function sendSupportTeamEmail(
       body: { kind: 'support', ticket_id: ticketId, subject, message },
     });
     if (error || data?.sent !== true) {
-      console.error('NGABO support email was not accepted by platform-email', error ?? data?.reason);
+      console.warn(`NGABO support email was not accepted by platform-email (${data?.reason ?? (error instanceof Error ? error.message : 'unknown')})`);
       return { sent: false, reason: 'provider_rejected' };
     }
     return { sent: true };
