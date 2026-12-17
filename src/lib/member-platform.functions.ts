@@ -13,7 +13,7 @@ import {
   type SupportMessage,
   type SupportTicket,
 } from '@/lib/member-platform';
-import { readApprovalEmailResult, sendPlatformEmail, sendSupportTeamEmail } from '@/lib/platform-email';
+import { sendPlatformEmail, sendSupportTeamEmail } from '@/lib/platform-email';
 
 async function loadProfile(supabase: any, userId: string) {
   const { data, error } = await supabase
@@ -409,6 +409,24 @@ export const getAdminPlatformData = createServerFn({ method: 'POST' })
     };
   });
 
+function approvalEmail(
+  status: 'approved' | 'rejected',
+  firstName: string | null,
+  reason: string | null,
+): { subject: string; message: string } {
+  const greeting = `Hello ${firstName?.trim() || 'there'},`;
+  if (status === 'approved') {
+    return {
+      subject: 'Your NGABO account is approved',
+      message: `${greeting}\n\nYour email is verified and your NGABO member account has been approved. Sign in to access your dashboard, courses, quizzes, and support.`,
+    };
+  }
+  return {
+    subject: 'Your NGABO account update',
+    message: `${greeting}\n\nYour NGABO member account request was not approved.${reason ? `\n\nReason: ${reason}` : ''}\n\nPlease contact NGABO support if you need help or more information.`,
+  };
+}
+
 export const reviewMemberApproval = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator(input => z.object({
@@ -432,8 +450,19 @@ export const reviewMemberApproval = createServerFn({ method: 'POST' })
       }
       throw new Error('Could not update member approval.');
     }
-    // The member_approvals trigger sends the email; read back what it delivered.
-    const email = await readApprovalEmailResult(context.supabase, data.user_id);
+    // The approval email is sent from this administrator request: the edge
+    // function needs a signed-in user token, which a database trigger cannot mint.
+    const { data: profile } = await context.supabase
+      .from('member_profiles')
+      .select('email,first_name')
+      .eq('user_id', data.user_id)
+      .maybeSingle();
+    const email = profile?.email
+      ? await sendPlatformEmail(context.supabase, {
+        to: profile.email,
+        ...approvalEmail(data.status, profile.first_name, rejectionReason),
+      })
+      : { sent: false as const, reason: 'recipient_not_found' as const };
     return { ...approval, email };
   });
 

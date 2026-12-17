@@ -28,9 +28,9 @@ import { reviewMemberApproval } from "@/lib/member-platform.functions";
 
 const member = "97aabf18-691f-4fe3-ad95-4706fe604729";
 
-type EmailResult = { data: unknown; error: unknown };
+type Profile = { email: string | null; first_name: string | null };
 
-function supabaseClient(emailResult: EmailResult = { data: { status: "sent" }, error: null }) {
+function supabaseClient(profile: Profile = { email: "member@example.com", first_name: "Amina" }) {
   const approval = {
     payload: null as Record<string, unknown> | null,
     update: vi.fn((payload: Record<string, unknown>) => {
@@ -46,13 +46,14 @@ function supabaseClient(emailResult: EmailResult = { data: { status: "sent" }, e
       }),
     ),
   };
-  mocks.rpc.mockImplementation((name: string) =>
-    name === "has_role"
-      ? Promise.resolve({ data: true, error: null })
-      : Promise.resolve(emailResult),
-  );
+  const memberProfile = {
+    select: vi.fn(() => memberProfile),
+    eq: vi.fn(() => memberProfile),
+    maybeSingle: vi.fn(() => Promise.resolve({ data: profile, error: null })),
+  };
+  mocks.rpc.mockImplementation(() => Promise.resolve({ data: true, error: null }));
   mocks.from.mockImplementation((table: string) =>
-    table === "member_approvals" ? approval : approval,
+    table === "member_approvals" ? approval : memberProfile,
   );
   return { supabase: { from: mocks.from, rpc: mocks.rpc }, approval };
 }
@@ -64,9 +65,10 @@ const call = reviewMemberApproval as unknown as (input: unknown) => Promise<{
 
 afterEach(() => vi.resetAllMocks());
 
-it("lets the database trigger send the approval email and reports delivery", async () => {
+it("sends the approval email from the administrator request", async () => {
   const client = supabaseClient();
   context.supabase = client.supabase;
+  mocks.email.mockResolvedValue({ sent: true });
 
   const result = await call({ data: { user_id: member, status: "approved" }, context });
 
@@ -75,14 +77,19 @@ it("lets the database trigger send the approval email and reports delivery", asy
     reviewed_by: "admin-user",
     rejection_reason: null,
   });
-  expect(mocks.email).not.toHaveBeenCalled();
-  expect(mocks.rpc).toHaveBeenCalledWith("member_approval_email_result", { p_user_id: member });
+  expect(mocks.email).toHaveBeenCalledWith(client.supabase, {
+    to: "member@example.com",
+    subject: "Your NGABO account is approved",
+    message:
+      "Hello Amina,\n\nYour email is verified and your NGABO member account has been approved. Sign in to access your dashboard, courses, quizzes, and support.",
+  });
   expect(result.email).toEqual({ sent: true });
 });
 
-it("stores the rejection reason that the decline email carries", async () => {
+it("includes the rejection reason in the decline email", async () => {
   const client = supabaseClient();
   context.supabase = client.supabase;
+  mocks.email.mockResolvedValue({ sent: true });
 
   await call({
     data: {
@@ -98,26 +105,28 @@ it("stores the rejection reason that the decline email carries", async () => {
     reviewed_by: "admin-user",
     rejection_reason: "Incomplete registration details",
   });
+  expect(mocks.email).toHaveBeenCalledWith(client.supabase, {
+    to: "member@example.com",
+    subject: "Your NGABO account update",
+    message:
+      "Hello Amina,\n\nYour NGABO member account request was not approved.\n\nReason: Incomplete registration details\n\nPlease contact NGABO support if you need help or more information.",
+  });
 });
 
-it("reports a queued email while the trigger result is still pending", async () => {
-  const client = supabaseClient({ data: { status: "queued" }, error: null });
+it("skips the email when the member has no address on file", async () => {
+  const client = supabaseClient({ email: null, first_name: "Amina" });
   context.supabase = client.supabase;
 
-  const result = await call({
-    data: { user_id: member, status: "rejected", rejection_reason: "Duplicate account" },
-    context,
-  });
+  const result = await call({ data: { user_id: member, status: "approved" }, context });
 
-  expect(result.email).toEqual({ sent: false, reason: "queued" });
+  expect(mocks.email).not.toHaveBeenCalled();
+  expect(result.email).toEqual({ sent: false, reason: "recipient_not_found" });
 });
 
 it("reports missing email configuration when the function cannot send", async () => {
-  const client = supabaseClient({
-    data: { status: "failed", reason: "email_configuration_missing" },
-    error: null,
-  });
+  const client = supabaseClient();
   context.supabase = client.supabase;
+  mocks.email.mockResolvedValue({ sent: false, reason: "missing_configuration" });
 
   const result = await call({ data: { user_id: member, status: "approved" }, context });
 
