@@ -15,7 +15,10 @@ import { DeveloperCredit } from '@/components/developer-credit';
 import { ForgotPasswordForm } from '@/components/forgot-password-form';
 
 export const Route = createFileRoute('/auth')({
-  validateSearch: (search: { mode?: unknown }): { mode?: 'signin' | 'signup' } => search.mode === 'signup' ? { mode: 'signup' } : {},
+  validateSearch: (search: { mode?: unknown; forgot?: unknown }): { mode?: 'signin' | 'signup'; forgot?: true } => ({
+    ...(search.mode === 'signup' ? { mode: 'signup' as const } : {}),
+    ...(search.forgot === '1' || search.forgot === true ? { forgot: true as const } : {}),
+  }),
   head: () => ({
     meta: [
       { title: 'Member sign in | NGABO (MMA)' },
@@ -34,9 +37,9 @@ const countries = countryCodes
 
 function AuthPage() {
   const navigate = useNavigate();
-  const { mode: requestedMode } = Route.useSearch();
+  const { mode: requestedMode, forgot: requestedForgot } = Route.useSearch();
   const [mode, setMode] = useState<'signin' | 'signup'>(requestedMode ?? 'signin');
-  const [step, setStep] = useState<'choice' | 'email' | 'forgot'>('choice');
+  const [step, setStep] = useState<'choice' | 'email' | 'forgot'>(requestedForgot ? 'forgot' : 'choice');
   const [signupStep, setSignupStep] = useState<1 | 2>(1);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');

@@ -53,15 +53,30 @@ export const quizSchema = z.object({
 });
 export type QuizInput = z.infer<typeof quizSchema>;
 
+export const chatAttachmentSchema = z.object({
+  path: z.string().trim().min(1).max(400),
+  name: z.string().trim().min(1).max(160),
+  mime: z.string().trim().min(1).max(160),
+  size: z.number().int().positive().max(10 * 1024 * 1024),
+});
+
 export const supportTicketSchema = z.object({
   subject: z.string().trim().min(1).max(160),
-  message: z.string().trim().min(1).max(5000),
+  message: z.string().trim().max(5000).default(''),
+  attachment: chatAttachmentSchema.nullish(),
+}).refine(input => input.message.length > 0 || Boolean(input.attachment), {
+  message: 'Add a message or a file.',
+  path: ['message'],
 });
 
 export const supportReplySchema = z.object({
   ticket_id: z.string().uuid(),
-  message: z.string().trim().min(1).max(5000),
+  message: z.string().trim().max(5000).default(''),
   resolve: z.boolean().optional(),
+  attachment: chatAttachmentSchema.nullish(),
+}).refine(input => input.message.length > 0 || Boolean(input.attachment), {
+  message: 'Add a message or a file.',
+  path: ['message'],
 });
 
 export type MemberProfile = Tables<'member_profiles'>;

@@ -542,6 +542,10 @@ export type Database = {
       }
       network_group_messages: {
         Row: {
+          attachment_mime: string | null
+          attachment_name: string | null
+          attachment_path: string | null
+          attachment_size: number | null
           body: string
           created_at: string
           group_id: string
@@ -550,6 +554,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attachment_mime?: string | null
+          attachment_name?: string | null
+          attachment_path?: string | null
+          attachment_size?: number | null
           body: string
           created_at?: string
           group_id: string
@@ -557,6 +565,10 @@ export type Database = {
           user_id: string
         }
         Update: {
+          attachment_mime?: string | null
+          attachment_name?: string | null
+          attachment_path?: string | null
+          attachment_size?: number | null
           body?: string
           created_at?: string
           group_id?: string
@@ -580,6 +592,7 @@ export type Database = {
           description: string
           id: string
           is_active: boolean
+          is_private: boolean
           name: string
           updated_at: string
         }
@@ -590,6 +603,7 @@ export type Database = {
           description?: string
           id?: string
           is_active?: boolean
+          is_private?: boolean
           name: string
           updated_at?: string
         }
@@ -599,6 +613,7 @@ export type Database = {
           description?: string
           id?: string
           is_active?: boolean
+          is_private?: boolean
           name?: string
           updated_at?: string
         }
@@ -852,6 +867,10 @@ export type Database = {
       }
       support_messages: {
         Row: {
+          attachment_mime: string | null
+          attachment_name: string | null
+          attachment_path: string | null
+          attachment_size: number | null
           body: string
           created_at: string
           id: string
@@ -861,6 +880,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attachment_mime?: string | null
+          attachment_name?: string | null
+          attachment_path?: string | null
+          attachment_size?: number | null
           body: string
           created_at?: string
           id?: string
@@ -869,6 +892,10 @@ export type Database = {
           ticket_id: string
         }
         Update: {
+          attachment_mime?: string | null
+          attachment_name?: string | null
+          attachment_path?: string | null
+          attachment_size?: number | null
           body?: string
           created_at?: string
           id?: string
@@ -1034,7 +1061,15 @@ export type Database = {
         }[]
       }
       admin_reply_to_support_ticket: {
-        Args: { p_message: string; p_resolve?: boolean; p_ticket_id: string }
+        Args: {
+          p_message: string
+          p_resolve?: boolean
+          p_ticket_id: string
+          p_attachment_path?: string | null
+          p_attachment_name?: string | null
+          p_attachment_mime?: string | null
+          p_attachment_size?: number | null
+        }
         Returns: string
       }
       admin_save_quiz: {
@@ -1055,8 +1090,19 @@ export type Database = {
         }
         Returns: Database["public"]["Enums"]["app_role"]
       }
+      claim_member_join_notification: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       create_member_support_ticket: {
-        Args: { p_message: string; p_subject: string }
+        Args: {
+          p_message: string
+          p_subject: string
+          p_attachment_path?: string | null
+          p_attachment_name?: string | null
+          p_attachment_mime?: string | null
+          p_attachment_size?: number | null
+        }
         Returns: string
       }
       get_public_events: {
@@ -1100,8 +1146,19 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      release_member_join_notification: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       reply_to_member_support_ticket: {
-        Args: { p_message: string; p_ticket_id: string }
+        Args: {
+          p_message: string
+          p_ticket_id: string
+          p_attachment_path?: string | null
+          p_attachment_name?: string | null
+          p_attachment_mime?: string | null
+          p_attachment_size?: number | null
+        }
         Returns: string
       }
       submit_member_quiz: {
@@ -1117,7 +1174,15 @@ export type Database = {
         Returns: Json
       }
       support_team_reply_to_ticket: {
-        Args: { p_message: string; p_resolve?: boolean; p_ticket_id: string }
+        Args: {
+          p_message: string
+          p_resolve?: boolean
+          p_ticket_id: string
+          p_attachment_path?: string | null
+          p_attachment_name?: string | null
+          p_attachment_mime?: string | null
+          p_attachment_size?: number | null
+        }
         Returns: string
       }
       team_create_member_ticket: {

@@ -1,13 +1,17 @@
 # Resend and Supabase email setup
 
-The app sends approval and support messages through Resend from `updates@ngabomma.org`. The API key is read only by server-side code. Do not add it to a browser-exposed `VITE_` variable.
+The app sends approval and support messages through Resend from `updates@ngabomma.org`. The API key is read only by server-side code (`src/lib/platform-email.ts`, imported by server functions). Do not add it to a browser-exposed `VITE_` variable.
+
+The `platform-email` edge function is no longer in the delivery path: the application
+server sends through the Resend API itself, so the credentials live in the app's own
+server environment.
 
 ## Replit and Vercel environment
 
 Configure these server environment values in both environments that run the application:
 
-- `RESEND_API_KEY` — a Resend API key, stored as a secret.
-- `RESEND_FROM_EMAIL` — `updates@ngabomma.org`.
+- `RESEND_API_KEY` — a Resend API key, stored as a secret. No email is sent without it.
+- `RESEND_FROM_EMAIL` — optional; the sender defaults to `NGABO (MMA) <updates@ngabomma.org>`, so set it only to change it.
 
 Replit currently has the API key and sender address. Vercel has a separate environment-variable store; add both there for production mail to work and redeploy after saving them.
 
@@ -28,48 +32,54 @@ Supabase Auth sends the signup verification link. To use the verified Resend dom
 
 ## How approval and decline emails are sent
 
-Account status emails come from the database, not from the dashboard request. Migration
-`supabase/migrations/20261216120000_member_approval_email_trigger.sql` adds an
-`after update of status` trigger on `member_approvals`: any change into `approved` or
-`rejected` posts to the `platform-email` edge function through `pg_net`, so a status
-change made in the dashboard, in the Supabase table editor or by SQL all notify the
-member.
+Account status emails are sent from the administrator's dashboard request.
+`reviewMemberApproval` updates `member_approvals`, reads the member's address from
+`member_profiles`, posts the message to the Resend API with the server's
+`RESEND_API_KEY`, and returns the delivery result so the member dialog can say whether
+the email was sent or why not. A mail failure never blocks the approval itself.
+Support and new-member notices go to the team inbox `updates@ngabomma.org`; the member
+address is only ever used for that member's own messages.
 
-The same migration adds `rejection_reason` (up to 500 characters). An administrator
-enters it when declining, the decline email includes it, and the member sees it on
-`/pending-approval`.
+Migration `supabase/migrations/20261216120000_member_approval_email_trigger.sql`
+originally queued these emails from an `after update of status` trigger on
+`member_approvals`. That trigger is removed by
+`supabase/migrations/20261217130000_approval_email_from_dashboard.sql`: the database
+can only present the project's public key, which the function gateway rejects with
+`Invalid JWT`, so no status email was ever delivered that way. The trigger migration
+also adds `rejection_reason` (up to 500 characters); an administrator enters it when
+declining, the decline email includes it, and the member sees it on
+`/pending-approval`. The notification columns stay for delivery history.
 
-Apply the migration to project `iethyrkvhonpzzhsieay` before deploying this code:
+Apply both migrations to project `iethyrkvhonpzzhsieay` before deploying this code:
 
 ```sh
 supabase db push --project-ref iethyrkvhonpzzhsieay
 ```
 
-The trigger needs the `pg_net` extension (created by the migration) and stores the
-outcome in `member_approvals.notification_status` / `notification_error`. The
-`member_approval_email_result()` RPC reads the function's answer back from
-`net._http_response` so the member dialog can say whether the email was sent, is on
-its way, or failed. A mail failure never blocks the approval itself.
-
 ## If approval emails do not arrive
 
-Member approval, rejection and ticket emails are sent by the Supabase edge function `platform-email` in project `iethyrkvhonpzzhsieay`. It reads the Resend credentials from that project's **edge-function secrets** — not from the Auth SMTP settings and not from the app's own environment.
+Member approval, rejection, support and new-member emails are sent by the application
+server through the Resend API. It reads `RESEND_API_KEY` and `RESEND_FROM_EMAIL` from
+the server environment — not from the Supabase Auth SMTP settings and not from the
+Supabase project's edge-function secrets.
 
-Check the deployed function:
-
-```sh
-curl -s -X POST "https://iethyrkvhonpzzhsieay.supabase.co/functions/v1/platform-email" \
-  -H "Authorization: Bearer <project publishable key>" \
-  -H "Content-Type: application/json" \
-  -d '{"kind":"member","to":"delivered@resend.dev","subject":"NGABO test","message":"Config check"}'
-```
-
-A reply of `{"sent":false,"reason":"email_configuration_missing"}` means the function cannot see its Resend values, so no account-update email is delivered. Set them as edge-function secrets for that project, using the names the function reads (`RESEND_API_KEY` and `RESEND_FROM_EMAIL` in this repository's setup):
+Check the values inside the running app service (presence only — never print them):
 
 ```sh
-supabase secrets set RESEND_API_KEY=... RESEND_FROM_EMAIL=updates@ngabomma.org --project-ref iethyrkvhonpzzhsieay
+docker compose --project-name app --project-directory "$BASE44_PROJECT_ROOT" \
+  -f "$BASE44_CONFIG_ROOT/docker-compose.base44.yml" exec -T web sh -c \
+  'printenv RESEND_API_KEY >/dev/null && echo key-present || echo key-missing'
 ```
 
-`{"sent":true}` means the function accepted the message. The administrator member dialog reports the same result after each approval or decline.
+A `missing_configuration` result in the administrator member dialog means the server
+process cannot see `RESEND_API_KEY`, so no account-update email is delivered. A
+`provider_rejected` result means Resend refused the message: check that the key is
+active and that `ngabomma.org` is verified in Resend. In the Base44 sandbox both values
+arrive through `/run/base44/app.env`; in Replit, Vercel or Cloudflare set them in that
+platform's own environment-variable store and redeploy.
 
 The application cannot change DNS ownership or Supabase Auth's project-level SMTP settings from its browser client. Until these steps are complete, the platform can still create accounts and approval requests, but branded verification delivery is not confirmed. If Resend mail is missing its server environment configuration, member/admin actions remain saved and the UI reports the email setup requirement.
+
+## New member notification
+
+When a member signs in for the first time, `notifyTeamOfNewMember` (`src/lib/notifications.functions.ts`) emails `updates@ngabomma.org` with the member's name and address from the same verified sender. The self-scoped `claim_member_join_notification()` records the send in `member_join_notifications` for the signed-in member only, so one member produces one notice even if they sign in from several devices; a failed send calls `release_member_join_notification()`, so the next visit retries.

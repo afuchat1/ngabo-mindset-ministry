@@ -11,7 +11,6 @@ import {
   Menu,
   Inbox,
   Settings2,
-  ShieldCheck,
   UserRound,
   X,
   LogOut,
@@ -63,15 +62,16 @@ export function MemberWorkspace({ active, title, description, pendingAccess = fa
     },
     refetchInterval: 30000,
   });
-  const unreadNotificationCount = (notificationsQuery.data ?? []).filter((item: any) => !item.read_at).length;
+  // Read items leave the inbox right away; only unread messages and reminders stay.
+  const unreadNotifications = (notificationsQuery.data ?? []).filter((item: any) => !item.read_at);
   const inboxItems = [
     ...(inboxQuery.data?.items ?? []).map(item => ({ ...item, kind: "message" as const })),
-    ...(notificationsQuery.data ?? []).map((item: any) => ({
+    ...unreadNotifications.map((item: any) => ({
       id: item.id, kind: "notification" as const, subject: item.title, body: item.body,
       created_at: item.created_at, is_unread: !item.read_at, notification: item,
     })),
   ].sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at)).slice(0, 12);
-  const unreadInboxCount = (inboxQuery.data?.unread_count ?? 0) + unreadNotificationCount;
+  const unreadInboxCount = (inboxQuery.data?.unread_count ?? 0) + unreadNotifications.length;
   async function openNotification(item: { id: string; read_at: string | null; entity_type: string | null; entity_id: string | null }) {
     if (!item.read_at) {
       const { error } = await (supabase as any).from("member_notifications").update({ read_at: new Date().toISOString() }).eq("id", item.id);
@@ -174,7 +174,7 @@ export function MemberWorkspace({ active, title, description, pendingAccess = fa
                         <span className="mp-inbox-item-preview">{item.body}</span>
                         <span className="mp-inbox-item-date">{new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.created_at))}</span>
                       </button>
-                    : <Link key={`message-${item.id}`} to="/dashboard/support" onClick={() => setOpenMenu(null)} className={`mp-inbox-item ${item.is_unread ? "is-unread" : ""}`}>
+                    : <Link key={`message-${item.id}`} to="/dashboard/support" search={{ ticket: item.ticket_id }} onClick={() => setOpenMenu(null)} className={`mp-inbox-item ${item.is_unread ? "is-unread" : ""}`}>
                         <span className="mp-inbox-item-title">{item.subject}{item.is_unread && <span className="mp-inbox-item-unread">Unread</span>}</span>
                         <span className="mp-inbox-item-preview">{item.body}</span>
                         <span className="mp-inbox-item-date">{new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.created_at))}</span>
@@ -197,7 +197,7 @@ export function MemberWorkspace({ active, title, description, pendingAccess = fa
         </header>}
         {pendingAccess && <header className="mp-topbar"><div className="mp-breadcrumb"><Link to="/pending-approval" className="inline-flex items-center gap-1 text-primary">Back to status</Link></div></header>}
         <div className="mp-content">
-          <div className="mp-page-heading"><div><h1>{title}</h1>{description && <p className="mp-page-description">{description}</p>}</div>{profile?.email_verified_at && profile?.approval_status === "approved" && <div className="mp-member-badge"><ShieldCheck size={15}/>Verified member</div>}</div>
+          <div className="mp-page-heading"><div><h1>{title}</h1>{description && <p className="mp-page-description">{description}</p>}</div></div>
           {children}
           <footer className="mp-footer"><span>NGABO Ministries &amp; Missions of Africa</span><DeveloperCredit /></footer>
         </div>

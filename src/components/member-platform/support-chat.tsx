@@ -1,11 +1,11 @@
-import { useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, Copy, Headphones, LifeBuoy, Plus, Search, Send } from "lucide-react";
+import { CheckCircle2, Headphones, LifeBuoy, Plus, Search, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getMemberInbox } from "@/lib/member-platform.functions";
 import {
   useCreateMemberSupportTicket,
@@ -14,10 +14,14 @@ import {
   useReplyToMemberSupportTicket,
 } from "./use-platform";
 import { ErrorState, LoadingState, MemberWorkspace, StatusPill } from "./shared";
-import { ChatAvatar, ChatDay, ChatRoomMenu, ChatRoomShell, MessageBubble, chatTime } from "./chat-kit";
+import { ChatAvatar, ChatDay, ChatRoomShell, MessageBubble, chatTime } from "./chat-kit";
+import { AttachmentPicker } from "./chat-attachment";
+import { chatPreviewText, type ChatAttachment, type ChatAttachmentMeta } from "./chat-attachments";
+import { latestMemberMessageId, markAdminInboxRead } from "./inbox-reads";
+import { supabase } from "@/integrations/supabase/client";
 import "./workspace.css";
 
-export type SupportChatMessage = { id: string; sender_role: string; body: string; created_at: string };
+export type SupportChatMessage = { id: string; sender_role: string; body: string; created_at: string } & ChatAttachmentMeta;
 
 export type SupportChatTicket = {
   id: string;
@@ -30,7 +34,7 @@ export type SupportChatTicket = {
   messages: SupportChatMessage[];
 };
 
-type ReplyInput = { ticket_id: string; message: string; resolve?: boolean };
+type ReplyInput = { ticket_id: string; message: string; resolve?: boolean; attachment?: ChatAttachment | null };
 
 function ticketReference(ticket: SupportChatTicket) {
   return `#${String(ticket.ticket_number).padStart(6, "0")}`;
@@ -44,6 +48,23 @@ function isTeamMessage(role: string) {
   return role === "admin" || role === "staff" || role === "support";
 }
 
+function latestTime(messages: SupportChatMessage[], predicate: (message: SupportChatMessage) => boolean) {
+  return messages.reduce((latest, message) => (predicate(message) ? Math.max(latest, Date.parse(message.created_at)) : latest), 0);
+}
+
+// The team has unread messages when the member wrote after the team's last reply.
+// Opening a conversation does not clear them; only replying does.
+function teamUnreadCount(ticket: SupportChatTicket) {
+  const floor = latestTime(ticket.messages, message => isTeamMessage(message.sender_role));
+  return ticket.messages.filter(message => !isTeamMessage(message.sender_role) && Date.parse(message.created_at) > floor).length;
+}
+
+// A member has unread messages when the team replied after the member's own last message.
+function memberUnreadCount(ticket: SupportChatTicket) {
+  const floor = latestTime(ticket.messages, message => !isTeamMessage(message.sender_role));
+  return ticket.messages.filter(message => isTeamMessage(message.sender_role) && Date.parse(message.created_at) > floor).length;
+}
+
 export function SupportChatWorkspace({
   tickets,
   viewer,
@@ -53,6 +74,7 @@ export function SupportChatWorkspace({
   onSend,
   sending = false,
   unreadIds = [],
+  initialTicketId,
   onOpenTicket,
   onNewRequest,
   newRequestLabel = "New request",
@@ -65,15 +87,16 @@ export function SupportChatWorkspace({
   onSend: (input: ReplyInput) => Promise<unknown>;
   sending?: boolean | undefined;
   unreadIds?: string[] | undefined;
-  onOpenTicket?: ((ticketId: string) => void) | undefined;
+  initialTicketId?: string | undefined;
+  onOpenTicket?: ((ticket: SupportChatTicket) => void) | undefined;
   onNewRequest?: (() => void) | undefined;
   newRequestLabel?: string | undefined;
 }) {
   const staff = viewer === "staff";
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [attachment, setAttachment] = useState<ChatAttachment | null>(null);
   const [error, setError] = useState("");
-  const [filter, setFilter] = useState<"all" | "open" | "closed">("all");
   const [search, setSearch] = useState("");
   const [closeOpen, setCloseOpen] = useState(false);
   const [closingMessage, setClosingMessage] = useState("This conversation is closed. If you still need help, open a new request and our team will pick it up.");
@@ -81,12 +104,12 @@ export function SupportChatWorkspace({
 
   const active = tickets.find(ticket => ticket.id === activeId) ?? null;
 
-  const filtered = useMemo(() => tickets.filter(ticket => {
-    const matchesFilter = filter === "all" || (filter === "open" ? ticket.status !== "resolved" : ticket.status === "resolved");
+  const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
-    const matchesSearch = !term || `${ticket.subject} ${memberName(ticket)} ${ticket.messages.at(-1)?.body ?? ""}`.toLowerCase().includes(term);
-    return matchesFilter && matchesSearch;
-  }), [tickets, filter, search]);
+    return term
+      ? tickets.filter(ticket => `${ticket.subject} ${memberName(ticket)} ${ticket.messages.at(-1)?.body ?? ""}`.toLowerCase().includes(term))
+      : tickets;
+  }, [tickets, search]);
 
   useLayoutEffect(() => {
     if (active) endRef.current?.scrollIntoView({ block: "end" });
@@ -95,17 +118,37 @@ export function SupportChatWorkspace({
   function openTicket(ticket: SupportChatTicket) {
     setActiveId(ticket.id);
     setDraft("");
+    setAttachment(null);
     setError("");
-    onOpenTicket?.(ticket.id);
+    onOpenTicket?.(ticket);
+  }
+
+  // Opening a conversation from the inbox opens that room directly.
+  const openedInitialTicket = useRef<string | null>(null);
+  useEffect(() => {
+    if (!initialTicketId || openedInitialTicket.current === initialTicketId) return;
+    const ticket = tickets.find(entry => entry.id === initialTicketId);
+    if (!ticket) return;
+    openedInitialTicket.current = initialTicketId;
+    openTicket(ticket);
+  }, [initialTicketId, tickets, onOpenTicket]);
+
+  // Replying is what clears a conversation from the team inbox, never opening it.
+  function markReplied(ticket: SupportChatTicket) {
+    if (!staff) return;
+    const latestMemberMessage = latestMemberMessageId(ticket.messages);
+    if (latestMemberMessage) markAdminInboxRead(ticket.id, latestMemberMessage);
   }
 
   async function sendReply(event: FormEvent) {
     event.preventDefault();
-    if (!active || !draft.trim()) return;
+    if (!active || (!draft.trim() && !attachment)) return;
     setError("");
     try {
-      await onSend({ ticket_id: active.id, message: draft.trim() });
+      await onSend({ ticket_id: active.id, message: draft.trim(), attachment });
+      markReplied(active);
       setDraft("");
+      setAttachment(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send this reply.");
     }
@@ -117,13 +160,10 @@ export function SupportChatWorkspace({
     setCloseOpen(false);
     try {
       await onSend({ ticket_id: active.id, message: closingMessage.trim() || "This conversation is closed.", resolve: true });
+      markReplied(active);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not close this ticket.");
     }
-  }
-
-  function copyReference(ticket: SupportChatTicket) {
-    void navigator.clipboard?.writeText(ticketReference(ticket)).catch(() => undefined);
   }
 
   return (
@@ -134,23 +174,24 @@ export function SupportChatWorkspace({
             <Search size={16} />
             <input aria-label="Search conversations" placeholder="Search" value={search} onChange={event => setSearch(event.target.value)} />
           </label>
-          {onNewRequest && <button type="button" className="chat-new" aria-label={newRequestLabel} onClick={onNewRequest}><Plus size={18} /></button>}
-        </div>
-
-        <div className="chat-filters" role="tablist" aria-label="Filter conversations">
-          {([["all", "All"], ["open", "Open"], ["closed", "Closed"]] as const).map(([key, label]) => (
-            <button key={key} type="button" role="tab" aria-selected={filter === key} className="chat-filter" onClick={() => setFilter(key)}>{label}</button>
-          ))}
+          {onNewRequest && <button type="button" className="chat-new" onClick={onNewRequest}><Plus size={17} aria-hidden="true" /><span>{newRequestLabel}</span></button>}
         </div>
 
         {isPending ? <LoadingState label="Loading conversations" />
           : errorMessage ? <ErrorState message={errorMessage} onRetry={onRetry ?? (() => undefined)} />
-          : !filtered.length ? <p className="chat-empty">{tickets.length ? "Nothing here." : "No conversations yet."}</p>
+          : !filtered.length ? (
+            <div className="chat-empty">
+              <p>{tickets.length ? "No conversations match your search." : "No requests yet."}</p>
+              {!tickets.length && onNewRequest && <button type="button" className="chat-new" onClick={onNewRequest}><Plus size={17} aria-hidden="true" /><span>Create a request</span></button>}
+            </div>
+          )
           : (
             <ul className="chat-list">
               {filtered.map(ticket => {
                 const last = ticket.messages.at(-1);
-                const unread = unreadIds.includes(ticket.id);
+                const unread = staff
+                  ? teamUnreadCount(ticket)
+                  : unreadIds.includes(ticket.id) ? memberUnreadCount(ticket) : 0;
                 return (
                   <li key={ticket.id}>
                     <button type="button" className={`chat-row w-full text-left ${unread ? "is-unread" : ""}`} onClick={() => openTicket(ticket)}>
@@ -163,9 +204,9 @@ export function SupportChatWorkspace({
                             {ticket.status === "resolved" && <span className="chat-row-tag">Closed</span>}
                           </span>
                         </span>
-                        <span className="chat-row-preview">{last ? `${isTeamMessage(last.sender_role) ? "NGABO team: " : ""}${last.body}` : ticket.subject}</span>
+                        <span className="chat-row-preview">{last ? `${isTeamMessage(last.sender_role) ? "NGABO team: " : ""}${chatPreviewText(last.body, last.attachment_name)}` : ticket.subject}</span>
                       </span>
-                      {unread && <span className="chat-unread-dot" aria-label="Unread messages" />}
+                      {unread > 0 && <span className="chat-unread-count" aria-label={`${unread} unread ${unread === 1 ? "message" : "messages"}`}>{unread > 99 ? "99+" : unread}</span>}
                     </button>
                   </li>
                 );
@@ -185,13 +226,8 @@ export function SupportChatWorkspace({
           avatar={<ChatAvatar label={staff ? memberName(active) : active.subject} icon={staff ? LifeBuoy : Headphones} />}
           meta={<StatusPill status={active.status} />}
           actions={staff && active.status !== "resolved"
-            ? <button type="button" className="chat-close-button" onClick={() => setCloseOpen(true)}><CheckCircle2 size={15} /><span>Close ticket</span></button>
+            ? <button type="button" className="chat-close-button" aria-label="Close this ticket" onClick={() => setCloseOpen(true)}><CheckCircle2 size={15} /><span>Close ticket</span></button>
             : undefined}
-          menu={<ChatRoomMenu actions={[
-            ...(staff && active.status !== "resolved" ? [{ label: "Close ticket", icon: CheckCircle2, onSelect: () => setCloseOpen(true), danger: true }] : []),
-            { label: "Copy reference", icon: Copy, onSelect: () => copyReference(active) },
-            ...(onNewRequest ? [{ label: newRequestLabel, icon: Plus, onSelect: onNewRequest }] : []),
-          ]} />}
           banner={active.status === "resolved"
             ? <div className="chat-banner"><CheckCircle2 size={15} /> Closed. Open a new request if you need more help.</div>
             : undefined}
@@ -199,8 +235,9 @@ export function SupportChatWorkspace({
             ? <div className="chat-closed"><CheckCircle2 size={16} /> Conversation closed</div>
             : (
               <form className="chat-composer" onSubmit={sendReply}>
+                <AttachmentPicker scope={{ kind: "ticket", id: active.id }} value={attachment} onChange={setAttachment} disabled={sending} />
                 <textarea value={draft} onChange={event => setDraft(event.target.value)} rows={1} maxLength={5000} placeholder="Message" aria-label={staff ? "Reply to the member" : "Reply to the NGABO team"} />
-                <button type="submit" disabled={sending || !draft.trim()} aria-label="Send message"><Send size={18} /></button>
+                <button type="submit" disabled={sending || (!draft.trim() && !attachment)} aria-label="Send message"><Send size={18} /></button>
               </form>
             )}
         >
@@ -218,6 +255,7 @@ export function SupportChatWorkspace({
                     sender={teamMessage ? "NGABO team" : staff ? memberName(active) : undefined}
                     body={message.body}
                     createdAt={message.created_at}
+                    attachment={message}
                   />
                 </div>
               );
@@ -229,13 +267,12 @@ export function SupportChatWorkspace({
 
       {staff && (
         <Dialog open={closeOpen} onOpenChange={setCloseOpen}>
-          <DialogContent className="sm:max-w-lg">
+          <DialogContent className="sm:max-w-md">
             <DialogHeader>
               <DialogTitle>Close this ticket</DialogTitle>
-              <DialogDescription>The member is emailed this closing message and cannot reply to this ticket afterwards.</DialogDescription>
             </DialogHeader>
             <div className="grid gap-3">
-              <div className="mp-field"><Label htmlFor="close-ticket-message">Closing message</Label><Textarea id="close-ticket-message" rows={4} maxLength={5000} value={closingMessage} onChange={event => setClosingMessage(event.target.value)} /></div>
+              <div className="mp-field"><Label htmlFor="close-ticket-message">Message to the member</Label><Textarea id="close-ticket-message" rows={3} maxLength={5000} value={closingMessage} onChange={event => setClosingMessage(event.target.value)} /></div>
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="outline" onClick={() => setCloseOpen(false)}>Cancel</Button>
                 <Button type="button" disabled={sending || !closingMessage.trim()} onClick={() => void closeTicket()}>{sending ? "Closing…" : "Close ticket"}</Button>
@@ -248,7 +285,7 @@ export function SupportChatWorkspace({
   );
 }
 
-export function MemberSupportChat({ pendingAccess = false }: { pendingAccess?: boolean } = {}) {
+export function MemberSupportChat({ pendingAccess = false, ticketId }: { pendingAccess?: boolean; ticketId?: string | undefined } = {}) {
   const query = useMemberSupportTickets();
   const create = useCreateMemberSupportTicket();
   const reply = useReplyToMemberSupportTicket();
@@ -257,16 +294,21 @@ export function MemberSupportChat({ pendingAccess = false }: { pendingAccess?: b
   const [createOpen, setCreateOpen] = useState(false);
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
+  const [attachment, setAttachment] = useState<ChatAttachment | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const tickets = (query.data ?? []) as SupportChatTicket[];
+
+  useEffect(() => { void supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null)); }, []);
 
   async function createTicket(event: FormEvent) {
     event.preventDefault();
     setError("");
     try {
-      await create.mutateAsync({ subject, message });
+      await create.mutateAsync({ subject, message, attachment });
       setSubject("");
       setMessage("");
+      setAttachment(null);
       setCreateOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create your support request.");
@@ -277,8 +319,7 @@ export function MemberSupportChat({ pendingAccess = false }: { pendingAccess?: b
     <MemberWorkspace
       pendingAccess={pendingAccess}
       active="/dashboard/support"
-      title="Member support"
-      description="Contact the NGABO team and follow your requests."
+      title="Support"
     >
       <SupportChatWorkspace
         viewer="member"
@@ -288,24 +329,30 @@ export function MemberSupportChat({ pendingAccess = false }: { pendingAccess?: b
         onRetry={() => void query.refetch()}
         sending={reply.isPending}
         unreadIds={inbox.data?.unread_ticket_ids ?? []}
-        onOpenTicket={ticketId => { void markInboxTicketRead.mutateAsync(ticketId).catch(() => undefined); }}
+        initialTicketId={ticketId}
+        onOpenTicket={ticket => { void markInboxTicketRead.mutateAsync(ticket.id).catch(() => undefined); }}
         onNewRequest={() => { setError(""); setCreateOpen(true); }}
         newRequestLabel="New request"
-        onSend={async input => { await reply.mutateAsync({ ticket_id: input.ticket_id, message: input.message }); }}
+        onSend={async input => { await reply.mutateAsync({ ticket_id: input.ticket_id, message: input.message, attachment: input.attachment ?? null }); }}
       />
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="mp-modal-content sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="mp-dialog-title">Start a conversation</DialogTitle>
-            <DialogDescription>Share a little context so our team can support you well.</DialogDescription>
+            <DialogTitle className="mp-dialog-title">New request</DialogTitle>
           </DialogHeader>
           <form className="mp-form-stack" onSubmit={createTicket}>
             <div className="mp-field"><Label htmlFor="support-subject">Subject</Label><Input id="support-subject" required minLength={1} maxLength={160} value={subject} onChange={event => setSubject(event.target.value)} placeholder="What can we help with?" /></div>
-            <div className="mp-field"><Label htmlFor="support-message">Message</Label><Textarea id="support-message" required maxLength={5000} value={message} onChange={event => setMessage(event.target.value)} placeholder="Add the details our team should know…" /></div>
+            <div className="mp-field"><Label htmlFor="support-message">Message</Label><Textarea id="support-message" maxLength={5000} value={message} onChange={event => setMessage(event.target.value)} placeholder="Add the details our team should know…" /></div>
+            {userId && (
+              <div className="chat-attach-row">
+                <AttachmentPicker scope={{ kind: "draft", id: userId }} value={attachment} onChange={setAttachment} disabled={create.isPending} />
+                <span className="chat-attach-hint">Add a screenshot or a file (up to 10 MB)</span>
+              </div>
+            )}
             {error && <p className="mp-form-error" role="alert">{error}</p>}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
-              <Button className="mp-btn-primary" disabled={create.isPending}>{create.isPending ? "Sending…" : "Send request"} <Send size={14} /></Button>
+              <Button className="mp-btn-primary" disabled={create.isPending || (!message.trim() && !attachment)}>{create.isPending ? "Sending…" : "Send request"} <Send size={14} /></Button>
             </div>
           </form>
         </DialogContent>

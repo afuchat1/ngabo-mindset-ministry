@@ -30,19 +30,53 @@ function ResetPasswordPage() {
 
   useEffect(() => {
     let active = true;
+    const url = new URL(window.location.href);
+    const hash = new URLSearchParams(url.hash.replace(/^#/, ''));
+    const code = url.searchParams.get('code');
+    const tokenHash = url.searchParams.get('token_hash');
+    const otpType = url.searchParams.get('type') ?? hash.get('type');
+    const linkError = url.searchParams.get('error_description') ?? hash.get('error_description') ?? url.searchParams.get('error') ?? hash.get('error');
+
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       if (event === 'PASSWORD_RECOVERY' || (event === 'SIGNED_IN' && session)) setStatus('ready');
     });
-    void supabase.auth.getSession().then(({ data }) => {
+
+    async function resolveRecoveryLink() {
+      if (linkError) {
+        if (active) setStatus('expired');
+        return;
+      }
+      if (code) {
+        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+        if (!active) return;
+        setStatus(exchangeError ? 'expired' : 'ready');
+        return;
+      }
+      if (tokenHash && otpType === 'recovery') {
+        const { error: otpError } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' });
+        if (!active) return;
+        setStatus(otpError ? 'expired' : 'ready');
+        return;
+      }
+      const { data } = await supabase.auth.getSession();
       if (!active) return;
       setStatus(current => (current === 'ready' || current === 'done' ? current : data.session ? 'ready' : 'expired'));
-    });
+    }
+    void resolveRecoveryLink();
+
     return () => {
       active = false;
       listener.subscription.unsubscribe();
     };
   }, []);
+
+  // Drop the one-time token from the address bar once it has been used.
+  useEffect(() => {
+    if (status !== 'ready' && status !== 'done') return;
+    if (!window.location.search && !window.location.hash) return;
+    window.history.replaceState({}, '', '/reset-password');
+  }, [status]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -84,7 +118,7 @@ function ResetPasswordPage() {
               <p className="mt-2 text-sm text-muted-foreground">
                 This password reset link is no longer valid. Request a new one from the sign-in page.
               </p>
-              <Button type="button" className="mt-5 w-full" onClick={() => void navigate({ to: '/auth', replace: true })}>
+              <Button type="button" className="mt-5 w-full" onClick={() => void navigate({ to: '/auth', search: { forgot: true }, replace: true })}>
                 Request a new link
               </Button>
             </>
