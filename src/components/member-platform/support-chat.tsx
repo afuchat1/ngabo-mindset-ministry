@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, Copy, Headphones, LifeBuoy, Plus, Search, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -53,6 +53,7 @@ export function SupportChatWorkspace({
   onSend,
   sending = false,
   unreadIds = [],
+  initialTicketId,
   onOpenTicket,
   onNewRequest,
   newRequestLabel = "New request",
@@ -65,7 +66,8 @@ export function SupportChatWorkspace({
   onSend: (input: ReplyInput) => Promise<unknown>;
   sending?: boolean | undefined;
   unreadIds?: string[] | undefined;
-  onOpenTicket?: ((ticketId: string) => void) | undefined;
+  initialTicketId?: string | undefined;
+  onOpenTicket?: ((ticket: SupportChatTicket) => void) | undefined;
   onNewRequest?: (() => void) | undefined;
   newRequestLabel?: string | undefined;
 }) {
@@ -96,8 +98,18 @@ export function SupportChatWorkspace({
     setActiveId(ticket.id);
     setDraft("");
     setError("");
-    onOpenTicket?.(ticket.id);
+    onOpenTicket?.(ticket);
   }
+
+  // Opening a conversation from the inbox opens that room directly.
+  const openedInitialTicket = useRef<string | null>(null);
+  useEffect(() => {
+    if (!initialTicketId || openedInitialTicket.current === initialTicketId) return;
+    const ticket = tickets.find(entry => entry.id === initialTicketId);
+    if (!ticket) return;
+    openedInitialTicket.current = initialTicketId;
+    openTicket(ticket);
+  }, [initialTicketId, tickets, onOpenTicket]);
 
   async function sendReply(event: FormEvent) {
     event.preventDefault();
@@ -248,7 +260,7 @@ export function SupportChatWorkspace({
   );
 }
 
-export function MemberSupportChat({ pendingAccess = false }: { pendingAccess?: boolean } = {}) {
+export function MemberSupportChat({ pendingAccess = false, ticketId }: { pendingAccess?: boolean; ticketId?: string | undefined } = {}) {
   const query = useMemberSupportTickets();
   const create = useCreateMemberSupportTicket();
   const reply = useReplyToMemberSupportTicket();
@@ -288,7 +300,8 @@ export function MemberSupportChat({ pendingAccess = false }: { pendingAccess?: b
         onRetry={() => void query.refetch()}
         sending={reply.isPending}
         unreadIds={inbox.data?.unread_ticket_ids ?? []}
-        onOpenTicket={ticketId => { void markInboxTicketRead.mutateAsync(ticketId).catch(() => undefined); }}
+        initialTicketId={ticketId}
+        onOpenTicket={ticket => { void markInboxTicketRead.mutateAsync(ticket.id).catch(() => undefined); }}
         onNewRequest={() => { setError(""); setCreateOpen(true); }}
         newRequestLabel="New request"
         onSend={async input => { await reply.mutateAsync({ ticket_id: input.ticket_id, message: input.message }); }}

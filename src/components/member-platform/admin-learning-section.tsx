@@ -44,6 +44,7 @@ import { supabase } from "@/integrations/supabase/client";
 import "./workspace.css";
 import { AdminNetworkGroups } from "./network-groups";
 import { SupportChatWorkspace } from "./support-chat";
+import { latestMemberMessageId, markAdminInboxRead } from "./inbox-reads";
 import { DeveloperCredit } from '@/components/developer-credit';
 import { MemberSupportButton, MemberAccountActivity } from './member-account-activity';
 
@@ -88,7 +89,7 @@ function memberName(member?: Pick<MemberProfile, "first_name" | "last_name"> | n
   return member ? [member.first_name, member.last_name].filter(Boolean).join(" ") || "Member" : "Member";
 }
 
-export function AdminLearningSection({ initialSection = "members", fixedSection }: { initialSection?: Section; fixedSection?: Section }) {
+export function AdminLearningSection({ initialSection = "members", fixedSection, supportTicketId }: { initialSection?: Section; fixedSection?: Section; supportTicketId?: string | undefined }) {
   const query = useAdminPlatformData();
   const [section, setSection] = useState<Section>(fixedSection ?? initialSection);
   const [search, setSearch] = useState("");
@@ -141,7 +142,7 @@ export function AdminLearningSection({ initialSection = "members", fixedSection 
             </nav>}
             
             {section === "members" && <MemberReview data={data} search={search} setSearch={setSearch} />}
-            {section === "support" && <AdminSupport tickets={data.tickets} />}
+            {section === "support" && <AdminSupport tickets={data.tickets} initialTicketId={supportTicketId} />}
             {section === "courses" && <CourseManagement courses={data.courses} />}
             {section === "quizzes" && <QuizManagement quizzes={data.quizzes} courses={data.courses} />}
             {section === "network" && <AdminNetworkGroups />}
@@ -284,13 +285,18 @@ function MemberReview({ data, search, setSearch }: { data: AdminData; search: st
   );
 }
 
-function AdminSupport({ tickets }: { tickets: AdminTicket[] }) {
+function AdminSupport({ tickets, initialTicketId }: { tickets: AdminTicket[]; initialTicketId?: string | undefined }) {
   const reply = useReplyToSupportTicketAsAdmin();
   return (
     <SupportChatWorkspace
       viewer="staff"
       tickets={tickets}
       sending={reply.isPending}
+      initialTicketId={initialTicketId}
+      onOpenTicket={ticket => {
+        const latestMessageId = latestMemberMessageId(ticket.messages);
+        if (latestMessageId) markAdminInboxRead(ticket.id, latestMessageId);
+      }}
       onSend={async input => { await reply.mutateAsync({ ticket_id: input.ticket_id, message: input.message, resolve: input.resolve ?? false }); }}
     />
   );

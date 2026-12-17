@@ -14,6 +14,7 @@ import { useAdminPlatformData } from "@/components/member-platform/use-platform"
 import { AdminEventsPage } from "@/components/member-platform/admin-events-page";
 import { AdminRemindersPage } from "@/components/member-platform/admin-reminders-page";
 import { getAdminInbox } from "@/lib/member-platform.functions";
+import { loadAdminInboxReads, markAdminInboxRead, onAdminInboxReadsChange, type AdminInboxReads } from "@/components/member-platform/inbox-reads";
 
 type AdminSection = "overview" | "events" | "reminders" | "members" | "support" | "courses" | "quizzes" | "network" | "products" | "photos" | "updates" | "profile";
 const items: Array<{ id: AdminSection; label: string; icon: typeof LayoutDashboard; href: string }> = [
@@ -31,11 +32,11 @@ const items: Array<{ id: AdminSection; label: string; icon: typeof LayoutDashboa
   { id: "profile", label: "My profile", icon: UserRound, href: "/admin/profile" },
 ];
 
-export function AdminSectionPage({ section }: { section: AdminSection }) {
+export function AdminSectionPage({ section, ticket }: { section: AdminSection; ticket?: string | undefined }) {
   return <main className="ng-admin-app">
     <div className="ng-admin-main">
       <AdminWorkspaceHeader active={section} />
-      <div className="ng-admin-page-content">{section === "overview" ? <AdminOverview/> : section === "profile" ? <AdminProfile/> : section === "events" ? <AdminEventsPage/> : section === "reminders" ? <AdminRemindersPage/> : section === "products" ? <><AdminProducts placement="top"/><AdminProducts placement="bottom"/></> : section === "photos" ? <AdminHeroImages/> : section === "updates" ? <AdminUpdatesAds/> : <AdminLearningSection initialSection={section} fixedSection={section}/>}</div>
+      <div className="ng-admin-page-content">{section === "overview" ? <AdminOverview/> : section === "profile" ? <AdminProfile/> : section === "events" ? <AdminEventsPage/> : section === "reminders" ? <AdminRemindersPage/> : section === "products" ? <><AdminProducts placement="top"/><AdminProducts placement="bottom"/></> : section === "photos" ? <AdminHeroImages/> : section === "updates" ? <AdminUpdatesAds/> : <AdminLearningSection initialSection={section} fixedSection={section} supportTicketId={section === "support" ? ticket : undefined}/>}</div>
     </div>
   </main>;
 }
@@ -59,15 +60,27 @@ function AdminWorkspaceHeader({ active }: { active: AdminSection }) {
     },
     refetchInterval: 30000,
   });
-  const unreadNotificationCount = (notificationsQuery.data ?? []).filter((item: any) => !item.read_at).length;
+  const [adminReads, setAdminReads] = useState<AdminInboxReads>({});
+  useEffect(() => {
+    setAdminReads(loadAdminInboxReads());
+    return onAdminInboxReadsChange(() => setAdminReads(loadAdminInboxReads()));
+  }, []);
+  // Only unread items stay in the inbox: opening a conversation clears it right away.
+  const unreadMessages = (inboxQuery.data?.items ?? []).filter(item => adminReads[item.ticket_id] !== item.id);
+  const unreadNotifications = (notificationsQuery.data ?? []).filter((item: any) => !item.read_at);
   const inboxItems = [
-    ...(inboxQuery.data?.items ?? []).map(item => ({ ...item, kind: "message" as const })),
-    ...(notificationsQuery.data ?? []).map((item: any) => ({
+    ...unreadMessages.map(item => ({ ...item, kind: "message" as const })),
+    ...unreadNotifications.map((item: any) => ({
       id: item.id, kind: "notification" as const, subject: item.title, body: item.body,
-      created_at: item.created_at, is_unread: !item.read_at, notification: item,
+      created_at: item.created_at, is_unread: true, notification: item,
     })),
   ].sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at)).slice(0, 12);
-  const unreadCount = (inboxQuery.data?.unread_count ?? 0) + unreadNotificationCount;
+  const unreadCount = unreadMessages.length + unreadNotifications.length;
+  function openSupportTicket(item: { id: string; ticket_id: string }) {
+    setAdminReads(markAdminInboxRead(item.ticket_id, item.id));
+    setOpenMenu(null);
+    void navigate({ to: "/admin/$section", params: { section: "support" }, search: { ticket: item.ticket_id } });
+  }
   async function openNotification(item: { id: string; read_at: string | null; entity_type: string | null; entity_id: string | null }) {
     if (!item.read_at) {
       const { error } = await (supabase as any).from("member_notifications").update({ read_at: new Date().toISOString() }).eq("id", item.id);
@@ -117,7 +130,7 @@ function AdminWorkspaceHeader({ active }: { active: AdminSection }) {
       <div className="mp-header-utilities">
         <div className="mp-nav-dropdown mp-inbox-menu" data-menu-key="Inbox">
           <button type="button" ref={inboxTriggerRef} className="mp-header-utility-button mp-inbox-trigger" aria-label={unreadCount ? `Inbox, ${unreadCount} unread messages` : "Open inbox"} aria-expanded={openMenu === "Inbox"} onClick={() => setOpenMenu(openMenu === "Inbox" ? null : "Inbox")}><Inbox size={18}/><span>Inbox</span>{unreadCount > 0 && <span className="mp-inbox-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>}</button>
-          {openMenu === "Inbox" && <div className="mp-dropdown-panel mp-inbox-panel" style={{ top: inboxTop }}><div className="mp-inbox-heading"><strong>Inbox</strong><span>{unreadCount} unread</span></div>{(inboxQuery.isError || notificationsQuery.isError) && inboxItems.length > 0 && <p className="mp-inbox-empty" role="status">Some inbox items could not be loaded. The available items are shown below.</p>}{inboxQuery.isPending || notificationsQuery.isPending ? <p className="mp-inbox-empty">Loading inbox…</p> : (inboxQuery.isError || notificationsQuery.isError) && !inboxItems.length ? <p className="mp-inbox-empty" role="status">Some inbox items could not be loaded. Close and retry to refresh.</p> : inboxItems.length ? inboxItems.map(item => item.kind === "notification" ? <button key={`notification-${item.id}`} type="button" onClick={() => void openNotification(item.notification)} className={`mp-inbox-item w-full text-left ${item.is_unread ? "is-unread" : ""}`}><span className="mp-inbox-item-title">{item.subject}<span className="ml-2 text-[13px] font-semibold uppercase tracking-wide text-primary">Reminder</span>{item.is_unread && <span className="mp-inbox-item-unread">Unread</span>}</span><span className="mp-inbox-item-preview">{item.body}</span><span className="mp-inbox-item-date">{new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.created_at))}</span></button> : <Link key={`message-${item.id}`} to="/admin/$section" params={{ section: "support" }} onClick={() => setOpenMenu(null)} className={`mp-inbox-item ${item.is_unread ? "is-unread" : ""}`}><span className="mp-inbox-item-title">{item.subject}{item.is_unread && <span className="mp-inbox-item-unread">Unread</span>}</span><span className="mp-inbox-item-preview">{item.body}</span><span className="mp-inbox-item-date">{new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.created_at))}</span></Link>) : <p className="mp-inbox-empty">You’re all caught up. New messages and reminders will appear here.</p>}<Link to="/admin/$section" params={{ section: "support" }} onClick={() => setOpenMenu(null)} className="mp-inbox-footer">Open support conversations <ArrowUpRight size={14}/></Link></div>}
+          {openMenu === "Inbox" && <div className="mp-dropdown-panel mp-inbox-panel" style={{ top: inboxTop }}><div className="mp-inbox-heading"><strong>Inbox</strong><span>{unreadCount} unread</span></div>{(inboxQuery.isError || notificationsQuery.isError) && inboxItems.length > 0 && <p className="mp-inbox-empty" role="status">Some inbox items could not be loaded. The available items are shown below.</p>}{inboxQuery.isPending || notificationsQuery.isPending ? <p className="mp-inbox-empty">Loading inbox…</p> : (inboxQuery.isError || notificationsQuery.isError) && !inboxItems.length ? <p className="mp-inbox-empty" role="status">Some inbox items could not be loaded. Close and retry to refresh.</p> : inboxItems.length ? inboxItems.map(item => item.kind === "notification" ? <button key={`notification-${item.id}`} type="button" onClick={() => void openNotification(item.notification)} className={`mp-inbox-item w-full text-left ${item.is_unread ? "is-unread" : ""}`}><span className="mp-inbox-item-title">{item.subject}<span className="ml-2 text-[13px] font-semibold uppercase tracking-wide text-primary">Reminder</span>{item.is_unread && <span className="mp-inbox-item-unread">Unread</span>}</span><span className="mp-inbox-item-preview">{item.body}</span><span className="mp-inbox-item-date">{new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.created_at))}</span></button> : <button key={`message-${item.id}`} type="button" onClick={() => openSupportTicket(item)} className={`mp-inbox-item w-full text-left ${item.is_unread ? "is-unread" : ""}`}><span className="mp-inbox-item-title">{item.subject}{item.is_unread && <span className="mp-inbox-item-unread">Unread</span>}</span><span className="mp-inbox-item-preview">{item.body}</span><span className="mp-inbox-item-date">{new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.created_at))}</span></button>) : <p className="mp-inbox-empty">You’re all caught up. New messages and reminders will appear here.</p>}<Link to="/admin/$section" params={{ section: "support" }} onClick={() => setOpenMenu(null)} className="mp-inbox-footer">Open support conversations <ArrowUpRight size={14}/></Link></div>}
         </div>
         <div className="mp-nav-dropdown ng-admin-menu-dropdown" data-menu-key="Menu">
           <button type="button" className="mp-header-utility-button ng-admin-menu-button" aria-label="Open administration menu" aria-expanded={openMenu === "Menu"} onClick={() => setOpenMenu(openMenu === "Menu" ? null : "Menu")}><Menu size={18}/><span>Menu</span></button>

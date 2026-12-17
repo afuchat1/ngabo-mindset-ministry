@@ -6,6 +6,9 @@ const sections = ["overview", "events", "reminders", "members", "support", "cour
 type Section = (typeof sections)[number];
 
 export const Route = createFileRoute("/_authenticated/admin/$section")({
+  validateSearch: (search: Record<string, unknown>): { ticket?: string | undefined } => ({
+    ticket: typeof search['ticket'] === "string" ? search['ticket'] : undefined,
+  }),
   beforeLoad: async ({ params }) => {
     const section = params.section as Section;
     if (!sections.includes(section)) throw redirect({ to: "/admin" });
@@ -26,5 +29,6 @@ export const Route = createFileRoute("/_authenticated/admin/$section")({
 
 function AdminSectionRoute() {
   const { adminSection } = Route.useRouteContext();
-  return <AdminSectionPage section={adminSection} />;
+  const { ticket } = Route.useSearch();
+  return <AdminSectionPage section={adminSection} ticket={ticket} />;
 }
