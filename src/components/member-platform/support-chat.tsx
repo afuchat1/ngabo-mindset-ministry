@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, Copy, Headphones, LifeBuoy, Plus, Search, Send } from "lucide-react";
+import { CheckCircle2, Headphones, LifeBuoy, Plus, Search, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getMemberInbox } from "@/lib/member-platform.functions";
 import {
   useCreateMemberSupportTicket,
@@ -14,7 +14,7 @@ import {
   useReplyToMemberSupportTicket,
 } from "./use-platform";
 import { ErrorState, LoadingState, MemberWorkspace, StatusPill } from "./shared";
-import { ChatAvatar, ChatDay, ChatRoomMenu, ChatRoomShell, MessageBubble, chatTime } from "./chat-kit";
+import { ChatAvatar, ChatDay, ChatRoomShell, MessageBubble, chatTime } from "./chat-kit";
 import { AttachmentPicker } from "./chat-attachment";
 import { chatPreviewText, type ChatAttachment, type ChatAttachmentMeta } from "./chat-attachments";
 import { latestMemberMessageId, markAdminInboxRead } from "./inbox-reads";
@@ -97,7 +97,6 @@ export function SupportChatWorkspace({
   const [draft, setDraft] = useState("");
   const [attachment, setAttachment] = useState<ChatAttachment | null>(null);
   const [error, setError] = useState("");
-  const [filter, setFilter] = useState<"all" | "open" | "closed">("all");
   const [search, setSearch] = useState("");
   const [closeOpen, setCloseOpen] = useState(false);
   const [closingMessage, setClosingMessage] = useState("This conversation is closed. If you still need help, open a new request and our team will pick it up.");
@@ -105,12 +104,12 @@ export function SupportChatWorkspace({
 
   const active = tickets.find(ticket => ticket.id === activeId) ?? null;
 
-  const filtered = useMemo(() => tickets.filter(ticket => {
-    const matchesFilter = filter === "all" || (filter === "open" ? ticket.status !== "resolved" : ticket.status === "resolved");
+  const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
-    const matchesSearch = !term || `${ticket.subject} ${memberName(ticket)} ${ticket.messages.at(-1)?.body ?? ""}`.toLowerCase().includes(term);
-    return matchesFilter && matchesSearch;
-  }), [tickets, filter, search]);
+    return term
+      ? tickets.filter(ticket => `${ticket.subject} ${memberName(ticket)} ${ticket.messages.at(-1)?.body ?? ""}`.toLowerCase().includes(term))
+      : tickets;
+  }, [tickets, search]);
 
   useLayoutEffect(() => {
     if (active) endRef.current?.scrollIntoView({ block: "end" });
@@ -167,10 +166,6 @@ export function SupportChatWorkspace({
     }
   }
 
-  function copyReference(ticket: SupportChatTicket) {
-    void navigator.clipboard?.writeText(ticketReference(ticket)).catch(() => undefined);
-  }
-
   return (
     <>
       <section className="chat-inbox">
@@ -179,18 +174,17 @@ export function SupportChatWorkspace({
             <Search size={16} />
             <input aria-label="Search conversations" placeholder="Search" value={search} onChange={event => setSearch(event.target.value)} />
           </label>
-          {onNewRequest && <button type="button" className="chat-new" aria-label={newRequestLabel} onClick={onNewRequest}><Plus size={18} /></button>}
-        </div>
-
-        <div className="chat-filters" role="tablist" aria-label="Filter conversations">
-          {([["all", "All"], ["open", "Open"], ["closed", "Closed"]] as const).map(([key, label]) => (
-            <button key={key} type="button" role="tab" aria-selected={filter === key} className="chat-filter" onClick={() => setFilter(key)}>{label}</button>
-          ))}
+          {onNewRequest && <button type="button" className="chat-new" onClick={onNewRequest}><Plus size={17} aria-hidden="true" /><span>{newRequestLabel}</span></button>}
         </div>
 
         {isPending ? <LoadingState label="Loading conversations" />
           : errorMessage ? <ErrorState message={errorMessage} onRetry={onRetry ?? (() => undefined)} />
-          : !filtered.length ? <p className="chat-empty">{tickets.length ? "Nothing here." : "No conversations yet."}</p>
+          : !filtered.length ? (
+            <div className="chat-empty">
+              <p>{tickets.length ? "No conversations match your search." : "No requests yet."}</p>
+              {!tickets.length && onNewRequest && <button type="button" className="chat-new" onClick={onNewRequest}><Plus size={17} aria-hidden="true" /><span>Create a request</span></button>}
+            </div>
+          )
           : (
             <ul className="chat-list">
               {filtered.map(ticket => {
@@ -232,13 +226,8 @@ export function SupportChatWorkspace({
           avatar={<ChatAvatar label={staff ? memberName(active) : active.subject} icon={staff ? LifeBuoy : Headphones} />}
           meta={<StatusPill status={active.status} />}
           actions={staff && active.status !== "resolved"
-            ? <button type="button" className="chat-close-button" onClick={() => setCloseOpen(true)}><CheckCircle2 size={15} /><span>Close ticket</span></button>
+            ? <button type="button" className="chat-close-button" aria-label="Close this ticket" onClick={() => setCloseOpen(true)}><CheckCircle2 size={15} /><span>Close ticket</span></button>
             : undefined}
-          menu={<ChatRoomMenu actions={[
-            ...(staff && active.status !== "resolved" ? [{ label: "Close ticket", icon: CheckCircle2, onSelect: () => setCloseOpen(true), danger: true }] : []),
-            { label: "Copy reference", icon: Copy, onSelect: () => copyReference(active) },
-            ...(onNewRequest ? [{ label: newRequestLabel, icon: Plus, onSelect: onNewRequest }] : []),
-          ]} />}
           banner={active.status === "resolved"
             ? <div className="chat-banner"><CheckCircle2 size={15} /> Closed. Open a new request if you need more help.</div>
             : undefined}
@@ -278,13 +267,12 @@ export function SupportChatWorkspace({
 
       {staff && (
         <Dialog open={closeOpen} onOpenChange={setCloseOpen}>
-          <DialogContent className="sm:max-w-lg">
+          <DialogContent className="sm:max-w-md">
             <DialogHeader>
               <DialogTitle>Close this ticket</DialogTitle>
-              <DialogDescription>The member is emailed this closing message and cannot reply to this ticket afterwards.</DialogDescription>
             </DialogHeader>
             <div className="grid gap-3">
-              <div className="mp-field"><Label htmlFor="close-ticket-message">Closing message</Label><Textarea id="close-ticket-message" rows={4} maxLength={5000} value={closingMessage} onChange={event => setClosingMessage(event.target.value)} /></div>
+              <div className="mp-field"><Label htmlFor="close-ticket-message">Message to the member</Label><Textarea id="close-ticket-message" rows={3} maxLength={5000} value={closingMessage} onChange={event => setClosingMessage(event.target.value)} /></div>
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="outline" onClick={() => setCloseOpen(false)}>Cancel</Button>
                 <Button type="button" disabled={sending || !closingMessage.trim()} onClick={() => void closeTicket()}>{sending ? "Closing…" : "Close ticket"}</Button>
@@ -331,8 +319,7 @@ export function MemberSupportChat({ pendingAccess = false, ticketId }: { pending
     <MemberWorkspace
       pendingAccess={pendingAccess}
       active="/dashboard/support"
-      title="Member support"
-      description="Contact the NGABO team and follow your requests."
+      title="Support"
     >
       <SupportChatWorkspace
         viewer="member"
@@ -351,8 +338,7 @@ export function MemberSupportChat({ pendingAccess = false, ticketId }: { pending
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="mp-modal-content sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="mp-dialog-title">Start a conversation</DialogTitle>
-            <DialogDescription>Share a little context so our team can support you well.</DialogDescription>
+            <DialogTitle className="mp-dialog-title">New request</DialogTitle>
           </DialogHeader>
           <form className="mp-form-stack" onSubmit={createTicket}>
             <div className="mp-field"><Label htmlFor="support-subject">Subject</Label><Input id="support-subject" required minLength={1} maxLength={160} value={subject} onChange={event => setSubject(event.target.value)} placeholder="What can we help with?" /></div>

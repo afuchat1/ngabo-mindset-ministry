@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink, Link2, Lock, MoreVertical, Send, UsersRound } from "lucide-react";
+import { ArrowLeft, ExternalLink, Lock, Send, UsersRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { loadChatReads, markChatRead, onChatReadsChange, unreadCount } from "./chat-reads";
 import { AttachmentPicker, MessageAttachment } from "./chat-attachment";
@@ -98,37 +98,6 @@ export function ChatAvatar({ label, icon }: { label?: string | undefined; icon?:
   return <span className="chat-avatar is-initials" aria-hidden="true">{initialsOf(label ?? "N")}</span>;
 }
 
-export function ChatRoomMenu({ actions }: { actions: Array<{ label: string; icon?: typeof Link2; onSelect: () => void; danger?: boolean }> }) {
-  const [open, setOpen] = useState(false);
-  const wrapRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: PointerEvent) => {
-      const target = event.target instanceof Element ? event.target : null;
-      if (!target?.closest(".chat-menu-wrap")) setOpen(false);
-    };
-    const escape = (event: globalThis.KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", escape);
-    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", escape); };
-  }, [open]);
-  if (!actions.length) return null;
-  return (
-    <div className="chat-menu-wrap" ref={wrapRef}>
-      <button type="button" className="chat-icon-button" aria-label="Conversation actions" aria-expanded={open} onClick={() => setOpen(value => !value)}>
-        <MoreVertical size={19} />
-      </button>
-      {open && <div className="chat-menu">
-        {actions.map(({ label, icon: Icon = Link2, onSelect, danger }) => (
-          <button key={label} type="button" className={danger ? "is-danger" : undefined} onClick={() => { setOpen(false); onSelect(); }}>
-            <Icon size={15} /> {label}
-          </button>
-        ))}
-      </div>}
-    </div>
-  );
-}
-
 export function ChatRoomShell({
   onBack,
   title,
@@ -136,7 +105,6 @@ export function ChatRoomShell({
   avatar,
   meta,
   actions,
-  menu,
   banner,
   children,
   composer,
@@ -147,7 +115,6 @@ export function ChatRoomShell({
   avatar: ReactNode;
   meta?: ReactNode;
   actions?: ReactNode;
-  menu?: ReactNode;
   banner?: ReactNode;
   children: ReactNode;
   composer?: ReactNode;
@@ -168,7 +135,6 @@ export function ChatRoomShell({
         </div>
         {meta && <span className="chat-room-status">{meta}</span>}
         {actions}
-        {menu}
       </header>
       {banner}
       <div className="chat-scroll" aria-live="polite">{children}</div>

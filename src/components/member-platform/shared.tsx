@@ -11,7 +11,6 @@ import {
   Menu,
   Inbox,
   Settings2,
-  ShieldCheck,
   UserRound,
   X,
   LogOut,
@@ -198,7 +197,7 @@ export function MemberWorkspace({ active, title, description, pendingAccess = fa
         </header>}
         {pendingAccess && <header className="mp-topbar"><div className="mp-breadcrumb"><Link to="/pending-approval" className="inline-flex items-center gap-1 text-primary">Back to status</Link></div></header>}
         <div className="mp-content">
-          <div className="mp-page-heading"><div><h1>{title}</h1>{description && <p className="mp-page-description">{description}</p>}</div>{profile?.email_verified_at && profile?.approval_status === "approved" && <div className="mp-member-badge"><ShieldCheck size={15}/>Verified member</div>}</div>
+          <div className="mp-page-heading"><div><h1>{title}</h1>{description && <p className="mp-page-description">{description}</p>}</div></div>
           {children}
           <footer className="mp-footer"><span>NGABO Ministries &amp; Missions of Africa</span><DeveloperCredit /></footer>
         </div>
