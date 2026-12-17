@@ -37,6 +37,30 @@ export async function sendPlatformEmail(
   }
 }
 
+// Asks the platform-email function to tell the administrators that this member
+// joined. The function picks the recipients and records the send, so calling it
+// again on a later visit is harmless.
+export async function notifyAdminsOfNewMember(
+  supabase: EmailFunctionClient,
+  userId: string,
+): Promise<void> {
+  const key = `ngabo:join-notified:${userId}`;
+  try {
+    if (localStorage.getItem(key)) return;
+  } catch { /* storage can be unavailable; the function still de-duplicates */ }
+  try {
+    const { data, error } = await supabase.functions.invoke('platform-email', {
+      body: { kind: 'new_member' },
+    });
+    if (error || data?.sent !== true) return;
+  } catch {
+    return;
+  }
+  try {
+    localStorage.setItem(key, '1');
+  } catch { /* ignore */ }
+}
+
 export async function sendSupportTeamEmail(
   supabase: EmailFunctionClient,
   ticketId: string,

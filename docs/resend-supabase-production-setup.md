@@ -73,3 +73,7 @@ supabase secrets set RESEND_API_KEY=... RESEND_FROM_EMAIL=updates@ngabomma.org -
 `{"sent":true}` means the function accepted the message. The administrator member dialog reports the same result after each approval or decline.
 
 The application cannot change DNS ownership or Supabase Auth's project-level SMTP settings from its browser client. Until these steps are complete, the platform can still create accounts and approval requests, but branded verification delivery is not confirmed. If Resend mail is missing its server environment configuration, member/admin actions remain saved and the UI reports the email setup requirement.
+
+## New member notification
+
+When a member signs in for the first time, the app asks `platform-email` for a `{"kind":"new_member"}` notice. The function reads the administrators' addresses itself (`admin_notification_emails()`), always copies `updates@ngabomma.org`, and sends from the same verified sender. `claim_member_join_notification()` records the send in `member_join_notifications`, so one member produces one notice even if they sign in from several devices; if every send fails the record is removed so the next sign-in retries.
