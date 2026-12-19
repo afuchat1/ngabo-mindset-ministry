@@ -1,5 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { getTeamMembers, type DirectoryMember } from "@/lib/member-management.functions";
 import { Plus, Search, CalendarClock, BellRing } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -126,10 +128,11 @@ function nextReminderDate(reminder: Reminder, now = new Date()) {
   return candidate;
 }
 
-export function AdminRemindersPage() {
+export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
   const client = useQueryClient();
   const navigate = useNavigate();
-  const supportData = useAdminPlatformData();
+  const supportData = useAdminPlatformData(!limited);
+  const loadTeamMembers = useServerFn(getTeamMembers);
   const db = supabase as any;
   const reminders = useQuery({
     queryKey: ["admin-member-reminders"],
@@ -159,16 +162,15 @@ export function AdminRemindersPage() {
     },
     refetchInterval: 60000,
   });
+  // The team directory is readable by every team role, so administrators and
+  // staff share one member list without exposing other profile fields.
   const members = useQuery({
     queryKey: ["admin-reminder-members"],
     queryFn: async () => {
-      const { data, error } = await db
-        .from("member_profiles")
-        .select("user_id,first_name,last_name,email,approval_status")
-        .order("first_name")
-        .order("last_name");
-      if (error) throw error;
-      return (data ?? []) as Member[];
+      const rows = (await loadTeamMembers()) as DirectoryMember[];
+      return [...rows].sort((left, right) =>
+        `${left.first_name} ${left.last_name}`.localeCompare(`${right.first_name} ${right.last_name}`),
+      ) as Member[];
     },
   });
   const [query, setQuery] = useState("");
@@ -380,6 +382,7 @@ export function AdminRemindersPage() {
                   void updateStatus(item, item.status === "active" ? "paused" : "active")
                 }
                 onDelete={() => void remove(item)}
+                canDelete={!limited}
               />
             );
           })}
@@ -426,10 +429,12 @@ export function AdminRemindersPage() {
         </div>
       </details>
 
-      <SupportFab
-        unreadCount={supportData.data?.counts.openTickets ?? 0}
-        onClick={() => void navigate({ to: "/admin/$section", params: { section: "support" } })}
-      />
+      {!limited && (
+        <SupportFab
+          unreadCount={supportData.data?.counts.openTickets ?? 0}
+          onClick={() => void navigate({ to: "/admin/$section", params: { section: "support" } })}
+        />
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
