@@ -5,6 +5,7 @@ import {
   Archive,
   BookOpen,
   Check,
+  ChevronRight,
   CircleHelp,
   ClipboardList,
   LifeBuoy,
@@ -88,6 +89,14 @@ function memberName(member?: Pick<MemberProfile, "first_name" | "last_name"> | n
   return member ? [member.first_name, member.last_name].filter(Boolean).join(" ") || "Member" : "Member";
 }
 
+function memberInitials(member?: Pick<MemberProfile, "first_name" | "last_name"> | null) {
+  return `${(member?.first_name?.[0] ?? "M").toUpperCase()}${(member?.last_name?.[0] ?? "").toUpperCase()}`;
+}
+
+function roleLabel(role: ApprovalMember["role"]) {
+  return role === "admin" ? "Admin" : role === "staff" ? "Staff" : role === "support" ? "Support" : "Member";
+}
+
 export function AdminLearningSection({ initialSection = "members", fixedSection, supportTicketId }: { initialSection?: Section; fixedSection?: Section; supportTicketId?: string | undefined }) {
   const query = useAdminPlatformData();
   const [section, setSection] = useState<Section>(fixedSection ?? initialSection);
@@ -96,7 +105,7 @@ export function AdminLearningSection({ initialSection = "members", fixedSection,
   const data = query.data as AdminData | undefined;
   const chatOnly = fixedSection === "support";
   const sectionLabels: Array<{ key: Section; label: string; icon: typeof UsersRound }> = [
-    { key: "members", label: "Member review", icon: UsersRound },
+    { key: "members", label: "Members", icon: UsersRound },
     { key: "support", label: "Support", icon: LifeBuoy },
     { key: "courses", label: "Courses", icon: BookOpen },
     { key: "quizzes", label: "Quizzes", icon: CircleHelp },
@@ -209,71 +218,85 @@ function MemberReview({ data, search, setSearch }: { data: AdminData; search: st
     catch (err) { setError(err instanceof Error ? err.message : "Could not update member access."); }
   }
   return (
-    <section className="mp-admin-panel">
-      <SectionHeading title="Members" />
-      <nav className="mp-tabs mp-member-review-tabs" role="tablist" aria-label="Filter members by approval status">
-        {filters.map((filter) => <button key={filter.key} type="button" role="tab" aria-selected={statusFilter === filter.key} className="mp-tab" onClick={() => setStatusFilter(filter.key)}>{filter.label}<span className="mp-tab-count">{filter.count}</span></button>)}
-      </nav>
-      <div className="mp-filter-row">
-        <span className="mp-pagination-note">Showing {filteredMembers.length} of {data.approvals.length} registered users</span>
-        <label className="mp-search"><Search size={15} /><input aria-label="Search members" placeholder="Search name, email, country or phone" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+    <section className="mp-admin-panel mp-members">
+      <div className="mp-members-top">
+        <label className="mp-members-search">
+          <Search size={16} />
+          <input aria-label="Search members" placeholder="Search members" value={search} onChange={(event) => setSearch(event.target.value)} />
+          {search && <button type="button" aria-label="Clear search" onClick={() => setSearch("")}><X size={14} /></button>}
+        </label>
+      </div>
+      <div className="mp-members-filters" role="tablist" aria-label="Filter members by approval status">
+        {filters.map((filter) => <button key={filter.key} type="button" role="tab" aria-selected={statusFilter === filter.key} className="mp-members-chip" onClick={() => setStatusFilter(filter.key)}>{filter.label}<span>{filter.count}</span></button>)}
       </div>
       {!filteredMembers.length ? (
         <EmptyState icon={UsersRound} title="No members found" detail={search ? "Try another search or clear the filter." : "There are no members in this category yet."} action={search ? <Button size="sm" variant="outline" onClick={() => setSearch("")}>Clear search</Button> : undefined} />
       ) : (
-        <div className="mp-member-directory" aria-label="Registered users">
-          <div className="mp-member-directory-head"><span>Member</span><span>Country</span><span>Registered</span><span>Status</span><span>Profile</span></div>
+        <ul className="mp-members-list" aria-label="Registered users">
           {filteredMembers.map((member) => (
-            <div className="mp-member-directory-row" key={member.user_id}>
-              <div className="mp-member-directory-identity">
-                <span className="mp-member-directory-avatar" aria-hidden="true">{(member.first_name?.[0] ?? "M").toUpperCase()}{(member.last_name?.[0] ?? "").toUpperCase()}</span>
-                <span><strong>{memberName(member)}</strong><small>{member.email}</small></span>
-              </div>
-              <span className="mp-member-directory-country">{member.country || "—"}</span>
-              <span className="mp-member-directory-date">{formatDate(member.created_at)}</span>
-              <span className="flex flex-col items-start gap-2"><StatusPill status={member.approval_status} /><MemberSupportButton member={member} /></span>
-              <span><Button type="button" size="sm" variant="outline" className="mp-member-view-button" onClick={() => { setSelectedId(member.user_id); setError(""); setReceipt(""); setDeclining(false); setDeclineReason(""); }}>View details</Button></span>
-            </div>
+            <li key={member.user_id}>
+              <button type="button" className="mp-member-card" onClick={() => { setSelectedId(member.user_id); setError(""); setReceipt(""); setDeclining(false); setDeclineReason(""); }}>
+                <span className="mp-member-card-avatar" aria-hidden="true">{memberInitials(member)}</span>
+                <span className="mp-member-card-body">
+                  <strong className="mp-member-card-name">{memberName(member)}</strong>
+                  <span className="mp-member-card-email">{member.email || "No email on file"}</span>
+                  <span className="mp-member-card-meta">
+                    <StatusPill status={member.approval_status} />
+                    <span>{member.country || "Country not set"}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>Joined {formatDate(member.created_at)}</span>
+                    {member.role !== "user" && <span className="mp-member-card-role">{roleLabel(member.role)}</span>}
+                  </span>
+                </span>
+                <ChevronRight size={18} className="mp-member-card-chevron" aria-hidden="true" />
+              </button>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
       <Dialog open={!!active} onOpenChange={(open) => { if (!open) { setSelectedId(null); setError(""); setReceipt(""); setDeclining(false); setDeclineReason(""); } }}>
-        <DialogContent className="mp-modal-content sm:max-w-xl">
+        <DialogContent className="mp-modal-content mp-member-sheet sm:max-w-xl">
           {active && <>
-            <DialogHeader><DialogTitle>{memberName(active)}</DialogTitle><DialogDescription>Complete registration profile and account review</DialogDescription></DialogHeader>
-            <div className="mp-member-profile-summary"><div><strong>{active.email}</strong><StatusPill status={active.approval_status} /></div><div className="mp-field mt-3"><Label htmlFor="member-role">Assigned role</Label><select id="member-role" className="mp-select" value={active.role} disabled={roleBusy} onChange={(event) => void setRole(active.user_id, event.target.value as "admin" | "user" | "staff" | "support")}><option value="user">Member</option><option value="support">Support team</option><option value="staff">Staff</option><option value="admin">Admin</option></select><p className="mp-pagination-note">Role changes take effect in the database immediately.</p></div></div>
-            <div className="mp-member-review-details">
-              <div className="mp-info-row"><span>First name</span><strong>{active.first_name || "—"}</strong></div>
-              <div className="mp-info-row"><span>Last name</span><strong>{active.last_name || "—"}</strong></div>
-              <div className="mp-info-row"><span>Email address</span><strong>{active.email || "—"}</strong></div>
-              <div className="mp-info-row"><span>Email verification</span><strong className={active.email_verified_at ? "mp-member-verified" : ""}>{active.email_verified_at ? "Verified" : "Not verified"}</strong></div>
-              <div className="mp-info-row"><span>Phone</span><strong>{active.phone || "—"}</strong></div>
-              <div className="mp-info-row"><span>Country</span><strong>{active.country || "—"}</strong></div>
-              <div className="mp-info-row"><span>Age</span><strong>{active.age ?? "—"}</strong></div>
-              <div className="mp-info-row"><span>Gender</span><strong>{active.gender?.replaceAll("_", " ") || "—"}</strong></div>
-              <div className="mp-info-row"><span>Registered</span><strong>{formatDate(active.created_at)}</strong></div>
-              <div className="mp-info-row"><span>Email verified on</span><strong>{formatDate(active.email_verified_at)}</strong></div>
-              <div className="mp-info-row"><span>Account status</span><strong>{active.approval_status || "pending"}</strong></div>
-              {active.approval?.rejection_reason && <div className="mp-info-row"><span>Decline reason</span><strong>{active.approval.rejection_reason}</strong></div>}
-            </div>
-            <div className="mp-member-review-actions">
-              <MemberSupportButton member={active} />
-              {active.approval_status !== "approved" && <Button className="mp-btn-primary mp-btn-small mp-member-approve-button" disabled={!active.email_verified_at || review.isPending} onClick={() => void setStatus(active.user_id, "approved")} title={!active.email_verified_at ? "Member must verify email before approval" : "Approve member"}><Check size={14} />{review.isPending ? "Updating…" : "Approve access"}</Button>}
-              {active.approval_status !== "rejected" && !declining && <Button variant="outline" className="mp-btn-small" disabled={review.isPending} onClick={() => { setDeclining(true); setError(""); setReceipt(""); }}>Decline application</Button>}
-              {!active.email_verified_at && <p className="mp-pagination-note">This member must verify their email before approval is available.</p>}
+            <DialogHeader className="mp-member-sheet-head">
+              <span className="mp-member-card-avatar mp-member-sheet-avatar" aria-hidden="true">{memberInitials(active)}</span>
+              <div className="mp-member-sheet-identity">
+                <DialogTitle>{memberName(active)}</DialogTitle>
+                <DialogDescription>{active.email || "No email on file"}</DialogDescription>
+                <StatusPill status={active.approval_status} />
+              </div>
+            </DialogHeader>
+            <div className="mp-member-sheet-actions">
+              {active.approval_status !== "approved" && <Button className="mp-btn-primary mp-member-action" disabled={!active.email_verified_at || review.isPending} onClick={() => void setStatus(active.user_id, "approved")} title={!active.email_verified_at ? "Member must verify email before approval" : "Approve member"}><Check size={16} />{review.isPending ? "Updating…" : "Approve access"}</Button>}
+              <div className="mp-member-sheet-secondary">
+                <MemberSupportButton member={active} />
+                {active.approval_status !== "rejected" && !declining && <Button variant="outline" disabled={review.isPending} onClick={() => { setDeclining(true); setError(""); setReceipt(""); }}>Decline application</Button>}
+              </div>
             </div>
             {declining && (
-              <div className="mp-field">
-                <Label htmlFor="member-decline-reason">Reason for declining (sent to the member)</Label>
-                <textarea id="member-decline-reason" className="mp-textarea" maxLength={500} value={declineReason} onChange={(event) => setDeclineReason(event.target.value)} placeholder="Explain what the member needs to correct, for example incomplete registration details." />
-                <div className="mp-member-review-actions">
+              <div className="mp-member-sheet-decline">
+                <Label htmlFor="member-decline-reason">Reason for declining</Label>
+                <textarea id="member-decline-reason" className="mp-textarea" maxLength={500} value={declineReason} onChange={(event) => setDeclineReason(event.target.value)} placeholder="What should the member correct?" />
+                <div className="mp-member-sheet-secondary">
                   <Button className="mp-btn-small" disabled={!declineReason.trim() || review.isPending} onClick={() => void setStatus(active.user_id, "rejected", declineReason.trim())}>{review.isPending ? "Updating…" : "Confirm decline"}</Button>
                   <Button variant="outline" className="mp-btn-small" disabled={review.isPending} onClick={() => { setDeclining(false); setDeclineReason(""); }}>Cancel</Button>
                 </div>
               </div>
             )}
-            {receipt && <p className="mp-pagination-note" role="status">{receipt}</p>}
+            {receipt && <p className="mp-member-sheet-note" role="status">{receipt}</p>}
             {error && <p className="mp-form-error" role="alert">{error}</p>}
+            <div className="mp-member-role-row">
+              <Label htmlFor="member-role">Role</Label>
+              <select id="member-role" className="mp-select" value={active.role} disabled={roleBusy} onChange={(event) => void setRole(active.user_id, event.target.value as "admin" | "user" | "staff" | "support")}><option value="user">Member</option><option value="support">Support team</option><option value="staff">Staff</option><option value="admin">Admin</option></select>
+            </div>
+            <dl className="mp-member-facts">
+              <div className="mp-member-fact"><dt>Phone</dt><dd>{active.phone || "—"}</dd></div>
+              <div className="mp-member-fact"><dt>Country</dt><dd>{active.country || "—"}</dd></div>
+              <div className="mp-member-fact"><dt>Age</dt><dd>{active.age ?? "—"}</dd></div>
+              <div className="mp-member-fact"><dt>Gender</dt><dd>{active.gender ? active.gender.replaceAll("_", " ").replace(/^./, (character) => character.toUpperCase()) : "—"}</dd></div>
+              <div className="mp-member-fact"><dt>Email verification</dt><dd>{active.email_verified_at ? "Verified" : "Not verified"}</dd></div>
+              <div className="mp-member-fact"><dt>Joined</dt><dd>{formatDate(active.created_at)}</dd></div>
+              {active.approval?.rejection_reason && <div className="mp-member-fact"><dt>Decline reason</dt><dd>{active.approval.rejection_reason}</dd></div>}
+            </dl>
             <MemberAccountActivity key={active.user_id} userId={active.user_id} />
           </>}
         </DialogContent>
