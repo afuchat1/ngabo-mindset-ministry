@@ -3,7 +3,14 @@ export type EmailDelivery = { sent: true } | {
   reason: 'missing_configuration' | 'provider_rejected' | 'recipient_not_found';
 };
 
-type PlatformEmail = { to: string; subject: string; message: string };
+type PlatformEmail = {
+  to: string;
+  subject: string;
+  message: string;
+  // Rich-text messages (certificates, newsletters) also send an HTML body.
+  html?: string;
+  attachments?: Array<{ filename: string; content: string }>;
+};
 
 // Resend's verified sender for ngabomma.org.
 const DEFAULT_FROM = 'NGABO (MMA) <updates@ngabomma.org>';
@@ -13,7 +20,7 @@ export const PLATFORM_INBOX = 'updates@ngabomma.org';
 // Resend credentials are server environment values (RESEND_API_KEY,
 // RESEND_FROM_EMAIL). This module is imported by server functions only, so the
 // key never reaches the browser bundle.
-async function deliver({ to, subject, message }: PlatformEmail): Promise<EmailDelivery> {
+async function deliver({ to, subject, message, html, attachments }: PlatformEmail): Promise<EmailDelivery> {
   if (!to) return { sent: false, reason: 'recipient_not_found' };
   const apiKey = process.env['RESEND_API_KEY']?.trim();
   if (!apiKey) {
@@ -29,6 +36,8 @@ async function deliver({ to, subject, message }: PlatformEmail): Promise<EmailDe
         to: [to],
         subject,
         text: message,
+        ...(html ? { html } : {}),
+        ...(attachments?.length ? { attachments } : {}),
       }),
     });
     if (!response.ok) {
@@ -48,9 +57,15 @@ async function deliver({ to, subject, message }: PlatformEmail): Promise<EmailDe
 // longer goes through the Supabase client.
 export async function sendPlatformEmail(
   _client: unknown,
-  { to, subject, message }: PlatformEmail,
+  { to, subject, message, html, attachments }: PlatformEmail,
 ): Promise<EmailDelivery> {
-  return deliver({ to, subject, message });
+  return deliver({
+    to,
+    subject,
+    message,
+    ...(html ? { html } : {}),
+    ...(attachments?.length ? { attachments } : {}),
+  });
 }
 
 // Support notices always go to the team inbox, never to a member-supplied address.

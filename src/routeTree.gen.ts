@@ -29,6 +29,7 @@ import { Route as MemberDashboardCoursesRouteImport } from './routes/_member/das
 import { Route as MemberDashboardNetworkRouteImport } from './routes/_member/dashboard/network'
 import { Route as MemberDashboardProfileRouteImport } from './routes/_member/dashboard/profile'
 import { Route as MemberDashboardQuizzesRouteImport } from './routes/_member/dashboard/quizzes'
+import { Route as MemberDashboardRecordsRouteImport } from './routes/_member/dashboard/records'
 import { Route as MemberDashboardSupportRouteImport } from './routes/_member/dashboard/support'
 import { Route as MemberDashboardNetworkGroupIdRouteImport } from './routes/_member/dashboard/network_.$groupId'
 import { Route as MemberDashboardRemindersReminderIdRouteImport } from './routes/_member/dashboard/reminders_.$reminderId'
@@ -132,6 +133,11 @@ const MemberDashboardQuizzesRoute = MemberDashboardQuizzesRouteImport.update({
   path: '/quizzes',
   getParentRoute: () => MemberDashboardRouteRoute,
 } as any)
+const MemberDashboardRecordsRoute = MemberDashboardRecordsRouteImport.update({
+  id: '/records',
+  path: '/records',
+  getParentRoute: () => MemberDashboardRouteRoute,
+} as any)
 const MemberDashboardSupportRoute = MemberDashboardSupportRouteImport.update({
   id: '/support',
   path: '/support',
@@ -168,6 +174,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/network': typeof MemberDashboardNetworkRoute
   '/dashboard/profile': typeof MemberDashboardProfileRoute
   '/dashboard/quizzes': typeof MemberDashboardQuizzesRoute
+  '/dashboard/records': typeof MemberDashboardRecordsRoute
   '/dashboard/support': typeof MemberDashboardSupportRoute
   '/dashboard/': typeof MemberDashboardIndexRoute
   '/dashboard/network/$groupId': typeof MemberDashboardNetworkGroupIdRoute
@@ -190,6 +197,7 @@ export interface FileRoutesByTo {
   '/dashboard/network': typeof MemberDashboardNetworkRoute
   '/dashboard/profile': typeof MemberDashboardProfileRoute
   '/dashboard/quizzes': typeof MemberDashboardQuizzesRoute
+  '/dashboard/records': typeof MemberDashboardRecordsRoute
   '/dashboard/support': typeof MemberDashboardSupportRoute
   '/dashboard': typeof MemberDashboardIndexRoute
   '/dashboard/network/$groupId': typeof MemberDashboardNetworkGroupIdRoute
@@ -216,6 +224,7 @@ export interface FileRoutesById {
   '/_member/dashboard/network': typeof MemberDashboardNetworkRoute
   '/_member/dashboard/profile': typeof MemberDashboardProfileRoute
   '/_member/dashboard/quizzes': typeof MemberDashboardQuizzesRoute
+  '/_member/dashboard/records': typeof MemberDashboardRecordsRoute
   '/_member/dashboard/support': typeof MemberDashboardSupportRoute
   '/_member/dashboard/': typeof MemberDashboardIndexRoute
   '/_member/dashboard/network_/$groupId': typeof MemberDashboardNetworkGroupIdRoute
@@ -241,6 +250,7 @@ export interface FileRouteTypes {
     | '/dashboard/network'
     | '/dashboard/profile'
     | '/dashboard/quizzes'
+    | '/dashboard/records'
     | '/dashboard/support'
     | '/dashboard/'
     | '/dashboard/network/$groupId'
@@ -263,6 +273,7 @@ export interface FileRouteTypes {
     | '/dashboard/network'
     | '/dashboard/profile'
     | '/dashboard/quizzes'
+    | '/dashboard/records'
     | '/dashboard/support'
     | '/dashboard'
     | '/dashboard/network/$groupId'
@@ -288,6 +299,7 @@ export interface FileRouteTypes {
     | '/_member/dashboard/network'
     | '/_member/dashboard/profile'
     | '/_member/dashboard/quizzes'
+    | '/_member/dashboard/records'
     | '/_member/dashboard/support'
     | '/_member/dashboard/'
     | '/_member/dashboard/network_/$groupId'
@@ -450,6 +462,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MemberDashboardQuizzesRouteImport
       parentRoute: typeof MemberDashboardRouteRoute
     }
+    '/_member/dashboard/records': {
+      id: '/_member/dashboard/records'
+      path: '/records'
+      fullPath: '/dashboard/records'
+      preLoaderRoute: typeof MemberDashboardRecordsRouteImport
+      parentRoute: typeof MemberDashboardRouteRoute
+    }
     '/_member/dashboard/support': {
       id: '/_member/dashboard/support'
       path: '/support'
@@ -501,6 +520,7 @@ interface MemberDashboardRouteRouteChildren {
   MemberDashboardNetworkRoute: typeof MemberDashboardNetworkRoute
   MemberDashboardProfileRoute: typeof MemberDashboardProfileRoute
   MemberDashboardQuizzesRoute: typeof MemberDashboardQuizzesRoute
+  MemberDashboardRecordsRoute: typeof MemberDashboardRecordsRoute
   MemberDashboardSupportRoute: typeof MemberDashboardSupportRoute
   MemberDashboardIndexRoute: typeof MemberDashboardIndexRoute
   MemberDashboardNetworkGroupIdRoute: typeof MemberDashboardNetworkGroupIdRoute
@@ -512,6 +532,7 @@ const MemberDashboardRouteRouteChildren: MemberDashboardRouteRouteChildren = {
   MemberDashboardNetworkRoute: MemberDashboardNetworkRoute,
   MemberDashboardProfileRoute: MemberDashboardProfileRoute,
   MemberDashboardQuizzesRoute: MemberDashboardQuizzesRoute,
+  MemberDashboardRecordsRoute: MemberDashboardRecordsRoute,
   MemberDashboardSupportRoute: MemberDashboardSupportRoute,
   MemberDashboardIndexRoute: MemberDashboardIndexRoute,
   MemberDashboardNetworkGroupIdRoute: MemberDashboardNetworkGroupIdRoute,

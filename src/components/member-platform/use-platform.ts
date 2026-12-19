@@ -55,8 +55,8 @@ export function useMemberSupportTickets() {
   return useQuery({ queryKey: platformKeys.support, queryFn: () => getMemberSupportTickets(), refetchInterval: 15000 });
 }
 
-export function useAdminPlatformData() {
-  return useQuery({ queryKey: platformKeys.admin, queryFn: () => getAdminPlatformData(), refetchInterval: 15000 });
+export function useAdminPlatformData(enabled = true) {
+  return useQuery({ queryKey: platformKeys.admin, queryFn: () => getAdminPlatformData(), refetchInterval: 15000, enabled });
 }
 
 export function useUpdateMemberProfile() {

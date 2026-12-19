@@ -46,6 +46,7 @@ type Props = {
   onEdit: () => void;
   onToggle: () => void;
   onDelete: () => void;
+  canDelete?: boolean;
 };
 
 export function ReminderCard({
@@ -56,6 +57,7 @@ export function ReminderCard({
   onEdit,
   onToggle,
   onDelete,
+  canDelete = true,
 }: Props) {
   const Category = categories[reminder.category];
   const CategoryIcon = Category.icon;
@@ -151,15 +153,17 @@ export function ReminderCard({
             )}
           </button>
         )}
-        <button
-          type="button"
-          className="is-danger"
-          onClick={onDelete}
-          aria-label={`Delete ${reminder.title}`}
-        >
-          <Trash2 />
-          Delete
-        </button>
+        {canDelete && (
+          <button
+            type="button"
+            className="is-danger"
+            onClick={onDelete}
+            aria-label={`Delete ${reminder.title}`}
+          >
+            <Trash2 />
+            Delete
+          </button>
+        )}
       </div>
     </article>
   );

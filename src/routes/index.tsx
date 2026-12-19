@@ -17,6 +17,7 @@ import clientImageTwo from "@/assets/IMG-20261028-WA0003.jpg";
 import clientImageThree from "@/assets/client-portrait.jpg";
 import clientImageFour from "@/assets/IMG-20261029-WA0006.jpg";
 import footerImage from "@/assets/footer-network.jpg";
+import networkBannerImage from "@/assets/ngabo-network-banner.jpg";
 import logoImage from "@/assets/ngabo-logo.jpg";
 
 export const Route = createFileRoute("/")({
@@ -111,6 +112,11 @@ function Index() {
         <div className="reveal">
           <p className="font-bold uppercase tracking-widest text-primary">About</p>
           <h2 className="mt-4 text-4xl font-black leading-tight md:text-6xl">NGABO (MMA) Network & Ministries</h2>
+          <Photo
+            src={networkBannerImage}
+            alt="NGABO (MM) Network: People, Community, Development, Ministry and Partnerships"
+            className="mt-6 aspect-[1000/543] w-full rounded-2xl"
+          />
           <p className="mt-6 text-lg leading-relaxed">
             We specialize in empowering ministers and encouraging societies, so that they may embrace their Right usage of social media, during these advancing times of AI, and Era of take knowledge or (technology) that we are confronting.
           </p>
