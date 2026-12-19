@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Reminder cards preview</title>
+<link rel="stylesheet" href="/src/styles.css"/>
+<link rel="stylesheet" href="/src/components/member-platform/reminders.css"/>
+<style>body{margin:0;background:var(--background);color:var(--foreground);font-family:Montserrat,system-ui,sans-serif}.wrap{padding:16px 14px 40px;max-width:760px;margin:0 auto}</style>
+</head>
+<body>
+<div class="wrap"><section class="ng-reminders">
+  <header class="rem-head"><div><h1>Reminders</h1><p>8 reminders · 6 active</p></div><button type="button" class="rem-new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>New reminder</button></header>
+  <div class="rem-toolbar"><div class="rem-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Search reminders"/></div></div>
+  <div class="rem-list">
+    <article class="rem-card is-birthday is-active">
+      <div class="rem-card-body">
+        <time class="rem-date"><strong>19</strong><span>Dec</span><small>09:30</small></time>
+        <div class="rem-main">
+          <div class="rem-title-row"><h2>Sarah Nakato's birthday</h2><span class="rem-badge is-today">Today</span></div>
+          <p class="rem-desc">Send a message and pray with Sarah as the network celebrates another year of her life and ministry.</p>
+          <div class="rem-tags"><span class="rem-tag is-tone">Birthday</span><span class="rem-tag">All members</span><span class="rem-tag">Every year</span></div>
+        </div>
+      </div>
+      <div class="rem-actions"><button type="button">Edit</button><button type="button">Pause</button><button type="button" class="is-danger">Delete</button></div>
+    </article>
+    <article class="rem-card is-other is-paused">
+      <div class="rem-card-body">
+        <time class="rem-date"><strong>02</strong><span>Mar</span></time>
+        <div class="rem-main">
+          <div class="rem-title-row"><h2>Follow up with new members</h2><span class="rem-badge is-muted">Paused</span></div>
+          <p class="rem-desc">Call everyone who joined through the last outreach weekend.</p>
+          <div class="rem-tags"><span class="rem-tag is-tone">Other</span><span class="rem-tag">All members</span></div>
+        </div>
+      </div>
+      <div class="rem-actions"><button type="button">Edit</button><button type="button">Resume</button><button type="button" class="is-danger">Delete</button></div>
+    </article>
+    <article class="rem-card is-anniversary is-active">
+      <div class="rem-card-body">
+        <time class="rem-date"><strong>24</strong><span>Dec</span></time>
+        <div class="rem-main">
+          <div class="rem-title-row"><h2>Pastor Daniel &amp; Grace anniversary</h2><span class="rem-badge is-soon">5 days left</span></div>
+          <p class="rem-desc">Celebrate twelve years of marriage with the couple after the Sunday service.</p>
+          <div class="rem-tags"><span class="rem-tag is-tone">Anniversary</span><span class="rem-tag">One member</span></div>
+          <p class="rem-person"><span>Daniel Muwanga</span></p>
+        </div>
+      </div>
+      <div class="rem-actions"><button type="button">Edit</button><button type="button">Pause</button><button type="button" class="is-danger">Delete</button></div>
+    </article>
+  </div>
+</section></div>
+</body></html>

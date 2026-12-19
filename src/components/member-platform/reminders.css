@@ -1,0 +1,490 @@
+/* Reminder list — focused, card-first layout for the administration reminders page. */
+
+.ng-reminders {
+  display: block;
+}
+.ng-reminders button {
+  cursor: pointer;
+}
+
+.rem-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+}
+.rem-head h1 {
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.rem-head p {
+  margin: 3px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.rem-new {
+  display: inline-flex;
+  height: 42px;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  background: var(--primary);
+  padding: 0 16px;
+  color: var(--primary-foreground);
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.rem-new:hover {
+  opacity: 0.92;
+}
+.rem-new:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.rem-new svg {
+  width: 17px;
+  height: 17px;
+}
+
+.rem-toolbar {
+  margin: 16px 0 14px;
+}
+.rem-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
+  padding: 0 14px;
+  color: var(--muted-foreground);
+}
+.rem-search:focus-within {
+  border-color: var(--primary);
+}
+.rem-search svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.rem-search input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 0.88rem;
+}
+.rem-search input:focus,
+.rem-search input:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+
+.rem-list {
+  display: grid;
+  gap: 12px;
+}
+
+.rem-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 1px 2px rgba(36, 35, 33, 0.05);
+}
+.rem-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background: var(--rem-tone);
+}
+.rem-card.is-birthday {
+  --rem-tone: oklch(0.58 0.17 355);
+}
+.rem-card.is-anniversary {
+  --rem-tone: oklch(0.66 0.14 65);
+}
+.rem-card.is-event {
+  --rem-tone: var(--primary);
+}
+.rem-card.is-other {
+  --rem-tone: oklch(0.55 0.06 255);
+}
+.rem-card {
+  --rem-soft: color-mix(in oklab, var(--rem-tone) 14%, transparent);
+}
+.rem-card.is-paused,
+.rem-card.is-cancelled {
+  box-shadow: none;
+}
+.rem-card.is-paused .rem-date,
+.rem-card.is-cancelled .rem-date {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.rem-card.is-paused::before,
+.rem-card.is-cancelled::before {
+  background: var(--border);
+}
+.rem-card.is-cancelled {
+  opacity: 0.8;
+}
+
+.rem-card-body {
+  display: flex;
+  gap: 12px;
+  padding: 14px 14px 12px 16px;
+}
+.rem-date {
+  display: flex;
+  width: 52px;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: 14px;
+  background: var(--rem-soft);
+  padding: 8px 2px;
+  color: var(--rem-tone);
+  text-align: center;
+}
+.rem-date strong {
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.rem-date span {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.rem-date small {
+  margin-top: 2px;
+  font-size: 0.6rem;
+  font-weight: 700;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+
+.rem-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+}
+.rem-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rem-title-row h2 {
+  min-width: 0;
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+.rem-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.rem-badge.is-today {
+  background: var(--destructive);
+  color: var(--destructive-foreground);
+}
+.rem-badge.is-soon {
+  background: color-mix(in oklab, var(--destructive) 14%, transparent);
+  color: var(--destructive);
+}
+.rem-badge.is-near {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.rem-badge.is-ok {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.rem-badge.is-past {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.rem-badge.is-muted {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.rem-desc {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+
+.rem-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rem-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  background: var(--muted);
+  padding: 3px 8px;
+  color: var(--muted-foreground);
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.rem-tag svg {
+  width: 11px;
+  height: 11px;
+}
+.rem-tag.is-tone {
+  background: var(--rem-soft);
+  color: var(--rem-tone);
+}
+
+.rem-person {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: var(--foreground);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+.rem-person svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  color: var(--muted-foreground);
+}
+.rem-person span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rem-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-top: 1px solid var(--border);
+  background: color-mix(in oklab, var(--muted) 45%, transparent);
+  padding: 3px 6px;
+}
+.rem-actions button {
+  display: inline-flex;
+  min-height: 40px;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 12px;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.rem-actions button:hover {
+  background: var(--background);
+  color: var(--foreground);
+}
+.rem-actions button.is-danger {
+  color: var(--destructive);
+}
+.rem-actions button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.rem-actions svg {
+  width: 14px;
+  height: 14px;
+}
+
+.rem-skeletons {
+  display: grid;
+  gap: 12px;
+}
+.rem-skeleton {
+  height: 124px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: linear-gradient(
+    90deg,
+    var(--muted) 25%,
+    color-mix(in oklab, var(--muted) 50%, var(--background)) 37%,
+    var(--muted) 63%
+  );
+  background-size: 400% 100%;
+  animation: rem-shimmer 1.5s ease infinite;
+}
+@keyframes rem-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+.rem-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  border: 1px dashed var(--border);
+  border-radius: 20px;
+  padding: 48px 20px;
+  text-align: center;
+  color: var(--muted-foreground);
+}
+.rem-empty svg {
+  width: 26px;
+  height: 26px;
+  color: var(--primary);
+}
+.rem-empty strong {
+  color: var(--foreground);
+  font-size: 0.95rem;
+}
+.rem-empty p {
+  margin: 0;
+  max-width: 30ch;
+  font-size: 0.82rem;
+}
+
+.rem-error {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  border: 1px solid color-mix(in oklab, var(--destructive) 35%, transparent);
+  border-radius: 18px;
+  padding: 20px;
+  color: var(--destructive);
+  font-size: 0.86rem;
+}
+.rem-error p {
+  margin: 0;
+}
+
+.rem-history {
+  margin-top: 22px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--card);
+}
+.rem-history summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 16px;
+  cursor: pointer;
+  font-size: 0.84rem;
+  font-weight: 800;
+  list-style: none;
+}
+.rem-history summary::-webkit-details-marker {
+  display: none;
+}
+.rem-history summary span {
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.rem-history-list {
+  border-top: 1px solid var(--border);
+}
+.rem-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 16px;
+  font-size: 0.78rem;
+}
+.rem-history-row + .rem-history-row {
+  border-top: 1px solid color-mix(in oklab, var(--border) 55%, transparent);
+}
+.rem-history-row strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.rem-history-row small {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 0.7rem;
+}
+.rem-history-row > span {
+  flex: none;
+  color: var(--muted-foreground);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-align: right;
+}
+.rem-history-empty {
+  margin: 0;
+  padding: 14px 16px;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 640px) {
+  .rem-head h1 {
+    font-size: 1.4rem;
+  }
+  .rem-card-body {
+    gap: 10px;
+    padding: 12px 12px 10px 14px;
+  }
+  .rem-date {
+    width: 48px;
+    border-radius: 12px;
+  }
+  .rem-title-row {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rem-skeleton {
+    animation: none;
+  }
+}
