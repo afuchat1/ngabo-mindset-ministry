@@ -22,14 +22,14 @@ it("renders a rich card with date, urgency, tags and labelled actions", () => {
     <ReminderCard
       reminder={reminder}
       nextDate={new Date("2026-12-19T09:30:00")}
-      urgency={{ label: "Today", tone: "today" }}
+      urgency={{ label: "Today", tone: "red" }}
       onEdit={onEdit}
       onToggle={onToggle}
       onDelete={onDelete}
     />,
   );
   expect(screen.getByRole("heading", { name: "Sarah Nakato's birthday" })).toBeInTheDocument();
-  expect(screen.getByText("Today")).toHaveClass("rem-badge", "is-today");
+  expect(screen.getByText("Today")).toHaveClass("rem-badge", "is-red");
   expect(screen.getByText("Birthday")).toBeInTheDocument();
   expect(screen.getByText("All members")).toBeInTheDocument();
   expect(screen.getByText("Every year")).toBeInTheDocument();
@@ -47,7 +47,7 @@ it("shows the member name, paused state and a resume action", () => {
     <ReminderCard
       reminder={{ ...reminder, visibility: "member", status: "paused" }}
       nextDate={new Date("2026-12-24T12:00:00")}
-      urgency={{ label: "5 days left", tone: "soon" }}
+      urgency={{ label: "5 days left", tone: "yellow" }}
       memberName="Daniel Muwanga"
       onEdit={vi.fn()}
       onToggle={vi.fn()}
@@ -68,7 +68,7 @@ it("hides the pause action for a cancelled reminder", () => {
     <ReminderCard
       reminder={{ ...reminder, status: "cancelled" }}
       nextDate={new Date("2026-12-19T09:30:00")}
-      urgency={{ label: "Today", tone: "today" }}
+      urgency={{ label: "Today", tone: "red" }}
       onEdit={vi.fn()}
       onToggle={vi.fn()}
       onDelete={vi.fn()}

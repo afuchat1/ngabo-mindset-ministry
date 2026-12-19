@@ -129,11 +129,10 @@ function warningLabel(date: Date) {
     (new Date(date.toDateString()).getTime() - new Date(new Date().toDateString()).getTime()) /
       86400000,
   );
-  if (days < 0) return { label: "Past", tone: "past" };
-  if (days === 0) return { label: "Today", tone: "today" };
-  if (days <= 7) return { label: days === 1 ? "1 day left" : `${days} days left`, tone: "soon" };
-  if (days <= 30) return { label: `${days} days left`, tone: "near" };
-  return { label: `${days} days left`, tone: "ok" };
+  if (days < 0) return { label: "Past", tone: "red" };
+  if (days === 0) return { label: "Today", tone: "red" };
+  if (days <= 7) return { label: days === 1 ? "1 day left" : `${days} days left`, tone: "yellow" };
+  return { label: `${days} days left`, tone: "green" };
 }
 
 export function AdminRemindersPage() {
