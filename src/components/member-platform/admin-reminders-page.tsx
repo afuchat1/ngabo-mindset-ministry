@@ -18,6 +18,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { reminderNotifiesAllMembers } from "@/lib/reminders";
 import { SupportFab } from "@/components/member-platform/support-fab";
 import { ReminderCard } from "@/components/member-platform/reminder-card";
+import { reminderUrgency } from "@/components/member-platform/reminder-urgency";
 import { useAdminPlatformData } from "@/components/member-platform/use-platform";
 import { useNavigate } from "@tanstack/react-router";
 import "@/components/member-platform/workspace.css";
@@ -123,16 +124,6 @@ function nextReminderDate(reminder: Reminder, now = new Date()) {
     }
   }
   return candidate;
-}
-function warningLabel(date: Date) {
-  const days = Math.ceil(
-    (new Date(date.toDateString()).getTime() - new Date(new Date().toDateString()).getTime()) /
-      86400000,
-  );
-  if (days < 0) return { label: "Past", tone: "red" };
-  if (days === 0) return { label: "Today", tone: "red" };
-  if (days <= 7) return { label: days === 1 ? "1 day left" : `${days} days left`, tone: "yellow" };
-  return { label: `${days} days left`, tone: "green" };
 }
 
 export function AdminRemindersPage() {
@@ -287,7 +278,7 @@ export function AdminRemindersPage() {
     () =>
       rows.filter((item) => {
         const member = members.data?.find((m) => m.user_id === item.member_user_id);
-        const warning = warningLabel(nextReminderDate(item));
+        const warning = reminderUrgency(nextReminderDate(item), item.recurrence);
         const haystack = [
           item.title,
           item.description,
@@ -373,7 +364,7 @@ export function AdminRemindersPage() {
                 key={item.id}
                 reminder={item}
                 nextDate={nextReminderDate(item)}
-                urgency={warningLabel(nextReminderDate(item))}
+                urgency={reminderUrgency(nextReminderDate(item), item.recurrence)}
                 memberName={
                   member
                     ? `${member.first_name} ${member.last_name}`
