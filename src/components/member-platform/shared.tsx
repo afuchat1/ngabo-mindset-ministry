@@ -32,6 +32,7 @@ const memberNavigation = [
   { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { to: "/dashboard/courses", label: "Courses", icon: BookOpen },
   { to: "/dashboard/quizzes", label: "Quizzes", icon: CircleHelp },
+  { to: "/dashboard/records", label: "Reports & certificates", icon: GraduationCap },
   { to: "/dashboard/support", label: "Support", icon: LifeBuoy },
   { to: "/dashboard/profile", label: "My profile", icon: UserRound },
 ] as const;
@@ -136,7 +137,7 @@ export function MemberWorkspace({ active, title, description, pendingAccess = fa
     await navigate({ to: "/auth", replace: true });
   }
   const groups = [
-    { label: "Learning", icon: BookOpen, items: [{ to: "/dashboard/courses", label: "Courses", icon: BookOpen }, { to: "/dashboard/quizzes", label: "Quizzes", icon: CircleHelp }] },
+    { label: "Learning", icon: BookOpen, items: [{ to: "/dashboard/courses", label: "Courses", icon: BookOpen }, { to: "/dashboard/quizzes", label: "Quizzes", icon: CircleHelp }, { to: "/dashboard/records", label: "Reports & certificates", icon: GraduationCap }] },
     { label: "Community", icon: UsersRound, items: [{ to: "/dashboard/network", label: "Groups", icon: UsersRound }, { to: "/dashboard/support", label: "Support", icon: LifeBuoy, count: unreadSupportCount }] },
   ] as const;
   return (
