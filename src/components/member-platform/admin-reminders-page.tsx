@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
-import { reminderNotifiesAllMembers } from "@/lib/reminders";
+import { reminderIsOutdated, reminderNotifiesAllMembers } from "@/lib/reminders";
 import { SupportFab } from "@/components/member-platform/support-fab";
 import { ReminderCard } from "@/components/member-platform/reminder-card";
 import { reminderUrgency } from "@/components/member-platform/reminder-urgency";
@@ -273,7 +273,10 @@ export function AdminRemindersPage() {
       toast.success("Reminder deleted");
     }
   }
-  const rows = reminders.data ?? [];
+  const rows = useMemo(
+    () => (reminders.data ?? []).filter((item) => !reminderIsOutdated(item)),
+    [reminders.data],
+  );
   const filtered = useMemo(
     () =>
       rows.filter((item) => {
