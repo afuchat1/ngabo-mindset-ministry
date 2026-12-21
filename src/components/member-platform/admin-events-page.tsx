@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { EventIcon } from "@/components/event-icon";
 import { SupportFab } from "@/components/member-platform/support-fab";
 import { useAdminPlatformData } from "@/components/member-platform/use-platform";
+import { adminEventsQuery } from "@/components/member-platform/dashboard-queries";
 import { EventDatePicker } from "@/components/event-date-picker";
 import { supabase } from "@/integrations/supabase/client";
 import "@/components/member-platform/workspace.css";
@@ -30,7 +31,7 @@ export function AdminEventsPage({ limited = false }: { limited?: boolean }) {
     const navigate = useNavigate();
   const supportData = useAdminPlatformData(!limited);
   const db = supabase as any;
-  const events = useQuery({ queryKey: ['admin-events'], queryFn: async () => { const { data, error } = await db.from('events').select('*').order('created_at', { ascending: false }).order('id'); if (error) throw error; return data ?? []; }, refetchInterval: 15000 });
+  const events = useQuery(adminEventsQuery);
   const [editing, setEditing] = useState<EventRecord | null>(null);
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState(''), [schedule, setSchedule] = useState(''), [url, setUrl] = useState('');

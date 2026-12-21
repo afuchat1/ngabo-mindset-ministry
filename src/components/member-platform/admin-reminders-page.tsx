@@ -21,29 +21,12 @@ import { reminderIsOutdated, reminderNotifiesAllMembers } from "@/lib/reminders"
 import { SupportFab } from "@/components/member-platform/support-fab";
 import { ReminderCard } from "@/components/member-platform/reminder-card";
 import { reminderUrgency } from "@/components/member-platform/reminder-urgency";
+import { adminMemberRemindersQuery, adminReminderDeliveriesQuery, type Reminder } from "@/components/member-platform/dashboard-queries";
 import { useAdminPlatformData } from "@/components/member-platform/use-platform";
 import { useNavigate } from "@tanstack/react-router";
 import "@/components/member-platform/workspace.css";
 import "@/components/member-platform/reminders.css";
 
-type Reminder = {
-  id: string;
-  title: string;
-  description: string;
-  category: "birthday" | "anniversary" | "event" | "other";
-  visibility: "public" | "member";
-  member_user_id: string | null;
-  reminder_date: string;
-  reminder_time: string | null;
-  timezone: string;
-  recurrence: "none" | "daily" | "weekly" | "monthly" | "yearly" | "custom";
-  recurrence_interval: number;
-  recurrence_days: number[];
-  recurrence_until: string | null;
-  notify_all_members: boolean;
-  status: "active" | "paused" | "cancelled";
-  created_at: string;
-};
 type Member = {
   user_id: string;
   first_name: string;
@@ -134,34 +117,8 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
   const supportData = useAdminPlatformData(!limited);
   const loadTeamMembers = useServerFn(getTeamMembers);
   const db = supabase as any;
-  const reminders = useQuery({
-    queryKey: ["admin-member-reminders"],
-    queryFn: async () => {
-      const { data, error } = await db
-        .from("member_reminders")
-        .select("*")
-        .order("reminder_date")
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return (data ?? []) as Reminder[];
-    },
-    refetchInterval: 30000,
-  });
-  const deliveries = useQuery({
-    queryKey: ["admin-reminder-deliveries"],
-    queryFn: async () => {
-      const { data, error } = await db
-        .from("reminder_notification_deliveries")
-        .select(
-          "id,recipient_user_id,occurrence_date,warning_level,delivered_at,member_reminders(title)",
-        )
-        .order("delivered_at", { ascending: false })
-        .limit(100);
-      if (error) throw error;
-      return data ?? [];
-    },
-    refetchInterval: 60000,
-  });
+  const reminders = useQuery(adminMemberRemindersQuery);
+  const deliveries = useQuery(adminReminderDeliveriesQuery);
   // The team directory is readable by every team role, so administrators and
   // staff share one member list without exposing other profile fields.
   const members = useQuery({

@@ -51,13 +51,45 @@ export const financeEntrySchema = z.object({
 
 export type FinanceEntryInput = z.infer<typeof financeEntrySchema>;
 
+// One shared savings goal for the wallet: what the team is putting money aside for.
+export type SavingsGoal = Tables<"finance_savings_goal">;
+
+export const savingsGoalSchema = z.object({
+  title: z.string().trim().min(1, "Name the goal.").max(120, "Keep the name under 120 characters."),
+  target_amount: z
+    .number({ invalid_type_error: "Enter the target amount." })
+    .positive("The target must be above zero.")
+    .max(999_999_999_999, "That amount is too large."),
+  saved_amount: z
+    .number({ invalid_type_error: "Enter what has been saved." })
+    .min(0, "Saved money cannot be negative.")
+    .max(999_999_999_999, "That amount is too large."),
+  target_date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a valid date.")
+    .nullable(),
+});
+
+export type SavingsGoalInput = z.infer<typeof savingsGoalSchema>;
+
+export function savingsProgress(goal: Pick<SavingsGoal, "target_amount" | "saved_amount"> | null) {
+  const target = Number(goal?.target_amount ?? 0);
+  const saved = Number(goal?.saved_amount ?? 0);
+  const share = target > 0 ? Math.min(100, Math.round((saved / target) * 100)) : 0;
+  return { target, saved, share, remaining: Math.max(0, target - saved) };
+}
+
 const moneyFormat = new Intl.NumberFormat("en-UG", {
   minimumFractionDigits: 0,
   maximumFractionDigits: 2,
 });
 
+export function formatAmount(amount: number) {
+  return moneyFormat.format(amount);
+}
+
 export function formatUgx(amount: number) {
-  return `UGX ${moneyFormat.format(amount)}`;
+  return `UGX ${formatAmount(amount)}`;
 }
 
 export function compactAmount(amount: number) {

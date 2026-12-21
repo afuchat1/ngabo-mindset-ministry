@@ -20,6 +20,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { useMemberDashboard, useMemberSupportTickets } from "./use-platform";
+import { prefetchMemberRoute } from "./prefetch";
 import { getMemberInbox } from "@/lib/member-platform.functions";
 import { SupportFab } from "./support-fab";
 import { displayName } from "@/lib/member-platform";
@@ -149,12 +150,17 @@ export function MemberWorkspace({ active, title, description, pendingAccess = fa
             <span><p className="mp-brand-name">NGABO</p><p className="mp-brand-subtitle">Member space</p></span>
           </Link>
           <nav className="mp-header-navigation" aria-label="Member navigation">
-            <Link to="/dashboard" className={`mp-header-link ${active === "/dashboard" ? "is-active" : ""}`}><Compass size={16}/> Overview</Link>
+            <Link to="/dashboard" onMouseEnter={() => prefetchMemberRoute(queryClient, "/dashboard")} onFocus={() => prefetchMemberRoute(queryClient, "/dashboard")} onTouchStart={() => prefetchMemberRoute(queryClient, "/dashboard")} className={`mp-header-link ${active === "/dashboard" ? "is-active" : ""}`}><Compass size={16}/> Overview</Link>
             {groups.map(group => <div className="mp-nav-dropdown" data-menu-key={group.label} key={group.label}>
-              <button type="button" className={`mp-header-link ${group.items.some(item => active === item.to) ? "is-active" : ""}`} aria-expanded={openMenu === group.label} onClick={() => setOpenMenu(openMenu === group.label ? null : group.label)}>
+              <button type="button" className={`mp-header-link ${group.items.some(item => active === item.to) ? "is-active" : ""}`} aria-expanded={openMenu === group.label} onClick={() => {
+                const opening = openMenu !== group.label;
+                setOpenMenu(opening ? group.label : null);
+                // Opening the menu is the intent signal on touch screens, where links never hover.
+                if (opening) group.items.forEach(item => prefetchMemberRoute(queryClient, item.to));
+              }}>
                 <group.icon size={16}/>{group.label}
               </button>
-              {openMenu === group.label && <div className="mp-dropdown-panel">{group.items.map(item=><Link key={item.to} to={item.to} onClick={()=>setOpenMenu(null)} className={`mp-dropdown-item ${active === item.to ? "is-active" : ""}`}><item.icon size={16}/><span>{item.label}</span>{("count" in item && item.count && item.count>0) ? <span className="mp-dropdown-count">{item.count}</span> : null}</Link>)}</div>}
+              {openMenu === group.label && <div className="mp-dropdown-panel">{group.items.map(item=><Link key={item.to} to={item.to} onClick={()=>setOpenMenu(null)} onMouseEnter={() => prefetchMemberRoute(queryClient, item.to)} onFocus={() => prefetchMemberRoute(queryClient, item.to)} onTouchStart={() => prefetchMemberRoute(queryClient, item.to)} className={`mp-dropdown-item ${active === item.to ? "is-active" : ""}`}><item.icon size={16}/><span>{item.label}</span>{("count" in item && item.count && item.count>0) ? <span className="mp-dropdown-count">{item.count}</span> : null}</Link>)}</div>}
             </div>)}
 
           </nav>

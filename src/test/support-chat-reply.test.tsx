@@ -5,6 +5,8 @@ const fixture = vi.hoisted(() => ({ send: vi.fn() }));
 
 vi.mock("@tanstack/react-query", () => ({
   useQuery: () => ({ data: { unread_count: 0, unread_ticket_ids: [], items: [] } }),
+  // Modules loaded alongside the workspace build their query definitions at import time.
+  queryOptions: (options: unknown) => options,
 }));
 vi.mock("@/lib/member-platform.functions", () => ({ getMemberInbox: vi.fn() }));
 vi.mock("@/components/member-platform/use-platform", () => ({
