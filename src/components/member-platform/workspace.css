@@ -1741,9 +1741,13 @@
 .mp-admin-events button.mp-btn-small {
   font-size: 13px !important;
 }
-/* Soft actions keep the brand hue but at a deeper, readable shade. */
+/* Soft actions keep the brand hue but at a deeper, readable shade. The tinted
+   surface is repeated here so a soft button can never end up with the same
+   colour for its text and its background. */
 .mp-workspace :is(.mp-btn-soft,.mp-btn-warm),
 .mp-admin-shell :is(.mp-btn-soft,.mp-btn-warm),
 .mp-admin-events :is(.mp-btn-soft,.mp-btn-warm) {
+  border-color: var(--mp-accent-border) !important;
+  background: var(--mp-accent-soft) !important;
   color: #B83219 !important;
 }

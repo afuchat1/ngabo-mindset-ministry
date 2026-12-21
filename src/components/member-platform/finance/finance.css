@@ -25,40 +25,48 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 10px 12px;
 }
 
 .fin-head h2 {
+  flex: 1 1 auto;
   margin: 0;
   font-size: clamp(22px, 5vw, 28px);
   font-weight: 800;
   letter-spacing: -0.03em;
 }
 
-.fin-head-actions {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
+/* The period control keeps every label at its natural width and scrolls
+   instead of squeezing, so "3 months" can never spill over a neighbour or
+   push the Add button out of the header. */
 .fin-period {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
   gap: 2px;
+  min-width: 0;
+  margin-left: auto;
   border-radius: 999px;
   background: #f4f1ee;
   padding: 3px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.fin-period::-webkit-scrollbar {
+  display: none;
 }
 
 .fin-period button {
+  flex: 0 0 auto;
   border: 0;
   border-radius: 999px;
   background: transparent;
-  padding: 8px 12px;
-  color: var(--fin-muted);
+  padding: 8px 11px;
+  /* Darker than the muted body ink: the period labels sit on a tinted tray and
+     must stay clearly readable, not just barely legible. */
+  color: #4b4640;
   font: inherit;
   font-size: 13px;
   font-weight: 700;
@@ -76,6 +84,25 @@
   height: 38px;
   border-radius: 999px;
   padding: 0 16px;
+}
+
+/* On a phone the Add action stays beside the heading and the period control
+   takes the full width of its own row, so no label is ever squeezed. */
+@media (max-width: 620px) {
+  .fin-head h2 {
+    flex: 0 1 auto;
+  }
+
+  .fin-add {
+    order: 2;
+  }
+
+  .fin-period {
+    order: 3;
+    flex: 1 1 100%;
+    margin-left: 0;
+    justify-content: space-between;
+  }
 }
 
 /* ---------- balance ---------- */
@@ -419,7 +446,7 @@
   border-radius: 999px;
   background: transparent;
   padding: 7px 12px;
-  color: var(--fin-muted);
+  color: #4b4640;
   font: inherit;
   font-size: 13px;
   font-weight: 700;
@@ -692,22 +719,6 @@
 }
 
 @media (max-width: 620px) {
-  .fin-head {
-    gap: 12px;
-  }
-
-  .fin-head h2 {
-    width: 100%;
-  }
-
-  .fin-head-actions {
-    justify-content: space-between;
-  }
-
-  .fin-period {
-    flex: 1 1 auto;
-  }
-
   .fin-hero {
     border-radius: 18px;
     padding: 18px;

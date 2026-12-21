@@ -132,24 +132,22 @@ export function AdminFinancePage() {
     <section className="fin-wallet" aria-labelledby="finance-heading">
       <header className="fin-head">
         <h2 id="finance-heading">Finance</h2>
-        <div className="fin-head-actions">
-          <div className="fin-period" role="group" aria-label="Period">
-            {periods.map((key) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={period === key}
-                aria-label={periodLabels[key]}
-                onClick={() => setPeriod(key)}
-              >
-                {shortPeriods[key]}
-              </button>
-            ))}
-          </div>
-          <Button className="fin-add" onClick={() => setComposing(true)}>
-            <Plus /> Add
-          </Button>
+        <div className="fin-period" role="group" aria-label="Period">
+          {periods.map((key) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={period === key}
+              aria-label={periodLabels[key]}
+              onClick={() => setPeriod(key)}
+            >
+              {shortPeriods[key]}
+            </button>
+          ))}
         </div>
+        <Button className="fin-add" onClick={() => setComposing(true)}>
+          <Plus /> Add
+        </Button>
       </header>
 
       {query.isPending ? (
