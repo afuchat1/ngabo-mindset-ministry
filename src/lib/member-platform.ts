@@ -74,6 +74,8 @@ export const supportReplySchema = z.object({
   message: z.string().trim().max(5000).default(''),
   resolve: z.boolean().optional(),
   attachment: chatAttachmentSchema.nullish(),
+  // The message this reply answers, when it was chosen by swiping it.
+  reply_to: z.string().uuid().nullish(),
 }).refine(input => input.message.length > 0 || Boolean(input.attachment), {
   message: 'Add a message or a file.',
   path: ['message'],

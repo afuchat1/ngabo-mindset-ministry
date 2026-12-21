@@ -14,14 +14,20 @@ import {
   useReplyToMemberSupportTicket,
 } from "./use-platform";
 import { ErrorState, LoadingState, MemberWorkspace, StatusPill } from "./shared";
-import { ChatAvatar, ChatDay, ChatRoomShell, MessageBubble, chatTime } from "./chat-kit";
+import { ChatAvatar, ChatDay, ChatRoomShell, MessageBubble, ReplyBar, chatTime, type ChatReply } from "./chat-kit";
 import { AttachmentPicker } from "./chat-attachment";
 import { chatPreviewText, type ChatAttachment, type ChatAttachmentMeta } from "./chat-attachments";
 import { latestMemberMessageId, markAdminInboxRead } from "./inbox-reads";
 import { supabase } from "@/integrations/supabase/client";
 import "./workspace.css";
 
-export type SupportChatMessage = { id: string; sender_role: string; body: string; created_at: string } & ChatAttachmentMeta;
+export type SupportChatMessage = {
+  id: string;
+  sender_role: string;
+  body: string;
+  created_at: string;
+  reply_to_id?: string | null;
+} & ChatAttachmentMeta;
 
 export type SupportChatTicket = {
   id: string;
@@ -34,7 +40,14 @@ export type SupportChatTicket = {
   messages: SupportChatMessage[];
 };
 
-type ReplyInput = { ticket_id: string; message: string; resolve?: boolean; attachment?: ChatAttachment | null };
+type ReplyInput = {
+  ticket_id: string;
+  message: string;
+  resolve?: boolean;
+  attachment?: ChatAttachment | null;
+  /** The message this reply answers, chosen by swiping it. */
+  reply_to?: string | null;
+};
 
 function ticketReference(ticket: SupportChatTicket) {
   return `#${String(ticket.ticket_number).padStart(6, "0")}`;
@@ -63,6 +76,36 @@ function teamUnreadCount(ticket: SupportChatTicket) {
 function memberUnreadCount(ticket: SupportChatTicket) {
   const floor = latestTime(ticket.messages, message => !isTeamMessage(message.sender_role));
   return ticket.messages.filter(message => isTeamMessage(message.sender_role) && Date.parse(message.created_at) > floor).length;
+}
+
+// The quoted message is attributed the same way its own bubble is.
+function supportReplyAuthor(message: SupportChatMessage, ticket: SupportChatTicket, staff: boolean) {
+  if (isTeamMessage(message.sender_role)) return "NGABO team";
+  return staff ? memberName(ticket) : "You";
+}
+
+function supportQuote(
+  message: SupportChatMessage,
+  ticket: SupportChatTicket,
+  staff: boolean,
+): ChatReply {
+  return {
+    id: message.id,
+    author: supportReplyAuthor(message, ticket, staff),
+    body: message.body,
+    attachmentName: message.attachment_name,
+  };
+}
+
+/** The quote shown on a message that answers another one. */
+function supportReply(
+  message: SupportChatMessage,
+  ticket: SupportChatTicket,
+  staff: boolean,
+): ChatReply {
+  const original = ticket.messages.find(item => item.id === message.reply_to_id);
+  if (!original) return { id: message.reply_to_id ?? "", author: "Message", body: "", missing: true };
+  return supportQuote(original, ticket, staff);
 }
 
 export function SupportChatWorkspace({
@@ -96,11 +139,13 @@ export function SupportChatWorkspace({
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [attachment, setAttachment] = useState<ChatAttachment | null>(null);
+  const [replyTo, setReplyTo] = useState<SupportChatMessage | null>(null);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [closeOpen, setCloseOpen] = useState(false);
   const [closingMessage, setClosingMessage] = useState("This conversation is closed. If you still need help, open a new request and our team will pick it up.");
   const endRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const active = tickets.find(ticket => ticket.id === activeId) ?? null;
 
@@ -119,8 +164,14 @@ export function SupportChatWorkspace({
     setActiveId(ticket.id);
     setDraft("");
     setAttachment(null);
+    setReplyTo(null);
     setError("");
     onOpenTicket?.(ticket);
+  }
+
+  function startReply(message: SupportChatMessage) {
+    setReplyTo(message);
+    window.setTimeout(() => inputRef.current?.focus(), 0);
   }
 
   // Opening a conversation from the inbox opens that room directly.
@@ -144,11 +195,13 @@ export function SupportChatWorkspace({
     event.preventDefault();
     if (!active || (!draft.trim() && !attachment)) return;
     setError("");
+    const answered = replyTo;
     try {
-      await onSend({ ticket_id: active.id, message: draft.trim(), attachment });
+      await onSend({ ticket_id: active.id, message: draft.trim(), attachment, reply_to: answered?.id ?? null });
       markReplied(active);
       setDraft("");
       setAttachment(null);
+      setReplyTo(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send this reply.");
     }
@@ -217,7 +270,7 @@ export function SupportChatWorkspace({
 
       {active && (
         <ChatRoomShell
-          onBack={() => { setActiveId(null); setDraft(""); setError(""); }}
+          onBack={() => { setActiveId(null); setDraft(""); setReplyTo(null); setError(""); }}
           title={staff ? memberName(active) : active.subject}
           subtitle={<>
             {staff ? active.subject : ticketReference(active)}
@@ -234,11 +287,16 @@ export function SupportChatWorkspace({
           composer={active.status === "resolved"
             ? <div className="chat-closed"><CheckCircle2 size={16} /> Conversation closed</div>
             : (
-              <form className="chat-composer" onSubmit={sendReply}>
-                <AttachmentPicker scope={{ kind: "ticket", id: active.id }} value={attachment} onChange={setAttachment} disabled={sending} />
-                <textarea value={draft} onChange={event => setDraft(event.target.value)} rows={1} maxLength={5000} placeholder="Message" aria-label={staff ? "Reply to the member" : "Reply to the NGABO team"} />
-                <button type="submit" disabled={sending || (!draft.trim() && !attachment)} aria-label="Send message"><Send size={18} /></button>
-              </form>
+              <div className="chat-composer-stack">
+                {replyTo && (
+                  <ReplyBar reply={supportQuote(replyTo, active, staff)} onCancel={() => setReplyTo(null)} />
+                )}
+                <form className="chat-composer" onSubmit={sendReply}>
+                  <AttachmentPicker scope={{ kind: "ticket", id: active.id }} value={attachment} onChange={setAttachment} disabled={sending} />
+                  <textarea ref={inputRef} value={draft} onChange={event => setDraft(event.target.value)} rows={1} maxLength={5000} placeholder={replyTo ? "Reply to this message" : "Message"} aria-label={staff ? "Reply to the member" : "Reply to the NGABO team"} />
+                  <button type="submit" disabled={sending || (!draft.trim() && !attachment)} aria-label="Send message"><Send size={18} /></button>
+                </form>
+              </div>
             )}
         >
           {!active.messages.length ? <p className="m-auto text-sm text-muted-foreground">This conversation has no messages yet.</p>
@@ -256,6 +314,9 @@ export function SupportChatWorkspace({
                     body={message.body}
                     createdAt={message.created_at}
                     attachment={message}
+                    messageId={message.id}
+                    replyTo={message.reply_to_id ? supportReply(message, active, staff) : null}
+                    onReply={active.status === "resolved" ? undefined : () => startReply(message)}
                   />
                 </div>
               );
@@ -333,7 +394,7 @@ export function MemberSupportChat({ pendingAccess = false, ticketId }: { pending
         onOpenTicket={ticket => { void markInboxTicketRead.mutateAsync(ticket.id).catch(() => undefined); }}
         onNewRequest={() => { setError(""); setCreateOpen(true); }}
         newRequestLabel="New request"
-        onSend={async input => { await reply.mutateAsync({ ticket_id: input.ticket_id, message: input.message, attachment: input.attachment ?? null }); }}
+        onSend={async input => { await reply.mutateAsync({ ticket_id: input.ticket_id, message: input.message, attachment: input.attachment ?? null, reply_to: input.reply_to ?? null }); }}
       />
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="mp-modal-content sm:max-w-lg">

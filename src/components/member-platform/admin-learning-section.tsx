@@ -313,7 +313,7 @@ function AdminSupport({ tickets, initialTicketId }: { tickets: AdminTicket[]; in
       tickets={tickets}
       sending={reply.isPending}
       initialTicketId={initialTicketId}
-      onSend={async input => { await reply.mutateAsync({ ticket_id: input.ticket_id, message: input.message, resolve: input.resolve ?? false, attachment: input.attachment ?? null }); }}
+      onSend={async input => { await reply.mutateAsync({ ticket_id: input.ticket_id, message: input.message, resolve: input.resolve ?? false, attachment: input.attachment ?? null, reply_to: input.reply_to ?? null }); }}
     />
   );
 }
