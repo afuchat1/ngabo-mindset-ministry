@@ -1,0 +1,169 @@
+import { z } from "zod";
+
+// The organisation's letterhead details, shared by the printable letter, the
+// emailed copy and the administration composer so every letter carries the same
+// contact information as the platform itself.
+export const letterOrg = {
+  name: "NGABO (MMA) Network & Ministries",
+  shortName: "NGABO (MMA) NETWORK",
+  agency: "Mindset Media Agency",
+  tagline: "Networking with the relationships that matter",
+  email: "apostlengabo@afuchat.com",
+  emailAlt: "apostlengabo@gmail.com",
+  website: "www.ngabomma.org",
+  phone: "+256 706 183 826 / +256 786 572 202",
+  whatsapp: "+44 7405 314342",
+  address: "Lunyo – Entebbe, Uganda · P.O. Box 834",
+  contactPerson: "Namukisa Judith Ngabo",
+} as const;
+
+export type LetterFields = {
+  recipient: string;
+  subject: string;
+  body: string;
+  closing: string;
+  signers: string;
+  signer_role: string;
+  letter_date: string;
+};
+
+export type Letter = LetterFields & {
+  id: string;
+  status: "draft" | "sent";
+  sent_to: string | null;
+  sent_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export function todayInKampala(now = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Kampala",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
+export const blankLetter: LetterFields = {
+  recipient: "To whom it may concern",
+  subject: "",
+  body: "",
+  closing: "With gratitude and blessings,",
+  signers: "",
+  signer_role: "For and on behalf of NGABO (MMA) Network and Ministries",
+  letter_date: todayInKampala(),
+};
+
+export const letterSchema = z.object({
+  id: z.string().uuid().optional(),
+  recipient: z.string().trim().min(1, "Say who the letter is addressed to").max(400),
+  subject: z.string().trim().min(1, "Give this letter a subject").max(200),
+  body: z.string().trim().min(1, "Write the letter").max(40000),
+  closing: z.string().trim().max(160),
+  signers: z.string().trim().max(300),
+  signer_role: z.string().trim().max(240),
+  letter_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the letter date"),
+});
+export type LetterInput = z.infer<typeof letterSchema>;
+
+export function letterDateLabel(value: string) {
+  const date = new Date(`${value}T12:00:00Z`);
+  return Number.isNaN(date.getTime())
+    ? value
+    : new Intl.DateTimeFormat("en-GB", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      }).format(date);
+}
+
+export function letterSigners(value: string) {
+  return value
+    .split(/[\n,]+/)
+    .map((name) => name.trim())
+    .filter(Boolean);
+}
+
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+// A branded copy of the letter for email: the letterhead, the letter itself and
+// the contact footer, written with inline styles so mail clients keep the layout.
+export function letterEmailHtml(letter: LetterFields) {
+  const signers = letterSigners(letter.signers);
+  const signatureCells = signers
+    .map(
+      (name) =>
+        `<td style="padding:26px 24px 0 0;vertical-align:bottom;font-size:14px;color:#1f1c18;">
+          <div style="height:30px;"></div>
+          <div style="border-top:1px solid #1f1c18;padding-top:6px;font-weight:bold;">${escapeHtml(name)}</div>
+        </td>`,
+    )
+    .join("");
+  return `<!doctype html>
+<html><body style="margin:0;background:#f4f1ea;">
+  <div style="padding:24px 12px;font-family:Georgia,'Times New Roman',serif;color:#1f1c18;">
+    <div style="max-width:720px;margin:0 auto;background:#ffffff;padding:36px 34px;">
+      <div style="text-align:center;border-bottom:3px solid #DE3F20;padding-bottom:14px;">
+        <p style="margin:0;font-family:Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:3px;font-weight:bold;color:#DE3F20;">${escapeHtml(letterOrg.name.toUpperCase())}</p>
+        <p style="margin:6px 0 0;font-family:Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:2px;color:#6b6259;">${escapeHtml(letterOrg.tagline.toUpperCase())}</p>
+      </div>
+      <p style="margin:26px 0 0;font-size:14px;">${escapeHtml(letterDateLabel(letter.letter_date))}</p>
+      <p style="margin:16px 0 0;font-size:14px;font-weight:bold;white-space:pre-line;">${escapeHtml(letter.recipient)}</p>
+      <p style="margin:14px 0 0;font-size:16px;font-weight:bold;text-transform:uppercase;line-height:1.4;">${escapeHtml(letter.subject)}</p>
+      <div style="margin-top:16px;font-size:15px;line-height:1.7;">${letter.body}</div>
+      ${letter.closing ? `<p style="margin:24px 0 0;font-size:14px;">${escapeHtml(letter.closing)}</p>` : ""}
+      ${signers.length ? `<table role="presentation" style="border-collapse:collapse;"><tr>${signatureCells}</tr></table>` : ""}
+      ${letter.signer_role ? `<p style="margin:10px 0 0;font-size:13px;color:#49443f;">${escapeHtml(letter.signer_role)}</p>` : ""}
+      <div style="margin-top:34px;border-top:1px solid #d8d2c8;padding-top:14px;font-family:Helvetica,Arial,sans-serif;font-size:11px;line-height:1.7;color:#49443f;">
+        <p style="margin:0;font-weight:bold;letter-spacing:1px;">${escapeHtml(letterOrg.shortName)} | ${escapeHtml(letterOrg.agency)}</p>
+        <p style="margin:2px 0 0;">Uganda contact: ${escapeHtml(letterOrg.contactPerson)}, ${escapeHtml(letterOrg.address)}</p>
+        <p style="margin:2px 0 0;">Tel: ${escapeHtml(letterOrg.phone)} · WhatsApp: ${escapeHtml(letterOrg.whatsapp)}</p>
+        <p style="margin:2px 0 0;">${escapeHtml(letterOrg.email)} · ${escapeHtml(letterOrg.emailAlt)} · ${escapeHtml(letterOrg.website)}</p>
+        <p style="margin:2px 0 0;color:#8a8070;">${escapeHtml(letterOrg.tagline)}</p>
+      </div>
+    </div>
+  </div>
+</body></html>`;
+}
+
+// The plain-text alternative for the same email.
+export function letterPlainText(letter: LetterFields) {
+  const body = letter.body
+    .replace(/<\s*br\s*\/?>/gi, "\n")
+    .replace(/<\s*\/\s*(p|div|li|h1|h2|h3|h4|blockquote)\s*>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .trim();
+  return [
+    letterDateLabel(letter.letter_date),
+    "",
+    letter.recipient,
+    "",
+    letter.subject.toUpperCase(),
+    "",
+    body,
+    "",
+    letter.closing,
+    "",
+    ...letterSigners(letter.signers),
+    letter.signer_role,
+    "",
+    `${letterOrg.shortName} | ${letterOrg.agency}`,
+    `${letterOrg.email} · ${letterOrg.emailAlt} · ${letterOrg.website}`,
+  ]
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}

@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, ArrowUpRight, Award, BookOpen, CalendarDays, CircleHelp, Images, LayoutDashboard, Network, Newspaper, Package, UsersRound, LifeBuoy, ClipboardList, MessageCircle, Menu, X, UserRound, ShieldCheck, Mail, Phone, MapPin, CalendarClock, BadgeCheck, LogOut, Compass, Inbox, Settings2, ChevronDown, Wallet } from "lucide-react";
+import { Activity, ArrowUpRight, Award, BookOpen, CalendarDays, CircleHelp, Images, LayoutDashboard, Network, Newspaper, Package, UsersRound, LifeBuoy, ClipboardList, MessageCircle, Menu, X, UserRound, ShieldCheck, Mail, Phone, MapPin, CalendarClock, BadgeCheck, LogOut, Compass, Inbox, Settings2, ChevronDown, Wallet, PenLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import logoImage from "@/assets/ngabo-logo.jpg";
 import { AdminLearningSection } from "@/components/member-platform/admin-learning-section";
@@ -16,6 +16,7 @@ import { AdminRemindersPage } from "@/components/member-platform/admin-reminders
 import { AdminReportsPage } from "@/components/member-platform/admin-reports-page";
 import { AdminCertificatesPage } from "@/components/member-platform/admin-certificates-page";
 import { AdminNewslettersPage } from "@/components/member-platform/admin-newsletters-page";
+import { AdminLettersPage } from "@/components/member-platform/admin-letters-page";
 import { AdminFinancePage } from "@/components/member-platform/admin-finance-page";
 import { FinanceSummaryAutoSend } from "@/components/member-platform/finance-summary-email";
 import { getAdminInbox } from "@/lib/member-platform.functions";
@@ -23,7 +24,7 @@ import { loadAdminInboxReads, onAdminInboxReadsChange, type AdminInboxReads } fr
 import { adminProfileQuery } from "@/components/member-platform/dashboard-queries";
 import { prefetchAdminSection } from "@/components/member-platform/prefetch";
 
-type AdminSection = "overview" | "events" | "reminders" | "members" | "support" | "finance" | "courses" | "quizzes" | "reports" | "certificates" | "newsletters" | "network" | "products" | "photos" | "updates" | "profile";
+type AdminSection = "overview" | "events" | "reminders" | "members" | "support" | "finance" | "courses" | "quizzes" | "reports" | "certificates" | "newsletters" | "letters" | "network" | "products" | "photos" | "updates" | "profile";
 const items: Array<{ id: AdminSection; label: string; icon: typeof LayoutDashboard; href: string }> = [
   { id: "overview", label: "Overview", icon: LayoutDashboard, href: "/admin/overview" },
   { id: "events", label: "Events", icon: CalendarDays, href: "/admin/events" },
@@ -36,6 +37,7 @@ const items: Array<{ id: AdminSection; label: string; icon: typeof LayoutDashboa
   { id: "reports", label: "Performance reports", icon: ClipboardList, href: "/admin/reports" },
   { id: "certificates", label: "Certificates", icon: Award, href: "/admin/certificates" },
   { id: "newsletters", label: "Newsletters", icon: Newspaper, href: "/admin/newsletters" },
+  { id: "letters", label: "Letters", icon: PenLine, href: "/admin/letters" },
   { id: "network", label: "Network", icon: Network, href: "/admin/network" },
   { id: "products", label: "Products", icon: Package, href: "/admin/products" },
   { id: "updates", label: "Updates & Ads", icon: Images, href: "/admin/updates" },
@@ -48,7 +50,7 @@ export function AdminSectionPage({ section, ticket }: { section: AdminSection; t
     <div className="ng-admin-main">
       <AdminWorkspaceHeader active={section} />
       <FinanceSummaryAutoSend />
-      <div className="ng-admin-page-content">{section === "overview" ? <AdminOverview/> : section === "profile" ? <AdminProfile/> : section === "events" ? <AdminEventsPage/> : section === "reminders" ? <AdminRemindersPage/> : section === "finance" ? <AdminFinancePage/> : section === "reports" ? <AdminReportsPage/> : section === "certificates" ? <AdminCertificatesPage/> : section === "newsletters" ? <AdminNewslettersPage/> : section === "products" ? <><AdminProducts placement="top"/><AdminProducts placement="bottom"/></> : section === "photos" ? <AdminHeroImages/> : section === "updates" ? <AdminUpdatesAds/> : <AdminLearningSection initialSection={section} fixedSection={section} supportTicketId={section === "support" ? ticket : undefined}/>}</div>
+      <div className="ng-admin-page-content">{section === "overview" ? <AdminOverview/> : section === "profile" ? <AdminProfile/> : section === "events" ? <AdminEventsPage/> : section === "reminders" ? <AdminRemindersPage/> : section === "finance" ? <AdminFinancePage/> : section === "reports" ? <AdminReportsPage/> : section === "certificates" ? <AdminCertificatesPage/> : section === "newsletters" ? <AdminNewslettersPage/> : section === "letters" ? <AdminLettersPage/> : section === "products" ? <><AdminProducts placement="top"/><AdminProducts placement="bottom"/></> : section === "photos" ? <AdminHeroImages/> : section === "updates" ? <AdminUpdatesAds/> : <AdminLearningSection initialSection={section} fixedSection={section} supportTicketId={section === "support" ? ticket : undefined}/>}</div>
     </div>
   </main>;
 }
