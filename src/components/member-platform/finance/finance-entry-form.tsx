@@ -56,22 +56,15 @@ type FinanceEntryFormProps = {
   entry?: FinanceEntry | null;
   submitLabel: string;
   onSubmit: (values: FinanceEntryInput) => Promise<void>;
-  onDone?: () => void;
   onCancel?: () => void;
-  variant?: "inline" | "dialog";
 };
 
-/**
- * One form for both ways into the ledger: the composer on the page records a new
- * transaction, and the same fields edit an existing one in a dialog.
- */
+/** One form for both ways into the ledger: recording a transaction and editing one. */
 export function FinanceEntryForm({
   entry = null,
   submitLabel,
   onSubmit,
-  onDone,
   onCancel,
-  variant = "inline",
 }: FinanceEntryFormProps) {
   const [draft, setDraft] = useState<FinanceDraft>(() =>
     entry ? draftFromEntry(entry) : blankFinanceDraft(),
@@ -103,8 +96,6 @@ export function FinanceEntryForm({
         note: draft.note,
       });
       await onSubmit(values);
-      if (variant === "inline") setDraft(blankFinanceDraft(draft.kind));
-      onDone?.();
     } catch (err) {
       setError(firstMessage(err));
     } finally {
@@ -115,14 +106,7 @@ export function FinanceEntryForm({
   const suggestions = categorySuggestions(draft.kind);
 
   return (
-    <form className={`fin-form fin-form--${variant}`} onSubmit={submit}>
-      {variant === "inline" && (
-        <div className="fin-form-head">
-          <h3>Record a transaction</h3>
-          <p>Put money that came in or went out into the category it belongs to.</p>
-        </div>
-      )}
-
+    <form className="fin-form" onSubmit={submit}>
       <div className="fin-kind" role="group" aria-label="Money in or money out">
         {(["expense", "income"] as const).map((kind) => (
           <button
@@ -181,7 +165,7 @@ export function FinanceEntryForm({
           id="fin-category"
           required
           maxLength={80}
-          placeholder="Or type your own category"
+          placeholder="Or type your own"
           value={draft.category}
           onChange={(event) => setDraft({ ...draft, category: event.target.value })}
         />
@@ -194,9 +178,7 @@ export function FinanceEntryForm({
         <Input
           id="fin-source"
           maxLength={160}
-          placeholder={
-            draft.kind === "income" ? "e.g. Sunday offering" : "e.g. Transport to Gulu outreach"
-          }
+          placeholder={draft.kind === "income" ? "Sunday offering" : "Transport to Gulu outreach"}
           value={draft.source}
           onChange={(event) => setDraft({ ...draft, source: event.target.value })}
         />
@@ -213,8 +195,8 @@ export function FinanceEntryForm({
             onChange={(event) => setDraft({ ...draft, occurred_on: event.target.value })}
           />
         </div>
-        <div className="fin-field fin-field--note">
-          <Label htmlFor="fin-note">Note (optional)</Label>
+        <div className="fin-field">
+          <Label htmlFor="fin-note">Note</Label>
           <Textarea
             id="fin-note"
             maxLength={1000}

@@ -49,19 +49,3 @@ export function categoryIcon(category: string, kind: FinanceKind): LucideIcon {
   if (kind === "income") return incomeIcons[category] ?? CircleDollarSign;
   return expenseIcons[category] ?? CircleEllipsis;
 }
-
-const tones = [
-  { background: "#fdeee8", color: "#c2410c" },
-  { background: "#eef4ec", color: "#1f7a4d" },
-  { background: "#eef0f8", color: "#414d8a" },
-  { background: "#fbf2e3", color: "#a16207" },
-  { background: "#f7eef7", color: "#7e3a7e" },
-  { background: "#e8f3f4", color: "#0f6f78" },
-] as const;
-
-// The tone follows the category name, so a category keeps its colour everywhere.
-export function categoryTone(category: string) {
-  let hash = 0;
-  for (const character of category) hash = (hash * 31 + character.charCodeAt(0)) % 9973;
-  return tones[hash % tones.length]!;
-}
