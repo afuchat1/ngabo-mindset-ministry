@@ -56,8 +56,12 @@ const moneyFormat = new Intl.NumberFormat("en-UG", {
   maximumFractionDigits: 2,
 });
 
+export function formatAmount(amount: number) {
+  return moneyFormat.format(amount);
+}
+
 export function formatUgx(amount: number) {
-  return `UGX ${moneyFormat.format(amount)}`;
+  return `UGX ${formatAmount(amount)}`;
 }
 
 export function compactAmount(amount: number) {

@@ -99,7 +99,7 @@ export function FinanceSummaryEmailPanel({ months }: { months: string[] }) {
 
   return (
     <section
-      className="mt-6 overflow-hidden rounded-lg border bg-card"
+      className="overflow-hidden rounded-lg border bg-card"
       aria-labelledby="finance-summary-heading"
     >
       <FinanceSummaryAutoSend />
