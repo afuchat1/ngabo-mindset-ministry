@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, CalendarDays, CheckCircle2, LifeBuoy, LogOut, MessageCircle, RefreshCw, UsersRound } from "lucide-react";
+import { CalendarClock, CalendarDays, CheckCircle2, LifeBuoy, LogOut, MessageCircle, RefreshCw, UsersRound, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { getSupportTeamDashboard, replyToSupportTeamTicket, type SupportTeamTicket } from "@/lib/member-platform.functions";
@@ -13,9 +13,10 @@ import { SupportChatWorkspace } from "./support-chat";
 import { GroupChatWorkspace } from "./chat-kit";
 import { AdminEventsPage } from "./admin-events-page";
 import { AdminRemindersPage } from "./admin-reminders-page";
+import { AdminFinancePage } from "./admin-finance-page";
 import type { ChatAttachment } from "./chat-attachments";
 
-type StaffTab = "support" | "groups" | "reminders" | "events" | "members";
+type StaffTab = "support" | "groups" | "reminders" | "events" | "members" | "finance";
 
 const staffTabs: Array<{ key: StaffTab; label: string; icon: typeof LifeBuoy }> = [
   { key: "support", label: "Support", icon: LifeBuoy },
@@ -23,6 +24,7 @@ const staffTabs: Array<{ key: StaffTab; label: string; icon: typeof LifeBuoy }> 
   { key: "reminders", label: "Reminders", icon: CalendarClock },
   { key: "events", label: "Events", icon: CalendarDays },
   { key: "members", label: "Members", icon: UsersRound },
+  { key: "finance", label: "Finance", icon: Wallet },
 ];
 
 export function SupportTeamDashboard() {
@@ -77,6 +79,7 @@ export function SupportTeamDashboard() {
       {tab === "reminders" && <AdminRemindersPage limited />}
       {tab === "events" && <AdminEventsPage limited />}
       {tab === "members" && <div className="mt-6"><TeamMemberDirectory /></div>}
+      {tab === "finance" && <AdminFinancePage />}
       <footer className="mp-footer"><span>NGABO (MMA) · Team workspace</span><DeveloperCredit /></footer>
     </div>
   </main>;

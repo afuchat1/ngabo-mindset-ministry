@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, ArrowUpRight, Award, BookOpen, CalendarDays, CircleHelp, Images, LayoutDashboard, Network, Newspaper, Package, UsersRound, LifeBuoy, ClipboardList, MessageCircle, Menu, X, UserRound, ShieldCheck, Mail, Phone, MapPin, CalendarClock, BadgeCheck, LogOut, Compass, Inbox, Settings2, ChevronDown } from "lucide-react";
+import { Activity, ArrowUpRight, Award, BookOpen, CalendarDays, CircleHelp, Images, LayoutDashboard, Network, Newspaper, Package, UsersRound, LifeBuoy, ClipboardList, MessageCircle, Menu, X, UserRound, ShieldCheck, Mail, Phone, MapPin, CalendarClock, BadgeCheck, LogOut, Compass, Inbox, Settings2, ChevronDown, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import logoImage from "@/assets/ngabo-logo.jpg";
 import { AdminLearningSection } from "@/components/member-platform/admin-learning-section";
@@ -16,16 +16,18 @@ import { AdminRemindersPage } from "@/components/member-platform/admin-reminders
 import { AdminReportsPage } from "@/components/member-platform/admin-reports-page";
 import { AdminCertificatesPage } from "@/components/member-platform/admin-certificates-page";
 import { AdminNewslettersPage } from "@/components/member-platform/admin-newsletters-page";
+import { AdminFinancePage } from "@/components/member-platform/admin-finance-page";
 import { getAdminInbox } from "@/lib/member-platform.functions";
 import { loadAdminInboxReads, onAdminInboxReadsChange, type AdminInboxReads } from "@/components/member-platform/inbox-reads";
 
-type AdminSection = "overview" | "events" | "reminders" | "members" | "support" | "courses" | "quizzes" | "reports" | "certificates" | "newsletters" | "network" | "products" | "photos" | "updates" | "profile";
+type AdminSection = "overview" | "events" | "reminders" | "members" | "support" | "finance" | "courses" | "quizzes" | "reports" | "certificates" | "newsletters" | "network" | "products" | "photos" | "updates" | "profile";
 const items: Array<{ id: AdminSection; label: string; icon: typeof LayoutDashboard; href: string }> = [
   { id: "overview", label: "Overview", icon: LayoutDashboard, href: "/admin/overview" },
   { id: "events", label: "Events", icon: CalendarDays, href: "/admin/events" },
   { id: "reminders", label: "Reminders", icon: CalendarClock, href: "/admin/reminders" },
   { id: "members", label: "Members", icon: UsersRound, href: "/admin/members" },
   { id: "support", label: "Support", icon: LifeBuoy, href: "/admin/support" },
+  { id: "finance", label: "Finance", icon: Wallet, href: "/admin/finance" },
   { id: "courses", label: "Courses", icon: BookOpen, href: "/admin/courses" },
   { id: "quizzes", label: "Quizzes", icon: CircleHelp, href: "/admin/quizzes" },
   { id: "reports", label: "Performance reports", icon: ClipboardList, href: "/admin/reports" },
@@ -42,7 +44,7 @@ export function AdminSectionPage({ section, ticket }: { section: AdminSection; t
   return <main className="ng-admin-app">
     <div className="ng-admin-main">
       <AdminWorkspaceHeader active={section} />
-      <div className="ng-admin-page-content">{section === "overview" ? <AdminOverview/> : section === "profile" ? <AdminProfile/> : section === "events" ? <AdminEventsPage/> : section === "reminders" ? <AdminRemindersPage/> : section === "reports" ? <AdminReportsPage/> : section === "certificates" ? <AdminCertificatesPage/> : section === "newsletters" ? <AdminNewslettersPage/> : section === "products" ? <><AdminProducts placement="top"/><AdminProducts placement="bottom"/></> : section === "photos" ? <AdminHeroImages/> : section === "updates" ? <AdminUpdatesAds/> : <AdminLearningSection initialSection={section} fixedSection={section} supportTicketId={section === "support" ? ticket : undefined}/>}</div>
+      <div className="ng-admin-page-content">{section === "overview" ? <AdminOverview/> : section === "profile" ? <AdminProfile/> : section === "events" ? <AdminEventsPage/> : section === "reminders" ? <AdminRemindersPage/> : section === "finance" ? <AdminFinancePage/> : section === "reports" ? <AdminReportsPage/> : section === "certificates" ? <AdminCertificatesPage/> : section === "newsletters" ? <AdminNewslettersPage/> : section === "products" ? <><AdminProducts placement="top"/><AdminProducts placement="bottom"/></> : section === "photos" ? <AdminHeroImages/> : section === "updates" ? <AdminUpdatesAds/> : <AdminLearningSection initialSection={section} fixedSection={section} supportTicketId={section === "support" ? ticket : undefined}/>}</div>
     </div>
   </main>;
 }

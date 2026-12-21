@@ -235,6 +235,49 @@ export type Database = {
         }
         Relationships: []
       }
+      finance_entries: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          created_by: string | null
+          created_by_name: string
+          id: string
+          kind: string
+          note: string
+          occurred_on: string
+          source: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          category: string
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string
+          id?: string
+          kind: string
+          note?: string
+          occurred_on?: string
+          source?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string
+          id?: string
+          kind?: string
+          note?: string
+          occurred_on?: string
+          source?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       hero_images: {
         Row: {
           caption: string
