@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink, Lock, Send, UsersRound } from "lucide-react";
+import { ArrowLeft, ExternalLink, Lock, Send, UsersRound, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { loadChatReads, markChatRead, onChatReadsChange, unreadCount } from "./chat-reads";
 import { AttachmentPicker, MessageAttachment } from "./chat-attachment";
 import { chatPreviewText, type ChatAttachment, type ChatAttachmentMeta } from "./chat-attachments";
+import { SwipeToReply } from "./swipe-to-reply";
 import "./chat-app.css";
 
 const db = supabase as any;
@@ -147,6 +148,43 @@ export function ChatDay({ value }: { value: string }) {
   return <p className="chat-day">{new Date(value).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}</p>;
 }
 
+/** The message a reply answers, shown as a quote above the answer. */
+export type ChatReply = {
+  id: string;
+  author: string;
+  body: string;
+  attachmentName?: string | null | undefined;
+  /** The original is no longer in the loaded conversation. */
+  missing?: boolean | undefined;
+};
+
+export function replySummary(reply: ChatReply) {
+  return reply.missing ? "Earlier message" : chatPreviewText(reply.body, reply.attachmentName) || "Message";
+}
+
+/** Scrolls to the quoted message and flashes it, so a reply's target is unmistakable. */
+export function jumpToMessage(id: string) {
+  const element = document.getElementById(`msg-${id}`);
+  if (!element) return;
+  element.scrollIntoView({ block: "center", behavior: "smooth" });
+  element.classList.add("is-highlighted");
+  window.setTimeout(() => element.classList.remove("is-highlighted"), 1400);
+}
+
+export function ReplyBar({ reply, onCancel }: { reply: ChatReply; onCancel: () => void }) {
+  return (
+    <div className="chat-reply-bar">
+      <div className="chat-reply-bar-text">
+        <strong>Replying to {reply.author}</strong>
+        <span>{replySummary(reply)}</span>
+      </div>
+      <button type="button" className="chat-reply-bar-close" aria-label="Cancel reply" onClick={onCancel}>
+        <X size={15} />
+      </button>
+    </div>
+  );
+}
+
 export function MessageBubble({
   mine,
   sender,
@@ -154,6 +192,9 @@ export function MessageBubble({
   createdAt,
   pending = false,
   attachment,
+  replyTo = null,
+  onReply,
+  messageId,
 }: {
   mine: boolean;
   sender?: string | undefined;
@@ -161,14 +202,42 @@ export function MessageBubble({
   createdAt: string;
   pending?: boolean | undefined;
   attachment?: ChatAttachmentMeta | undefined;
+  replyTo?: ChatReply | null | undefined;
+  onReply?: (() => void) | undefined;
+  messageId?: string | undefined;
 }) {
+  const quote = replyTo ? (
+    replyTo.missing ? (
+      <span className="chat-quote">
+        <span className="chat-quote-author">{replyTo.author}</span>
+        <span className="chat-quote-text">{replySummary(replyTo)}</span>
+      </span>
+    ) : (
+      <button
+        type="button"
+        className="chat-quote"
+        onClick={() => jumpToMessage(replyTo.id)}
+        aria-label={`Go to the message this answers, from ${replyTo.author}`}
+      >
+        <span className="chat-quote-author">{replyTo.author}</span>
+        <span className="chat-quote-text">{replySummary(replyTo)}</span>
+      </button>
+    )
+  ) : null;
+
   return (
-    <div className={`chat-bubble ${mine ? "is-mine" : "is-theirs"}`}>
-      {!mine && sender && <span className="chat-sender">{sender}</span>}
-      {attachment?.attachment_path && <MessageAttachment attachment={attachment} />}
-      {body.trim() ? <ChatText body={body} /> : null}
-      <time className="chat-time">{pending ? "Sending…" : new Date(createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
-    </div>
+    <SwipeToReply onReply={onReply} className={mine ? "is-mine" : "is-theirs"}>
+      <div
+        id={messageId ? `msg-${messageId}` : undefined}
+        className={`chat-bubble ${mine ? "is-mine" : "is-theirs"}`}
+      >
+        {!mine && sender && <span className="chat-sender">{sender}</span>}
+        {quote}
+        {attachment?.attachment_path && <MessageAttachment attachment={attachment} />}
+        {body.trim() ? <ChatText body={body} /> : null}
+        <time className="chat-time">{pending ? "Sending…" : new Date(createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+      </div>
+    </SwipeToReply>
   );
 }
 
@@ -191,9 +260,32 @@ type NetworkMessage = {
   body: string;
   created_at: string;
   pending?: boolean;
+  reply_to_id?: string | null;
 } & ChatAttachmentMeta;
 
 const groupsKey = ["chat-kit-groups"];
+
+// Group messages carry a user id rather than a name, so a quote is attributed the
+// same way the bubbles are.
+function groupQuote(message: NetworkMessage, viewer: string | null): ChatReply {
+  return {
+    id: message.id,
+    author: message.user_id === viewer ? "You" : "Member",
+    body: message.body,
+    attachmentName: message.attachment_name,
+  };
+}
+
+/** The quote shown on a message that answers another one. */
+function groupReply(
+  message: NetworkMessage,
+  conversation: NetworkMessage[],
+  viewer: string | null,
+): ChatReply {
+  const original = conversation.find(item => item.id === message.reply_to_id);
+  if (!original) return { id: message.reply_to_id ?? "", author: "Member", body: "", missing: true };
+  return groupQuote(original, viewer);
+}
 
 export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: { heading?: string; detail?: string; manage?: ReactNode }) {
   const client = useQueryClient();
@@ -201,8 +293,10 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
   const [selected, setSelected] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [attachment, setAttachment] = useState<ChatAttachment | null>(null);
+  const [replyTo, setReplyTo] = useState<NetworkMessage | null>(null);
   const [reads, setReads] = useState(() => loadChatReads());
   const endRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => onChatReadsChange(() => setReads(loadChatReads())), []);
 
@@ -236,7 +330,7 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
     staleTime: 5_000,
     refetchInterval: 8_000,
     queryFn: async (): Promise<NetworkMessage[]> => {
-      const { data, error } = await db.from("network_group_messages").select("id,user_id,body,created_at,attachment_path,attachment_name,attachment_mime,attachment_size").eq("group_id", selected).order("created_at", { ascending: false }).limit(150);
+      const { data, error } = await db.from("network_group_messages").select("id,user_id,body,created_at,reply_to_id,attachment_path,attachment_name,attachment_mime,attachment_size").eq("group_id", selected).order("created_at", { ascending: false }).limit(150);
       if (error) throw error;
       return (data ?? []).reverse();
     },
@@ -265,21 +359,26 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
     const body = draft.trim();
     if (!me || !selected || (!body && !attachment)) return;
     const files = attachment;
+    const answered = replyTo;
     setDraft("");
     setAttachment(null);
+    setReplyTo(null);
     const temp: NetworkMessage = {
       id: "tmp-" + Date.now(), user_id: me, body, created_at: new Date().toISOString(), pending: true,
+      reply_to_id: answered?.id ?? null,
       ...(files ? { attachment_path: files.path, attachment_name: files.name, attachment_mime: files.mime, attachment_size: files.size } : {}),
     };
     client.setQueryData<NetworkMessage[]>(messagesKey, old => [...(old ?? []), temp]);
     const { error } = await db.from("network_group_messages").insert({
       group_id: selected, user_id: me, body,
+      reply_to_id: answered?.id ?? null,
       ...(files ? { attachment_path: files.path, attachment_name: files.name, attachment_mime: files.mime, attachment_size: files.size } : {}),
     });
     if (error) {
       client.setQueryData<NetworkMessage[]>(messagesKey, old => (old ?? []).filter(item => item.id !== temp.id));
       setDraft(body);
       setAttachment(files);
+      setReplyTo(answered);
       window.alert(error.message);
       return;
     }
@@ -288,6 +387,10 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
   }
   function onKey(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(); }
+  }
+  function startReply(message: NetworkMessage) {
+    setReplyTo(message);
+    window.setTimeout(() => inputRef.current?.focus(), 0);
   }
 
   const list = messages.data ?? [];
@@ -306,7 +409,7 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
               const unread = unreadCount(group.messages ?? [], reads[group.id], me);
               return (
                 <li key={group.id}>
-                  <button type="button" className={`chat-row w-full text-left ${unread ? "is-unread" : ""}`} onClick={() => { setSelected(group.id); setDraft(""); setAttachment(null); }}>
+                  <button type="button" className={`chat-row w-full text-left ${unread ? "is-unread" : ""}`} onClick={() => { setSelected(group.id); setDraft(""); setAttachment(null); setReplyTo(null); }}>
                     <ChatAvatar icon={UsersRound} />
                     <span className="chat-row-main">
                       <span className="chat-row-top">
@@ -328,16 +431,21 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
       {manage}
       {active && (
         <ChatRoomShell
-          onBack={() => { setSelected(null); setAttachment(null); }}
+          onBack={() => { setSelected(null); setAttachment(null); setReplyTo(null); }}
           title={active.name}
           subtitle={active.description || "Community group chat"}
           avatar={<ChatAvatar icon={UsersRound} />}
           composer={
-            <form className="chat-composer" onSubmit={send}>
-              <AttachmentPicker scope={{ kind: "group", id: active.id }} value={attachment} onChange={setAttachment} />
-              <textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={onKey} rows={1} maxLength={3000} placeholder="Message" aria-label="Group message" />
-              <button type="submit" disabled={!draft.trim() && !attachment} aria-label="Send message"><Send size={18} /></button>
-            </form>
+            <div className="chat-composer-stack">
+              {replyTo && (
+                <ReplyBar reply={groupQuote(replyTo, me)} onCancel={() => setReplyTo(null)} />
+              )}
+              <form className="chat-composer" onSubmit={send}>
+                <AttachmentPicker scope={{ kind: "group", id: active.id }} value={attachment} onChange={setAttachment} />
+                <textarea ref={inputRef} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={onKey} rows={1} maxLength={3000} placeholder={replyTo ? `Reply to ${replyTo.user_id === me ? "your message" : "this message"}` : "Message"} aria-label="Group message" />
+                <button type="submit" disabled={!draft.trim() && !attachment} aria-label="Send message"><Send size={18} /></button>
+              </form>
+            </div>
           }
         >
           {messages.isPending ? <p className="m-auto text-sm text-muted-foreground">Loading…</p>
@@ -350,7 +458,17 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
               return (
                 <div key={message.id} className="contents">
                   {newDay && <ChatDay value={message.created_at} />}
-                  <MessageBubble mine={mine} sender={mine ? undefined : "Member"} body={message.body} createdAt={message.created_at} pending={message.pending} attachment={message} />
+                  <MessageBubble
+                    mine={mine}
+                    sender={mine ? undefined : "Member"}
+                    body={message.body}
+                    createdAt={message.created_at}
+                    pending={message.pending}
+                    attachment={message}
+                    messageId={message.id}
+                    replyTo={message.reply_to_id ? groupReply(message, list, me) : null}
+                    onReply={() => startReply(message)}
+                  />
                 </div>
               );
             })}

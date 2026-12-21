@@ -80,6 +80,27 @@ platform's own environment-variable store and redeploy.
 
 The application cannot change DNS ownership or Supabase Auth's project-level SMTP settings from its browser client. Until these steps are complete, the platform can still create accounts and approval requests, but branded verification delivery is not confirmed. If Resend mail is missing its server environment configuration, member/admin actions remain saved and the UI reports the email setup requirement.
 
+## Monthly finance summary
+
+The administration receives one email a month describing the shared finance ledger:
+income, expenses, balance, both category breakdowns, the largest entries and the
+comparison with the month before. The wording and the numbers come from
+`src/lib/finance-summary.ts`, and `sendFinanceMonthlySummary` /
+`sendDueFinanceMonthlySummary` in `src/lib/finance.functions.ts` deliver it through
+the same Resend path as every other platform email, with a plain-text and an HTML body.
+
+- It is emailed to every administrator (`user_roles` role `admin`) at the start of the
+  month, when the first administrator opens the administration workspace. There is no
+  database cron job for it: the Supabase project's `platform-email` edge function is no
+  longer in the delivery path (see above), so the application server sends it.
+- `public.finance_summary_sends` records each month that was sent. Its partial unique
+  index allows one open or successful send per month, so a second administrator opening
+  the workspace at the same time cannot email the same month twice, and a failed send
+  can be retried.
+- An administrator can send the month they are looking at by hand from
+  Administration → Finance → Monthly summary email, which also previews the exact
+  email body.
+
 ## New member notification
 
 When a member signs in for the first time, `notifyTeamOfNewMember` (`src/lib/notifications.functions.ts`) emails `updates@ngabomma.org` with the member's name and address from the same verified sender. The self-scoped `claim_member_join_notification()` records the send in `member_join_notifications` for the signed-in member only, so one member produces one notice even if they sign in from several devices; a failed send calls `release_member_join_notification()`, so the next visit retries.

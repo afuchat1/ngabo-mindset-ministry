@@ -43,6 +43,39 @@
 
 .chat-banner { display: flex; align-items: center; justify-content: center; gap: 8px; background: color-mix(in oklab, var(--primary) 10%, transparent); padding: 8px 14px; color: var(--foreground); font-size: .78rem; text-align: center; }
 
+/* Swipe to reply */
+.chat-swipe { position: relative; display: flex; max-width: min(78%, 520px); }
+.chat-swipe.is-mine { align-self: flex-end; justify-content: flex-end; }
+.chat-swipe.is-theirs { align-self: flex-start; }
+.chat-swipe-content { display: flex; max-width: 100%; touch-action: pan-y; }
+.chat-swipe > .chat-bubble { max-width: 100%; }
+.chat-swipe-hint { position: absolute; top: 50%; left: 4px; display: grid; width: 26px; height: 26px; place-items: center; border-radius: 999px; background: var(--background); color: var(--primary); box-shadow: 0 1px 3px color-mix(in oklab, var(--foreground) 16%, transparent); pointer-events: none; }
+.chat-swipe.is-theirs .chat-swipe-hint { left: auto; right: 4px; }
+.chat-reply-button { position: absolute; top: 50%; display: grid; width: 28px; height: 28px; place-items: center; border-radius: 999px; background: var(--background); color: var(--muted-foreground); box-shadow: 0 1px 3px color-mix(in oklab, var(--foreground) 14%, transparent); opacity: 0; transform: translateY(-50%); transition: opacity .15s; }
+.chat-swipe.is-mine .chat-reply-button { left: -34px; }
+.chat-swipe.is-theirs .chat-reply-button { right: -34px; }
+.chat-swipe:hover .chat-reply-button,
+.chat-reply-button:focus-visible { opacity: 1; color: var(--primary); }
+.chat-swipe.is-dragging .chat-reply-button { opacity: 0; }
+@media (hover: none) { .chat-reply-button { display: none; } }
+
+/* The message a reply answers */
+.chat-quote { display: block; width: 100%; margin: 0 0 5px; border-left: 3px solid currentColor; border-radius: 6px; background: color-mix(in oklab, currentColor 10%, transparent); padding: 4px 8px; text-align: left; opacity: .9; }
+.chat-quote-author { display: block; font-size: .72rem; font-weight: 800; }
+.chat-quote-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .78rem; opacity: .9; }
+.chat-bubble.is-mine .chat-quote { color: var(--primary-foreground); }
+.chat-bubble.is-highlighted { outline: 2px solid var(--primary); outline-offset: 3px; }
+
+/* The reply being written */
+.chat-composer-stack { background: var(--background); border-top: 1px solid var(--border); }
+.chat-composer-stack .chat-composer { border-top: 0; }
+.chat-reply-bar { display: flex; align-items: center; gap: 10px; margin: 0 max(12px, calc((100% - 760px) / 2)); margin-top: 8px; border-left: 3px solid var(--primary); border-radius: 8px; background: var(--muted); padding: 6px 10px; }
+.chat-reply-bar-text { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.chat-reply-bar-text strong { font-size: .74rem; font-weight: 800; color: var(--primary); }
+.chat-reply-bar-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; color: var(--muted-foreground); }
+.chat-reply-bar-close { display: grid; width: 26px; height: 26px; flex: none; place-items: center; border-radius: 999px; color: var(--muted-foreground); }
+.chat-reply-bar-close:hover { background: var(--background); color: var(--foreground); }
+
 .chat-text .chat-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 .chat-bubble.is-mine .chat-link { color: var(--primary-foreground); }
 .chat-preview { display: flex; align-items: center; gap: 10px; margin-top: 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--background); padding: 8px 10px; color: var(--foreground); text-decoration: none; }

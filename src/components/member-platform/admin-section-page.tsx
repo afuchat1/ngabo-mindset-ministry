@@ -17,6 +17,7 @@ import { AdminReportsPage } from "@/components/member-platform/admin-reports-pag
 import { AdminCertificatesPage } from "@/components/member-platform/admin-certificates-page";
 import { AdminNewslettersPage } from "@/components/member-platform/admin-newsletters-page";
 import { AdminFinancePage } from "@/components/member-platform/admin-finance-page";
+import { FinanceSummaryAutoSend } from "@/components/member-platform/finance-summary-email";
 import { getAdminInbox } from "@/lib/member-platform.functions";
 import { loadAdminInboxReads, onAdminInboxReadsChange, type AdminInboxReads } from "@/components/member-platform/inbox-reads";
 
@@ -44,6 +45,7 @@ export function AdminSectionPage({ section, ticket }: { section: AdminSection; t
   return <main className="ng-admin-app">
     <div className="ng-admin-main">
       <AdminWorkspaceHeader active={section} />
+      <FinanceSummaryAutoSend />
       <div className="ng-admin-page-content">{section === "overview" ? <AdminOverview/> : section === "profile" ? <AdminProfile/> : section === "events" ? <AdminEventsPage/> : section === "reminders" ? <AdminRemindersPage/> : section === "finance" ? <AdminFinancePage/> : section === "reports" ? <AdminReportsPage/> : section === "certificates" ? <AdminCertificatesPage/> : section === "newsletters" ? <AdminNewslettersPage/> : section === "products" ? <><AdminProducts placement="top"/><AdminProducts placement="bottom"/></> : section === "photos" ? <AdminHeroImages/> : section === "updates" ? <AdminUpdatesAds/> : <AdminLearningSection initialSection={section} fixedSection={section} supportTicketId={section === "support" ? ticket : undefined}/>}</div>
     </div>
   </main>;

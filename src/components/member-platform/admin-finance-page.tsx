@@ -24,6 +24,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { deleteFinanceEntry, getFinanceLedger, saveFinanceEntry } from "@/lib/finance.functions";
+import { FinanceSummaryEmailPanel } from "./finance-summary-email";
 import {
   categorySeries,
   categorySuggestions,
@@ -100,6 +101,11 @@ export function AdminFinancePage() {
 
   const summary = useMemo(() => totals(filtered), [filtered]);
   const months = useMemo(() => monthlySeries(filtered), [filtered]);
+  // Months the ledger has entries for, for the monthly summary email picker.
+  const recordedMonths = useMemo(
+    () => [...new Set(entries.map((entry) => entry.occurred_on.slice(0, 7)))],
+    [entries],
+  );
   const breakdownKind: FinanceKind = kindFilter === "income" ? "income" : "expense";
   const categories = useMemo(
     () => categorySeries(filtered, breakdownKind),
@@ -337,6 +343,8 @@ export function AdminFinancePage() {
               )}
             </div>
           </div>
+
+          {isAdmin && <FinanceSummaryEmailPanel months={recordedMonths} />}
 
           <div className="mt-6 overflow-hidden rounded-lg border bg-card">
             <div className="overflow-x-auto">

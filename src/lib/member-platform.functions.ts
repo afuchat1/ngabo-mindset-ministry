@@ -334,6 +334,7 @@ export const replyToMemberSupportTicket = createServerFn({ method: 'POST' })
     ticket_id: z.string().uuid(),
     message: z.string().trim().max(5000).default(''),
     attachment: chatAttachmentSchema.nullish(),
+    reply_to: z.string().uuid().nullish(),
   }).refine(input => input.message.length > 0 || Boolean(input.attachment), {
     message: 'Add a message or a file.',
     path: ['message'],
@@ -343,6 +344,7 @@ export const replyToMemberSupportTicket = createServerFn({ method: 'POST' })
     const { error } = await context.supabase.rpc('reply_to_member_support_ticket', {
       p_ticket_id: data.ticket_id,
       p_message: data.message,
+      p_reply_to: data.reply_to ?? null,
       ...attachmentParams(data.attachment),
     });
     if (error) throw new Error('Could not send your reply.');
@@ -548,6 +550,7 @@ export const replyToSupportTicketAsAdmin = createServerFn({ method: 'POST' })
       p_ticket_id: data.ticket_id,
       p_message: data.message,
       p_resolve: data.resolve ?? false,
+      p_reply_to: data.reply_to ?? null,
       ...attachmentParams(data.attachment),
     });
     if (error) throw new Error('Could not send support reply.');
@@ -588,7 +591,13 @@ export type SupportTeamTicket = {
   created_at: string;
   updated_at: string;
   member: { user_id: string; first_name: string; last_name: string; email: string };
-  messages: Array<{ id: string; sender_role: string; body: string; created_at: string }>;
+  messages: Array<{
+    id: string;
+    sender_role: string;
+    body: string;
+    created_at: string;
+    reply_to_id?: string | null;
+  }>;
 };
 
 export const getSupportTeamDashboard = createServerFn({ method: "GET" })
@@ -618,6 +627,7 @@ export const replyToSupportTeamTicket = createServerFn({ method: "POST" })
     message: z.string().trim().max(5000).default(''),
     resolve: z.boolean().optional(),
     attachment: chatAttachmentSchema.nullish(),
+    reply_to: z.string().uuid().nullish(),
   }).refine(input => input.message.length > 0 || Boolean(input.attachment), {
     message: "Add a message or a file.",
     path: ["message"],
@@ -627,6 +637,7 @@ export const replyToSupportTeamTicket = createServerFn({ method: "POST" })
       p_ticket_id: data.ticket_id,
       p_message: data.message,
       p_resolve: data.resolve ?? false,
+      p_reply_to: data.reply_to ?? null,
       ...attachmentParams(data.attachment),
     });
     if (error) throw new Error("Could not send support reply.");

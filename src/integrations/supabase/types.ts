@@ -278,6 +278,46 @@ export type Database = {
         }
         Relationships: []
       }
+      finance_summary_sends: {
+        Row: {
+          created_at: string
+          failed_count: number
+          id: string
+          month: string
+          recipient_count: number
+          sent_by: string | null
+          status: string
+          subject: string
+          trigger_source: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          failed_count?: number
+          id?: string
+          month: string
+          recipient_count?: number
+          sent_by?: string | null
+          status?: string
+          subject: string
+          trigger_source?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          failed_count?: number
+          id?: string
+          month?: string
+          recipient_count?: number
+          sent_by?: string | null
+          status?: string
+          subject?: string
+          trigger_source?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       hero_images: {
         Row: {
           caption: string
@@ -593,6 +633,7 @@ export type Database = {
           created_at: string
           group_id: string
           id: string
+          reply_to_id: string | null
           user_id: string
         }
         ComputedFields: never
@@ -605,6 +646,7 @@ export type Database = {
           created_at?: string
           group_id: string
           id?: string
+          reply_to_id?: string | null
           user_id: string
         }
         Update: {
@@ -616,6 +658,7 @@ export type Database = {
           created_at?: string
           group_id?: string
           id?: string
+          reply_to_id?: string | null
           user_id?: string
         }
         Relationships: [
@@ -917,6 +960,7 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          reply_to_id: string | null
           sender_id: string
           sender_role: Database["public"]["Enums"]["support_sender_role"]
           ticket_id: string
@@ -930,6 +974,7 @@ export type Database = {
           body: string
           created_at?: string
           id?: string
+          reply_to_id?: string | null
           sender_id: string
           sender_role: Database["public"]["Enums"]["support_sender_role"]
           ticket_id: string
@@ -942,6 +987,7 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          reply_to_id?: string | null
           sender_id?: string
           sender_role?: Database["public"]["Enums"]["support_sender_role"]
           ticket_id?: string
@@ -1112,6 +1158,7 @@ export type Database = {
           p_attachment_name?: string | null
           p_attachment_mime?: string | null
           p_attachment_size?: number | null
+          p_reply_to?: string | null
         }
         Returns: string
       }
@@ -1201,6 +1248,7 @@ export type Database = {
           p_attachment_name?: string | null
           p_attachment_mime?: string | null
           p_attachment_size?: number | null
+          p_reply_to?: string | null
         }
         Returns: string
       }
@@ -1225,6 +1273,7 @@ export type Database = {
           p_attachment_name?: string | null
           p_attachment_mime?: string | null
           p_attachment_size?: number | null
+          p_reply_to?: string | null
         }
         Returns: string
       }

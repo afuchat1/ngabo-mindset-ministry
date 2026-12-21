@@ -114,7 +114,7 @@ export function useCreateMemberSupportTicket() {
 export function useReplyToMemberSupportTicket() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: { ticket_id: string; message: string; attachment?: ChatAttachment | null }) =>
+    mutationFn: (input: { ticket_id: string; message: string; attachment?: ChatAttachment | null; reply_to?: string | null }) =>
       replyToMemberSupportTicket({ data: input }),
     onSuccess: async () => {
       await Promise.all([
@@ -196,7 +196,7 @@ export function useArchiveAdminQuiz() {
 export function useReplyToSupportTicketAsAdmin() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: { ticket_id: string; message: string; resolve?: boolean; attachment?: ChatAttachment | null }) =>
+    mutationFn: (input: { ticket_id: string; message: string; resolve?: boolean; attachment?: ChatAttachment | null; reply_to?: string | null }) =>
       replyToSupportTicketAsAdmin({ data: input }),
     onSuccess: async () => {
       await Promise.all([

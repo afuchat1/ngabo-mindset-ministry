@@ -33,7 +33,7 @@ export function SupportTeamDashboard() {
   const [tab, setTab] = useState<StaffTab>("support");
   const query = useQuery({ queryKey: ["support-team", "tickets"], queryFn: () => getSupportTeamDashboard(), refetchInterval: 15000 });
   const reply = useMutation({
-    mutationFn: (input: { ticket_id: string; message: string; resolve: boolean; attachment?: ChatAttachment | null }) => replyToSupportTeamTicket({ data: input }),
+    mutationFn: (input: { ticket_id: string; message: string; resolve: boolean; attachment?: ChatAttachment | null; reply_to?: string | null }) => replyToSupportTeamTicket({ data: input }),
     onSuccess: async () => { await client.invalidateQueries({ queryKey: ["support-team", "tickets"] }); },
   });
   const tickets = (query.data ?? []) as SupportTeamTicket[];
@@ -72,7 +72,7 @@ export function SupportTeamDashboard() {
           tickets={tickets}
           isPending={query.isPending}
           sending={reply.isPending}
-          onSend={async input => { await reply.mutateAsync({ ticket_id: input.ticket_id, message: input.message, resolve: input.resolve ?? false, attachment: input.attachment ?? null }); }}
+          onSend={async input => { await reply.mutateAsync({ ticket_id: input.ticket_id, message: input.message, resolve: input.resolve ?? false, attachment: input.attachment ?? null, reply_to: input.reply_to ?? null }); }}
         />
       </>}
       {tab === "groups" && <div className="mt-6"><GroupChatWorkspace heading="Network conversations" detail="Shared group chats with members" /></div>}
