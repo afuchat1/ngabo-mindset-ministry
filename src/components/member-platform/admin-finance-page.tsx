@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,11 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  deleteFinanceEntry,
-  saveFinanceEntry,
-  saveSavingsGoal,
-} from "@/lib/finance.functions";
+import { deleteFinanceEntry, saveFinanceEntry, saveSavingsGoal } from "@/lib/finance.functions";
 import {
   categorySeries,
   formatEntryDate,
@@ -43,6 +39,14 @@ const ledgerKey = financeLedgerQuery.queryKey;
 
 const periods = Object.keys(periodLabels) as FinancePeriod[];
 
+// Short labels keep the period control on one line on a phone.
+const shortPeriods: Record<FinancePeriod, string> = {
+  month: "Month",
+  quarter: "3 months",
+  year: "Year",
+  all: "All",
+};
+
 export function AdminFinancePage() {
   const client = useQueryClient();
   const query = useQuery(financeLedgerQuery);
@@ -50,6 +54,7 @@ export function AdminFinancePage() {
   const [period, setPeriod] = useState<FinancePeriod>("month");
   const [kindFilter, setKindFilter] = useState<"all" | FinanceKind>("all");
   const [search, setSearch] = useState("");
+  const [composing, setComposing] = useState(false);
   const [editing, setEditing] = useState<FinanceEntry | null>(null);
   const [deleting, setDeleting] = useState<FinanceEntry | null>(null);
   const [removing, setRemoving] = useState(false);
@@ -83,7 +88,6 @@ export function AdminFinancePage() {
     () => categorySeries(filtered, breakdownKind),
     [filtered, breakdownKind],
   );
-  const largestExpense = useMemo(() => categorySeries(filtered, "expense")[0] ?? null, [filtered]);
   const categoryTotal = useMemo(
     () => categories.reduce((sum, item) => sum + item.amount, 0),
     [categories],
@@ -92,6 +96,7 @@ export function AdminFinancePage() {
   async function createEntry(values: FinanceEntryInput) {
     await saveFinanceEntry({ data: values });
     await client.invalidateQueries({ queryKey: ledgerKey });
+    setComposing(false);
     toast.success("Added to the ledger");
   }
 
@@ -126,75 +131,59 @@ export function AdminFinancePage() {
   return (
     <section className="fin-wallet" aria-labelledby="finance-heading">
       <header className="fin-head">
-        <div>
-          <p className="fin-eyebrow">Shared ledger</p>
-          <h2 id="finance-heading">Finance</h2>
-          <p className="fin-sub">
-            Record money that comes in and money that goes out, sorted into the category it belongs
-            to. The whole team works from the same wallet.
-          </p>
-        </div>
-        <div className="fin-period" role="group" aria-label="Period">
-          {periods.map((key) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={period === key}
-              onClick={() => setPeriod(key)}
-            >
-              {periodLabels[key]}
-            </button>
-          ))}
+        <h2 id="finance-heading">Finance</h2>
+        <div className="fin-head-actions">
+          <div className="fin-period" role="group" aria-label="Period">
+            {periods.map((key) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={period === key}
+                aria-label={periodLabels[key]}
+                onClick={() => setPeriod(key)}
+              >
+                {shortPeriods[key]}
+              </button>
+            ))}
+          </div>
+          <Button className="fin-add" onClick={() => setComposing(true)}>
+            <Plus /> Add
+          </Button>
         </div>
       </header>
 
       {query.isPending ? (
-        <p className="fin-empty">Loading the ledger…</p>
+        <p className="fin-empty">Loading…</p>
       ) : query.isError ? (
         <div role="alert" className="fin-empty">
-          <p className="font-semibold text-foreground">The finance ledger could not be loaded.</p>
-          <p className="mt-1">
-            {query.error instanceof Error ? query.error.message : "Try again."}
-          </p>
+          <p className="font-semibold text-foreground">The ledger could not be loaded.</p>
           <Button variant="outline" className="mt-3" onClick={() => void query.refetch()}>
             Try again
           </Button>
         </div>
       ) : (
         <>
-          <FinanceSavingsGoal goal={query.data?.goal ?? null} onSave={updateGoal} />
-
-          <div className="fin-overview">
+          <div className="fin-grid">
             <FinanceWalletHero
               balance={summary.balance}
               income={summary.income}
               expenses={summary.expenses}
               periodLabel={periodLabels[period]}
-              entryCount={filtered.length}
-              largestExpense={largestExpense}
             />
-            <FinanceEntryForm onSubmit={createEntry} submitLabel="Add to ledger" />
-            <FinanceFlowChart points={months} />
+            <FinanceSavingsGoal goal={query.data?.goal ?? null} onSave={updateGoal} />
           </div>
 
-          <section className="fin-block" aria-labelledby="fin-categories-heading">
-            <div className="fin-block-head">
-              <div>
-                <h3 id="fin-categories-heading">
-                  {breakdownKind === "income"
-                    ? "Where the money came from"
-                    : "Where the money went"}
-                </h3>
-                <p>
-                  {breakdownKind === "income"
-                    ? "Money in, grouped by category"
-                    : "Money out, grouped by category"}
-                </p>
-              </div>
-              <span className="fin-block-total">{formatUgx(categoryTotal)}</span>
+          <section className="fin-card" aria-labelledby="fin-categories-heading">
+            <div className="fin-card-head">
+              <h3 id="fin-categories-heading">
+                {breakdownKind === "income" ? "Money in" : "Money out"}
+              </h3>
+              <span className="fin-card-total">{formatUgx(categoryTotal)}</span>
             </div>
             <FinanceCategoryCards items={categories} kind={breakdownKind} total={categoryTotal} />
           </section>
+
+          <FinanceFlowChart points={months} />
 
           <FinanceActivity
             entries={filtered}
@@ -214,6 +203,28 @@ export function AdminFinancePage() {
       )}
 
       <Dialog
+        open={composing}
+        onOpenChange={(value) => {
+          if (!value) setComposing(false);
+        }}
+      >
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Add transaction</DialogTitle>
+            <DialogDescription className="sr-only">
+              Record money that came in or went out.
+            </DialogDescription>
+          </DialogHeader>
+          <FinanceEntryForm
+            key="new"
+            submitLabel="Save"
+            onSubmit={createEntry}
+            onCancel={() => setComposing(false)}
+          />
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
         open={Boolean(editing)}
         onOpenChange={(value) => {
           if (!value) setEditing(null);
@@ -222,16 +233,15 @@ export function AdminFinancePage() {
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Edit entry</DialogTitle>
-            <DialogDescription>
-              Change the amount, its category or where the money came from or went.
+            <DialogDescription className="sr-only">
+              Change the amount, its category or its details.
             </DialogDescription>
           </DialogHeader>
           {editing && (
             <FinanceEntryForm
               key={editing.id}
               entry={editing}
-              variant="dialog"
-              submitLabel="Save changes"
+              submitLabel="Save"
               onSubmit={updateEntry}
               onCancel={() => setEditing(null)}
             />
@@ -259,7 +269,7 @@ export function AdminFinancePage() {
               Cancel
             </Button>
             <Button variant="destructive" disabled={removing} onClick={() => void confirmDelete()}>
-              <Trash2 /> {removing ? "Removing…" : "Remove entry"}
+              <Trash2 /> {removing ? "Removing…" : "Remove"}
             </Button>
           </div>
         </DialogContent>

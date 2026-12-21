@@ -2,12 +2,12 @@ import { Pencil, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatEntryDate, formatUgx, type FinanceEntry, type FinanceKind } from "@/lib/finance";
-import { categoryIcon, categoryTone } from "./finance-categories";
+import { categoryIcon } from "./finance-categories";
 
-const kindFilters: Array<{ id: "all" | FinanceKind; label: string }> = [
-  { id: "all", label: "All" },
-  { id: "income", label: "Money in" },
-  { id: "expense", label: "Money out" },
+const kindFilters: Array<{ id: "all" | FinanceKind; label: string; name: string }> = [
+  { id: "all", label: "All", name: "All transactions" },
+  { id: "income", label: "In", name: "Money in only" },
+  { id: "expense", label: "Out", name: "Money out only" },
 ];
 
 type FinanceActivityProps = {
@@ -39,18 +39,14 @@ export function FinanceActivity({
   return (
     <section className="fin-card" aria-labelledby="fin-activity-heading">
       <div className="fin-card-head">
-        <div>
-          <h3 id="fin-activity-heading">Transactions</h3>
-          <p>
-            {entries.length} {entries.length === 1 ? "record" : "records"} shown
-          </p>
-        </div>
+        <h3 id="fin-activity-heading">Transactions</h3>
         <div className="fin-activity-tools">
           <div className="fin-seg" role="group" aria-label="Filter by type">
             {kindFilters.map((filter) => (
               <button
                 key={filter.id}
                 type="button"
+                aria-label={filter.name}
                 aria-pressed={kindFilter === filter.id}
                 onClick={() => onKindFilter(filter.id)}
               >
@@ -63,7 +59,7 @@ export function FinanceActivity({
             <Input
               type="search"
               aria-label="Search transactions"
-              placeholder="Search transactions"
+              placeholder="Search"
               value={search}
               onChange={(event) => onSearch(event.target.value)}
             />
@@ -76,25 +72,18 @@ export function FinanceActivity({
           {entries.map((entry) => {
             const kind: FinanceKind = entry.kind === "income" ? "income" : "expense";
             const Icon = categoryIcon(entry.category, kind);
-            const tone = categoryTone(entry.category);
             const editable = isAdmin || entry.created_by === viewerId;
-            const meta = [entry.source, entry.note].filter(Boolean).join(" · ");
+            const meta = [formatEntryDate(entry.occurred_on), entry.source]
+              .filter(Boolean)
+              .join(" · ");
             return (
               <li key={entry.id} className="fin-row">
-                <span
-                  className="fin-row-icon"
-                  style={{ background: tone.background, color: tone.color }}
-                  aria-hidden="true"
-                >
+                <span className="fin-row-icon" aria-hidden="true">
                   <Icon size={17} />
                 </span>
                 <div className="fin-row-body">
                   <p className="fin-row-title">{entry.category}</p>
-                  <p className="fin-row-meta">
-                    <span className="fin-row-date">{formatEntryDate(entry.occurred_on)}</span>
-                    {meta ? ` · ${meta}` : ""}
-                    {` · ${entry.created_by_name || "Team member"}`}
-                  </p>
+                  <p className="fin-row-meta">{meta}</p>
                 </div>
                 <div className="fin-row-side">
                   <p className="fin-row-amount" data-kind={kind}>
@@ -133,9 +122,7 @@ export function FinanceActivity({
         </ul>
       ) : (
         <p className="fin-empty">
-          {hasLedger
-            ? "No entries match this period or search."
-            : "The ledger is empty. Record the first transaction above."}
+          {hasLedger ? "No entries here." : "No transactions yet. Tap Add to record one."}
         </p>
       )}
     </section>

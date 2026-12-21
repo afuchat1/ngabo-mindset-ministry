@@ -24,10 +24,7 @@ type FinanceSavingsGoalProps = {
   onSave: (values: SavingsGoalInput) => Promise<void>;
 };
 
-/**
- * The savings goal sits above the wallet: what the team is setting money aside
- * for, how far along it is, and a one-line way to add to it.
- */
+/** What the team is setting money aside for, and a one-line way to add to it. */
 export function FinanceSavingsGoal({ goal, onSave }: FinanceSavingsGoalProps) {
   const [editing, setEditing] = useState(false);
   const [deposit, setDeposit] = useState("");
@@ -63,50 +60,44 @@ export function FinanceSavingsGoal({ goal, onSave }: FinanceSavingsGoalProps) {
 
   return (
     <article className="fin-goal" aria-labelledby="fin-goal-heading">
-      <div className="fin-goal-main">
-        <span className="fin-goal-eyebrow">
-          <PiggyBank size={14} aria-hidden="true" /> Savings goal
+      <div className="fin-goal-head">
+        <span className="fin-goal-label">
+          <PiggyBank size={16} aria-hidden="true" /> Savings goal
         </span>
-        {goal ? (
-          <>
-            <h3 id="fin-goal-heading">{goal.title}</h3>
-            <p className="fin-goal-figure">
-              <strong>{formatAmount(saved)}</strong>
-              <span>saved of {formatUgx(target)}</span>
-            </p>
-            <div
-              className="fin-goal-track"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={share}
-              aria-label={`${share}% of the savings goal saved`}
-            >
-              <span style={{ width: `${share}%` }} />
-            </div>
-            <p className="fin-goal-meta">
-              {share}% saved · {remaining > 0 ? `${formatUgx(remaining)} to go` : "goal reached"}
-              {goal.target_date ? ` · by ${formatEntryDate(goal.target_date)}` : ""}
-            </p>
-          </>
-        ) : (
-          <div className="fin-goal-empty">
-            <h3 id="fin-goal-heading">No savings goal yet</h3>
-            <p className="fin-goal-meta">
-              Set what the team is saving for, and the card tracks how close it is.
-            </p>
-            <Button size="sm" onClick={() => setEditing(true)}>
-              <Target /> Set a goal
-            </Button>
-          </div>
+        {goal && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="fin-icon-button"
+            aria-label="Edit savings goal"
+            title="Edit savings goal"
+            onClick={() => setEditing(true)}
+          >
+            <Pencil />
+          </Button>
         )}
       </div>
 
-      {goal && (
-        <div className="fin-goal-side">
-          <p className="fin-goal-share">
-            <strong>{share}%</strong>
-            <span>of the goal</span>
+      {goal ? (
+        <>
+          <h3 id="fin-goal-heading">{goal.title}</h3>
+          <p className="fin-goal-figure">
+            <strong>{formatAmount(saved)}</strong>
+            <span>of {formatUgx(target)}</span>
+          </p>
+          <div
+            className="fin-goal-track"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={share}
+            aria-label={`${share}% of the savings goal saved`}
+          >
+            <span style={{ width: `${share}%` }} />
+          </div>
+          <p className="fin-goal-meta">
+            {remaining > 0 ? `${formatUgx(remaining)} to go` : "Goal reached"}
+            {goal.target_date ? ` · ${formatEntryDate(goal.target_date)}` : ""}
           </p>
           <form className="fin-goal-add" onSubmit={addToSavings}>
             <Input
@@ -116,20 +107,19 @@ export function FinanceSavingsGoal({ goal, onSave }: FinanceSavingsGoalProps) {
               value={deposit}
               onChange={(event) => setDeposit(event.target.value)}
             />
-            <Button type="submit" size="sm" disabled={adding}>
+            <Button type="submit" disabled={adding}>
               {adding ? "Adding…" : "Add"}
             </Button>
           </form>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="fin-goal-edit"
-            onClick={() => setEditing(true)}
-          >
-            <Pencil size={14} /> Edit goal
-          </Button>
           {error && <p className="fin-error">{error}</p>}
-        </div>
+        </>
+      ) : (
+        <>
+          <h3 id="fin-goal-heading">No savings goal yet</h3>
+          <Button className="fin-goal-set" onClick={() => setEditing(true)}>
+            <Target /> Set a goal
+          </Button>
+        </>
       )}
 
       <Dialog
@@ -141,7 +131,7 @@ export function FinanceSavingsGoal({ goal, onSave }: FinanceSavingsGoalProps) {
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Savings goal</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="sr-only">
               Name what the team is saving for and how much is needed.
             </DialogDescription>
           </DialogHeader>

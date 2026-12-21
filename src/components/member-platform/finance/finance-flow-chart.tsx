@@ -6,13 +6,10 @@ export function FinanceFlowChart({ points }: { points: MonthlyPoint[] }) {
   return (
     <section className="fin-card" aria-labelledby="fin-flow-heading">
       <div className="fin-card-head">
-        <div>
-          <h3 id="fin-flow-heading">Money in and out by month</h3>
-          <p>The last months recorded in this ledger.</p>
-        </div>
+        <h3 id="fin-flow-heading">By month</h3>
         <ul className="fin-legend">
-          <li data-kind="income">Money in</li>
-          <li data-kind="expense">Money out</li>
+          <li data-kind="income">In</li>
+          <li data-kind="expense">Out</li>
         </ul>
       </div>
       {points.length ? (
@@ -26,19 +23,19 @@ export function FinanceFlowChart({ points }: { points: MonthlyPoint[] }) {
                 tickLine={false}
                 axisLine={false}
                 fontSize={12}
-                width={46}
+                width={44}
               />
               <Tooltip
                 formatter={(value: unknown) => formatUgx(Number(value))}
                 contentStyle={{ borderRadius: 10, border: "1px solid #eae6e1", fontSize: 13 }}
               />
-              <Bar dataKey="income" name="Money in" fill="#1f7a4d" radius={[5, 5, 0, 0]} />
+              <Bar dataKey="income" name="Money in" fill="#f4b5a6" radius={[5, 5, 0, 0]} />
               <Bar dataKey="expenses" name="Money out" fill="#DE3F20" radius={[5, 5, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
       ) : (
-        <p className="fin-empty">Nothing recorded in this period yet.</p>
+        <p className="fin-empty">Nothing recorded yet.</p>
       )}
     </section>
   );
