@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { jsPDF } from "jspdf";
+import { drawCertificateSeal } from "@/lib/certificate-seal";
 
 // Performance reports, certificates and newsletters share this module so the
 // member dashboard, the administration workspace and the server functions all
@@ -200,10 +201,12 @@ export function certificatePdf(details: CertificateDetails): Uint8Array {
   doc.setTextColor(110, 110, 110);
   doc.text("Founder & Director", 225, 179, { align: "center" });
 
+  drawCertificateSeal(doc, 47, 167, 19.5);
+
   doc.setFontSize(9);
   doc.setTextColor(70, 70, 70);
-  doc.text(`Issued on ${formatRecordDate(details.issuedOn)}`, 30, 176);
-  doc.text(`Certificate no. ${details.certificateNumber}`, 30, 182);
+  doc.text(`Issued on ${formatRecordDate(details.issuedOn)}`, 78, 176);
+  doc.text(`Certificate no. ${details.certificateNumber}`, 78, 182);
 
   doc.setFontSize(8);
   doc.setTextColor(140, 140, 140);
