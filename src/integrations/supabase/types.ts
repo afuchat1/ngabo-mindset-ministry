@@ -278,6 +278,40 @@ export type Database = {
         }
         Relationships: []
       }
+      finance_savings_goal: {
+        Row: {
+          created_at: string
+          id: boolean
+          saved_amount: number
+          target_amount: number
+          target_date: string | null
+          title: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: boolean
+          saved_amount?: number
+          target_amount: number
+          target_date?: string | null
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: boolean
+          saved_amount?: number
+          target_amount?: number
+          target_date?: string | null
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       finance_summary_sends: {
         Row: {
           created_at: string

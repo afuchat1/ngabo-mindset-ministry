@@ -10,7 +10,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { deleteFinanceEntry, getFinanceLedger, saveFinanceEntry } from "@/lib/finance.functions";
+import {
+  deleteFinanceEntry,
+  getFinanceLedger,
+  saveFinanceEntry,
+  saveSavingsGoal,
+} from "@/lib/finance.functions";
 import {
   categorySeries,
   formatEntryDate,
@@ -23,12 +28,14 @@ import {
   type FinanceEntryInput,
   type FinanceKind,
   type FinancePeriod,
+  type SavingsGoalInput,
 } from "@/lib/finance";
 import { FinanceSummaryEmailPanel } from "./finance-summary-email";
 import { FinanceActivity } from "./finance/finance-activity";
 import { FinanceCategoryCards } from "./finance/finance-category-cards";
 import { FinanceEntryForm } from "./finance/finance-entry-form";
 import { FinanceFlowChart } from "./finance/finance-flow-chart";
+import { FinanceSavingsGoal } from "./finance/finance-savings-goal";
 import { FinanceWalletHero } from "./finance/finance-wallet-hero";
 import "./finance/finance.css";
 
@@ -92,6 +99,12 @@ export function AdminFinancePage() {
     toast.success("Added to the ledger");
   }
 
+  async function updateGoal(values: SavingsGoalInput) {
+    await saveSavingsGoal({ data: values });
+    await client.invalidateQueries({ queryKey: ledgerKey });
+    toast.success("Savings goal updated");
+  }
+
   async function updateEntry(values: FinanceEntryInput) {
     await saveFinanceEntry({ data: values });
     await client.invalidateQueries({ queryKey: ledgerKey });
@@ -153,6 +166,8 @@ export function AdminFinancePage() {
         </div>
       ) : (
         <>
+          <FinanceSavingsGoal goal={query.data?.goal ?? null} onSave={updateGoal} />
+
           <div className="fin-overview">
             <FinanceWalletHero
               balance={summary.balance}

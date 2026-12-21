@@ -91,14 +91,8 @@ async function loadAccess(): Promise<AccessState> {
   };
 }
 
-/**
- * Resolves the signed-in user's roles and member status once, then reuses the
- * result for a short window so route guards do not hit the network on every
- * navigation. Cleared whenever the auth state changes.
- */
-export function getAccess(force = false): Promise<AccessState> {
-  if (!force && cached && Date.now() - cached.at < TTL_MS) return Promise.resolve(cached.state);
-  if (!force && inflight) return inflight;
+function refreshAccess(): Promise<AccessState> {
+  if (inflight) return inflight;
   inflight = loadAccess().then(
     state => {
       cached = { state, at: Date.now() };
@@ -111,6 +105,26 @@ export function getAccess(force = false): Promise<AccessState> {
     },
   );
   return inflight;
+}
+
+/**
+ * Resolves the signed-in user's roles and member status once and reuses the
+ * result, so route guards never hold up a navigation on the network: a cached
+ * state is returned immediately and refreshed in the background once it is
+ * older than the TTL. Only the very first call waits on the server. Cleared
+ * whenever the auth state changes.
+ */
+export function getAccess(force = false): Promise<AccessState> {
+  if (force) {
+    cached = null;
+    inflight = null;
+    return refreshAccess();
+  }
+  if (cached) {
+    if (Date.now() - cached.at >= TTL_MS) void refreshAccess().catch(() => {});
+    return Promise.resolve(cached.state);
+  }
+  return refreshAccess();
 }
 
 export function clearAccessCache() {

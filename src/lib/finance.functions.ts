@@ -3,7 +3,12 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { financeEntrySchema, type FinanceEntry } from "./finance";
+import {
+  financeEntrySchema,
+  savingsGoalSchema,
+  type FinanceEntry,
+  type SavingsGoal,
+} from "./finance";
 import {
   financeSummaryEmail,
   monthKey,
@@ -54,6 +59,7 @@ async function requireAdmin(context: TeamContext): Promise<TeamRole> {
 
 export type FinanceLedger = {
   entries: FinanceEntry[];
+  goal: SavingsGoal | null;
   viewerId: string;
   isAdmin: boolean;
 };
@@ -62,18 +68,48 @@ export const getFinanceLedger = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<FinanceLedger> => {
     const role = await requireTeam(context);
-    const result = await context.supabase
-      .from("finance_entries")
-      .select("*")
-      .order("occurred_on", { ascending: false })
-      .order("created_at", { ascending: false })
-      .limit(2000);
+    // The savings goal rides along with the ledger, so the page needs one request.
+    const [result, goal] = await Promise.all([
+      context.supabase
+        .from("finance_entries")
+        .select("*")
+        .order("occurred_on", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(2000),
+      context.supabase.from("finance_savings_goal").select("*").maybeSingle(),
+    ]);
     if (result.error) throw new Error("Could not load the finance records.");
     return {
       entries: result.data as FinanceEntry[],
+      goal: (goal.data as SavingsGoal | null) ?? null,
       viewerId: context.userId,
       isAdmin: role === "admin",
     };
+  });
+
+// The team sets the goal and adds to it; the single row is created on first save.
+export const saveSavingsGoal = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => savingsGoalSchema.parse(input))
+  .handler(async ({ data, context }): Promise<SavingsGoal> => {
+    await requireTeam(context);
+    const result = await context.supabase
+      .from("finance_savings_goal")
+      .upsert(
+        {
+          id: true,
+          title: data.title,
+          target_amount: data.target_amount,
+          saved_amount: data.saved_amount,
+          target_date: data.target_date,
+          updated_by: context.userId,
+        },
+        { onConflict: "id" },
+      )
+      .select("*")
+      .single();
+    if (result.error) throw new Error("Could not save the savings goal. Please try again.");
+    return result.data as SavingsGoal;
   });
 
 export const saveFinanceEntry = createServerFn({ method: "POST" })

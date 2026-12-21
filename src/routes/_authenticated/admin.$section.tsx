@@ -1,6 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { AdminSectionPage } from "@/components/member-platform/admin-section-page";
-import { supabase } from "@/integrations/supabase/client";
 
 const sections = ["overview", "events", "reminders", "members", "support", "finance", "courses", "quizzes", "reports", "certificates", "newsletters", "network", "products", "photos", "updates", "profile"] as const;
 type Section = (typeof sections)[number];
@@ -9,13 +8,12 @@ export const Route = createFileRoute("/_authenticated/admin/$section")({
   validateSearch: (search: Record<string, unknown>): { ticket?: string | undefined } => ({
     ticket: typeof search['ticket'] === "string" ? search['ticket'] : undefined,
   }),
-  beforeLoad: async ({ params }) => {
+  // The parent layout already resolved the signed-in role, so switching sections
+  // never waits on the network before the page opens.
+  beforeLoad: ({ params, context }) => {
     const section = params.section as Section;
     if (!sections.includes(section)) throw redirect({ to: "/admin" });
-    const { data: { user }, error } = await supabase.auth.getUser();
-    if (error || !user) throw redirect({ to: "/auth" });
-    const { data, error: roleError } = await supabase.rpc("has_role", { _user_id: user.id, _role: "admin" });
-    if (roleError || !data) throw redirect({ to: "/admin" });
+    if (context.appRole !== "admin") throw redirect({ to: "/admin" });
     return { adminSection: section };
   },
   head: ({ params }) => {

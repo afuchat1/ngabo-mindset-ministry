@@ -807,6 +807,145 @@
   padding: 0;
 }
 
+/* ---------- savings goal ---------- */
+
+.fin-goal {
+  display: grid;
+  gap: 16px;
+  border: 1px solid var(--fin-line);
+  border-radius: 18px;
+  background:
+    radial-gradient(130% 150% at 0% 0%, #fff5ef, transparent 58%),
+    #fff;
+  padding: 20px;
+}
+
+@media (min-width: 760px) {
+  .fin-goal {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 26px;
+  }
+}
+
+.fin-goal-main {
+  display: grid;
+  gap: 9px;
+}
+
+.fin-goal-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #8b5a3c;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.fin-goal h3 {
+  margin: 0;
+  color: var(--fin-ink);
+  font-size: 18px;
+  font-weight: 780;
+  letter-spacing: -0.015em;
+}
+
+.fin-goal-figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+}
+
+.fin-goal-figure strong {
+  color: var(--fin-ink);
+  font-size: clamp(24px, 5vw, 30px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+
+.fin-goal-figure span {
+  color: var(--fin-muted);
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.fin-goal-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f1ece7;
+}
+
+.fin-goal-track span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff9a72, var(--fin-accent));
+  transition: width 0.35s ease;
+}
+
+.fin-goal-meta {
+  margin: 0;
+  color: var(--fin-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.fin-goal-empty {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.fin-goal-side {
+  display: grid;
+  gap: 9px;
+  align-content: start;
+}
+
+.fin-goal-share {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+}
+
+.fin-goal-share strong {
+  color: var(--fin-ink);
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.fin-goal-share span {
+  color: var(--fin-muted);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.fin-goal-add {
+  display: flex;
+  gap: 6px;
+}
+
+.fin-goal-add input {
+  flex: 1;
+  min-width: 0;
+}
+
+.fin-goal-edit {
+  justify-self: start;
+  padding-left: 0;
+}
+
 /* ---------- small screens ---------- */
 
 @media (max-width: 520px) {
@@ -817,6 +956,11 @@
     width: 100%;
     overflow: visible;
     border-radius: 14px;
+  }
+
+  .fin-goal {
+    border-radius: 16px;
+    padding: 16px;
   }
 
   .fin-hero {
