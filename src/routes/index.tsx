@@ -114,7 +114,7 @@ function Index() {
           <h2 className="mt-4 text-4xl font-black leading-tight md:text-6xl">NGABO (MMA) Network & Ministries</h2>
           <Photo
             src={networkBannerImage}
-            alt="NGABO (MM) Network: People, Community, Development, Ministry and Partnerships"
+            alt="NGABO (MMA) Network: People, Community, Development, Ministry and Partnerships"
             className="mt-6 aspect-[1000/543] w-full rounded-2xl"
           />
           <p className="mt-6 text-lg leading-relaxed">
