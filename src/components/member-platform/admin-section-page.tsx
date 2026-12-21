@@ -20,6 +20,8 @@ import { AdminFinancePage } from "@/components/member-platform/admin-finance-pag
 import { FinanceSummaryAutoSend } from "@/components/member-platform/finance-summary-email";
 import { getAdminInbox } from "@/lib/member-platform.functions";
 import { loadAdminInboxReads, onAdminInboxReadsChange, type AdminInboxReads } from "@/components/member-platform/inbox-reads";
+import { adminProfileQuery } from "@/components/member-platform/dashboard-queries";
+import { prefetchAdminSection } from "@/components/member-platform/prefetch";
 
 type AdminSection = "overview" | "events" | "reminders" | "members" | "support" | "finance" | "courses" | "quizzes" | "reports" | "certificates" | "newsletters" | "network" | "products" | "photos" | "updates" | "profile";
 const items: Array<{ id: AdminSection; label: string; icon: typeof LayoutDashboard; href: string }> = [
@@ -146,7 +148,7 @@ function AdminWorkspaceHeader({ active }: { active: AdminSection }) {
           {openMenu === "Menu" && <div className="mp-dropdown-panel ng-admin-menu-panel">
             <div className="ng-admin-menu-heading"><strong>Administration</strong><span>{active}</span></div>
             <nav className="ng-admin-menu-links" aria-label="Administration pages">
-              {items.map(({id,label,icon:Icon}) => <Link key={id} to="/admin/$section" params={{ section: id }} aria-current={active === id ? "page" : undefined} onClick={() => setOpenMenu(null)} className={`mp-dropdown-item ${active === id ? "is-active" : ""}`}><Icon size={16}/><span>{label}</span></Link>)}
+              {items.map(({id,label,icon:Icon}) => <Link key={id} to="/admin/$section" params={{ section: id }} aria-current={active === id ? "page" : undefined} onClick={() => setOpenMenu(null)} onMouseEnter={() => prefetchAdminSection(queryClient, id)} onFocus={() => prefetchAdminSection(queryClient, id)} onTouchStart={() => prefetchAdminSection(queryClient, id)} className={`mp-dropdown-item ${active === id ? "is-active" : ""}`}><Icon size={16}/><span>{label}</span></Link>)}
             </nav>
             <div className="ng-admin-menu-footer"><Link to="/" onClick={() => setOpenMenu(null)} className="mp-dropdown-item"><ArrowUpRight size={16}/><span>View website</span></Link></div>
           </div>}
@@ -158,21 +160,7 @@ function AdminWorkspaceHeader({ active }: { active: AdminSection }) {
 function AdminProfile() {
   const client = useQueryClient();
   const navigate = useNavigate();
-  const query = useQuery({
-    queryKey: ["admin-profile"],
-    queryFn: async () => {
-      const { data: { user }, error } = await supabase.auth.getUser();
-      if (error) throw error;
-      if (!user) throw new Error("Your session could not be found. Please sign in again.");
-      const [profileResult, rolesResult] = await Promise.all([
-        supabase.from("member_profiles").select("*").eq("user_id", user.id).maybeSingle(),
-        supabase.from("user_roles").select("role, created_at").eq("user_id", user.id).order("created_at", { ascending: true }),
-      ]);
-      if (profileResult.error) throw profileResult.error;
-      if (rolesResult.error) throw rolesResult.error;
-      return { user, profile: profileResult.data, roles: rolesResult.data ?? [] };
-    },
-  });
+  const query = useQuery(adminProfileQuery);
   async function signOut() {
     await client.cancelQueries();
     client.clear();
@@ -219,6 +207,7 @@ function AdminProfile() {
 
 function AdminOverview() {
   const query = useAdminPlatformData();
+  const queryClient = useQueryClient();
   const data = query.data as { counts?: { members: number; pendingApprovals: number; openTickets: number; activeCourses: number; activeQuizzes: number } } | undefined;
   const stats = [
     { label: "Registered members", value: data?.counts?.members ?? 0, icon: UsersRound, href: "/admin/members" },
@@ -229,6 +218,6 @@ function AdminOverview() {
   ];
   return <section className="ng-admin-overview">
     <div className="ng-admin-overview-heading"><div><h2>Overview</h2></div><span className="ng-admin-refresh-note">{query.isFetching ? "Updating…" : ""}</span></div>
-    {query.isError ? <p role="alert" className="py-8 text-sm text-destructive">Could not load administration metrics. Open a section to continue.</p> : <div className="ng-admin-metrics">{stats.map(({label,value,icon:Icon,href})=><Link key={label} to={href as any} className="ng-admin-metric"><span className="ng-admin-metric-label">{label}<Icon size={17}/></span><strong>{query.isPending ? "—" : value}</strong><span className="ng-admin-metric-link">Open section <ArrowUpRight size={13}/></span></Link>)}</div>}
+    {query.isError ? <p role="alert" className="py-8 text-sm text-destructive">Could not load administration metrics. Open a section to continue.</p> : <div className="ng-admin-metrics">{stats.map(({label,value,icon:Icon,href})=><Link key={label} to={href as any} onMouseEnter={() => prefetchAdminSection(queryClient, href.replace("/admin/", ""))} onFocus={() => prefetchAdminSection(queryClient, href.replace("/admin/", ""))} onTouchStart={() => prefetchAdminSection(queryClient, href.replace("/admin/", ""))} className="ng-admin-metric"><span className="ng-admin-metric-label">{label}<Icon size={17}/></span><strong>{query.isPending ? "—" : value}</strong><span className="ng-admin-metric-link">Open section <ArrowUpRight size={13}/></span></Link>)}</div>}
   </section>;
 }

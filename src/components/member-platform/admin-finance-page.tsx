@@ -12,7 +12,6 @@ import {
 } from "@/components/ui/dialog";
 import {
   deleteFinanceEntry,
-  getFinanceLedger,
   saveFinanceEntry,
   saveSavingsGoal,
 } from "@/lib/finance.functions";
@@ -30,6 +29,7 @@ import {
   type FinancePeriod,
   type SavingsGoalInput,
 } from "@/lib/finance";
+import { financeLedgerQuery } from "./dashboard-queries";
 import { FinanceSummaryEmailPanel } from "./finance-summary-email";
 import { FinanceActivity } from "./finance/finance-activity";
 import { FinanceCategoryCards } from "./finance/finance-category-cards";
@@ -39,17 +39,13 @@ import { FinanceSavingsGoal } from "./finance/finance-savings-goal";
 import { FinanceWalletHero } from "./finance/finance-wallet-hero";
 import "./finance/finance.css";
 
-const ledgerKey = ["finance-ledger"] as const;
+const ledgerKey = financeLedgerQuery.queryKey;
 
 const periods = Object.keys(periodLabels) as FinancePeriod[];
 
 export function AdminFinancePage() {
   const client = useQueryClient();
-  const query = useQuery({
-    queryKey: ledgerKey,
-    queryFn: () => getFinanceLedger(),
-    refetchInterval: 30000,
-  });
+  const query = useQuery(financeLedgerQuery);
 
   const [period, setPeriod] = useState<FinancePeriod>("month");
   const [kindFilter, setKindFilter] = useState<"all" | FinanceKind>("all");
