@@ -205,37 +205,40 @@
 }
 .ng-letter-foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: clamp(18px, 4vw, 34px);
   margin-top: 34px;
-  border-top: 1px solid #d8d2c8;
-  padding-top: 14px;
+  border-top: 1px solid #8d7453;
+  padding-top: 16px;
   font-family: var(--ngabo-font-family, "Montserrat"), Arial, sans-serif;
-  font-size: 10.5px;
-  line-height: 1.6;
-  color: #49443f;
+  font-size: 11px;
+  line-height: 1.55;
+  color: #333;
 }
 .ng-letter-foot-logo {
-  width: auto;
-  height: 44px;
-  max-width: 170px;
+  width: clamp(140px, 30%, 210px);
+  height: auto;
   flex: none;
-  border-radius: 4px;
   object-fit: contain;
 }
 .ng-letter-foot-text {
+  flex: 1 1 260px;
   min-width: 0;
 }
 .ng-letter-foot-text p {
   margin: 0;
 }
 .ng-letter-foot-org {
+  margin-bottom: 2px;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .ng-letter-foot-tagline {
+  margin-top: 3px;
   color: #8a8070;
+  font-style: italic;
 }
 @media (max-width: 640px) {
   .ng-letter-sheet {
