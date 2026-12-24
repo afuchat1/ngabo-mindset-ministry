@@ -1,30 +1,27 @@
 import type { jsPDF } from "jspdf";
-import sealEmblem from "@/assets/ngabo-certificate-seal.png?inline";
+import sealMark from "@/assets/ngabo-seal-mark.png?inline";
 
-// The gold seal printed on every certificate: an embossed coin with the NGABO
-// emblem in a white medallion and "Graduated and Certificated" running around
-// the ring. Everything except the emblem is vector, so the seal stays crisp at
-// print resolution and needs no extra image files in the PDF.
+// The gold seal printed on every certificate: a scalloped, faceted metal seal
+// with the NGABO name mark struck into a gold field. Everything except the mark
+// is vector, so the seal stays crisp at print resolution and carries no white
+// medallion or ring text.
 
 type Rgb = [number, number, number];
+type Point = [number, number];
 
-const PALETTE = {
-  edge: [122, 88, 16] as Rgb,
-  rim: [233, 196, 96] as Rgb,
-  rimShadow: [168, 124, 26] as Rgb,
-  rimLight: [249, 233, 176] as Rgb,
-  bandOuter: [201, 160, 64] as Rgb,
-  bandInner: [242, 217, 146] as Rgb,
-  engrave: [146, 106, 20] as Rgb,
-  engraveLight: [255, 243, 198] as Rgb,
-  ringText: [255, 242, 200] as Rgb,
-  ringTextShadow: [118, 84, 12] as Rgb,
-  medallionRim: [170, 128, 30] as Rgb,
-  medallionRing: [240, 212, 136] as Rgb,
+const GOLD = {
+  shadow: [96, 66, 12] as Rgb,
+  deep: [124, 89, 20] as Rgb,
+  dark: [158, 117, 32] as Rgb,
+  mid: [199, 158, 62] as Rgb,
+  light: [232, 201, 122] as Rgb,
+  high: [252, 235, 176] as Rgb,
 };
 
-const SEAL_TEXT = "GRADUATED AND CERTIFICATED";
-const PT_TO_MM = 25.4 / 72;
+const LOBES = 30;
+// Light falls from the upper left, so lobes there read bright and the lower
+// right of the seal falls into shadow.
+const LIGHT: Point = [-0.7071, -0.7071];
 
 function mix(from: Rgb, to: Rgb, t: number): Rgb {
   return [
@@ -34,18 +31,41 @@ function mix(from: Rgb, to: Rgb, t: number): Rgb {
   ];
 }
 
-// jsPDF has no gradients, so a soft radial sheen is painted as a stack of thin
-// rings that fade from one gold to the next.
-function sheen(
-  doc: jsPDF,
-  cx: number,
-  cy: number,
-  outer: number,
-  inner: number,
-  from: Rgb,
-  to: Rgb,
-  steps = 26,
-) {
+// A three stop ramp gives the metal a bright top, a mid gold and a deep edge
+// instead of the flat single tone a plain fill would leave.
+function metal(t: number): Rgb {
+  const clamped = Math.min(1, Math.max(0, t));
+  return clamped < 0.5
+    ? mix(GOLD.deep, GOLD.mid, clamped * 2)
+    : mix(GOLD.mid, GOLD.high, (clamped - 0.5) * 2);
+}
+
+function fillPolygon(doc: jsPDF, points: Point[], color: Rgb) {
+  if (points.length < 3) return;
+  const [startX, startY] = points[0] as Point;
+  const deltas = points.slice(1).map((point, index) => {
+    const previous = points[index] as Point;
+    return [point[0] - previous[0], point[1] - previous[1]] as Point;
+  });
+  doc.setFillColor(color[0], color[1], color[2]);
+  doc.lines(deltas, startX, startY, [1, 1], "F", true);
+}
+
+function rosettePoint(cx: number, cy: number, radius: number, depth: number, angle: number): Point {
+  const scallop = radius - depth * (0.5 + 0.5 * Math.cos(LOBES * angle));
+  return [cx + scallop * Math.cos(angle), cy + scallop * Math.sin(angle)];
+}
+
+function rosetteRing(cx: number, cy: number, radius: number, depth: number, samples = LOBES * 12): Point[] {
+  const points: Point[] = [];
+  for (let index = 0; index < samples; index += 1) {
+    points.push(rosettePoint(cx, cy, radius, depth, (index / samples) * Math.PI * 2));
+  }
+  return points;
+}
+
+// jsPDF has no gradients, so soft shading is painted as a stack of thin rings.
+function sheen(doc: jsPDF, cx: number, cy: number, outer: number, inner: number, from: Rgb, to: Rgb, steps = 30) {
   for (let step = 0; step < steps; step += 1) {
     const [r, g, b] = mix(from, to, step / (steps - 1));
     doc.setFillColor(r, g, b);
@@ -53,143 +73,110 @@ function sheen(
   }
 }
 
-// Letters are placed one by one on a circle, each rotated to sit tangentially,
-// so the phrase reads clockwise around the top of the seal.
-function arcText(
-  doc: jsPDF,
-  text: string,
-  cx: number,
-  cy: number,
-  radius: number,
-  fontSize: number,
-  color: Rgb,
-  spacing: number,
-) {
-  doc.setFont("times", "bold");
-  doc.setFontSize(fontSize);
-  doc.setTextColor(color[0], color[1], color[2]);
-
-  const chars = Array.from(text);
-  const advances = chars.map(
-    (char) => doc.getStringUnitWidth(char) * fontSize * PT_TO_MM + spacing,
-  );
-  const totalAngle = ((advances.reduce((sum, width) => sum + width, 0) / radius) * 180) / Math.PI;
-
-  let angle = 90 + totalAngle / 2;
-  chars.forEach((char, index) => {
-    const step = (((advances[index] ?? 0) / radius) * 180) / Math.PI;
-    const middle = angle - step / 2;
-    const radians = (middle * Math.PI) / 180;
-    if (char.trim()) {
-      doc.text(char, cx + radius * Math.cos(radians), cy - radius * Math.sin(radians), {
-        angle: middle - 90,
-        align: "center",
-      });
-    }
-    angle -= step;
-  });
-
-  return totalAngle;
-}
-
-function star(doc: jsPDF, cx: number, cy: number, radius: number, color: Rgb) {
-  const points: Array<[number, number]> = [];
-  for (let index = 0; index < 10; index += 1) {
-    const pointRadius = index % 2 === 0 ? radius : radius * 0.44;
-    const radians = (-90 + (index * 180) / 5) * (Math.PI / 180);
-    points.push([
-      cx + pointRadius * Math.cos(radians),
-      cy + pointRadius * Math.sin(radians),
-    ]);
-  }
-  const deltas = points.slice(1).map((point, index) => {
-    const previous = points[index] as [number, number];
-    return [point[0] - previous[0], point[1] - previous[1]];
-  });
-  doc.setFillColor(color[0], color[1], color[2]);
-  const start = points[0] as [number, number];
-  doc.lines(deltas, start[0], start[1], [1, 1], "F", true);
+function stroke(doc: jsPDF, from: Point, to: Point, color: Rgb, width: number) {
+  doc.setDrawColor(color[0], color[1], color[2]);
+  doc.setLineWidth(width);
+  doc.line(from[0], from[1], to[0], to[1]);
 }
 
 export function drawCertificateSeal(doc: jsPDF, cx: number, cy: number, radius: number) {
+  const depth = radius * 0.052;
+  const valley = radius - depth;
+  const beadRing = valley - 0.95;
+  const bandInner = valley - 2.9;
+  const field = valley - 4.5;
+
   // Soft shadow so the seal reads as pressed onto the paper.
-  for (let step = 5; step >= 1; step -= 1) {
-    const [r, g, b] = mix([241, 236, 222], [209, 199, 173], (5 - step) / 4);
+  for (let step = 6; step >= 1; step -= 1) {
+    const [r, g, b] = mix([243, 239, 228], [206, 197, 176], (6 - step) / 5);
     doc.setFillColor(r, g, b);
-    doc.circle(cx + 0.5, cy + 0.7, radius + step * 0.22, "F");
+    doc.circle(cx + 0.45, cy + 0.65, radius + step * 0.2, "F");
   }
 
-  // Raised outer edge of the coin.
-  doc.setFillColor(PALETTE.edge[0], PALETTE.edge[1], PALETTE.edge[2]);
-  doc.circle(cx, cy, radius, "F");
-  doc.setFillColor(PALETTE.rim[0], PALETTE.rim[1], PALETTE.rim[2]);
-  doc.circle(cx, cy, radius - 0.4, "F");
-  doc.setFillColor(PALETTE.rimShadow[0], PALETTE.rimShadow[1], PALETTE.rimShadow[2]);
-  doc.circle(cx, cy, radius - 1.5, "F");
-  doc.setFillColor(PALETTE.rimLight[0], PALETTE.rimLight[1], PALETTE.rimLight[2]);
-  doc.circle(cx, cy, radius - 1.85, "F");
+  // Dark struck edge under the scallops.
+  fillPolygon(doc, rosetteRing(cx, cy, radius + 0.25, depth), GOLD.shadow);
+  fillPolygon(doc, rosetteRing(cx, cy, radius, depth), GOLD.dark);
 
-  // Recessed band that carries the ring text.
-  const bandInner = radius - 4.9;
-  sheen(doc, cx, cy, radius - 1.85, bandInner, PALETTE.bandOuter, PALETTE.bandInner);
+  // Each lobe is a facet lit from the upper left, which gives the rim its
+  // designed, engraved edge instead of a flat circle.
+  const step = (Math.PI * 2) / LOBES;
+  for (let lobe = 0; lobe < LOBES; lobe += 1) {
+    const angle = (lobe + 0.5) * step;
+    const facing = Math.cos(angle) * LIGHT[0] + Math.sin(angle) * LIGHT[1];
+    const points: Point[] = [rosettePoint(cx, cy, radius, depth, angle)];
+    for (let sample = 0; sample <= 6; sample += 1) {
+      points.push(rosettePoint(cx, cy, radius, depth, angle - step / 2 + (step * sample) / 6));
+    }
+    for (let sample = 6; sample >= 0; sample -= 1) {
+      const inner = angle - step / 2 + (step * sample) / 6;
+      points.push([
+        cx + (valley - 0.35) * Math.cos(inner),
+        cy + (valley - 0.35) * Math.sin(inner),
+      ]);
+    }
+    fillPolygon(doc, points, metal(0.5 + 0.5 * facing));
+  }
 
-  // Engraved groove where the band meets the medallion.
-  doc.setDrawColor(PALETTE.engrave[0], PALETTE.engrave[1], PALETTE.engrave[2]);
-  doc.setLineWidth(0.3);
+  // Engraved lines: a dark groove between lobes and a bright cut along each one.
+  for (let lobe = 0; lobe < LOBES; lobe += 1) {
+    const boundary = lobe * step;
+    stroke(
+      doc,
+      [cx + (valley - 0.3) * Math.cos(boundary), cy + (valley - 0.3) * Math.sin(boundary)],
+      [cx + (radius - 0.15) * Math.cos(boundary), cy + (radius - 0.15) * Math.sin(boundary)],
+      GOLD.shadow,
+      0.18,
+    );
+    const centre = boundary + step / 2;
+    stroke(
+      doc,
+      [cx + (valley - 0.3) * Math.cos(centre), cy + (valley - 0.3) * Math.sin(centre)],
+      [cx + (radius - 0.35) * Math.cos(centre), cy + (radius - 0.35) * Math.sin(centre)],
+      GOLD.high,
+      0.16,
+    );
+  }
+
+  // Smooth polished band under the scallops.
+  sheen(doc, cx, cy, valley - 0.3, bandInner, GOLD.light, GOLD.dark);
+
+  // Beaded ring, a classic seal detail, each bead lit and shadowed.
+  const beads = 54;
+  for (let bead = 0; bead < beads; bead += 1) {
+    const angle = (bead / beads) * Math.PI * 2;
+    const bx = cx + beadRing * Math.cos(angle);
+    const by = cy + beadRing * Math.sin(angle);
+    doc.setFillColor(GOLD.shadow[0], GOLD.shadow[1], GOLD.shadow[2]);
+    doc.circle(bx + 0.09, by + 0.11, 0.3, "F");
+    const facing = Math.cos(angle) * LIGHT[0] + Math.sin(angle) * LIGHT[1];
+    const [r, g, b] = metal(0.55 + 0.45 * facing);
+    doc.setFillColor(r, g, b);
+    doc.circle(bx, by, 0.26, "F");
+  }
+
+  // Recessed band between the beads and the gold field.
+  sheen(doc, cx, cy, bandInner, field + 0.6, GOLD.dark, GOLD.mid, 14);
+  doc.setDrawColor(GOLD.shadow[0], GOLD.shadow[1], GOLD.shadow[2]);
+  doc.setLineWidth(0.26);
   doc.circle(cx, cy, bandInner, "S");
-  doc.setDrawColor(
-    PALETTE.engraveLight[0],
-    PALETTE.engraveLight[1],
-    PALETTE.engraveLight[2],
-  );
-  doc.setLineWidth(0.22);
-  doc.circle(cx, cy, bandInner - 0.42, "S");
+  doc.setDrawColor(GOLD.high[0], GOLD.high[1], GOLD.high[2]);
+  doc.setLineWidth(0.2);
+  doc.circle(cx, cy, bandInner - 0.45, "S");
 
-  // Ring text, with a darker pass behind it so the letters read as embossed.
-  const textRadius = (radius - 1.85 + bandInner) / 2 - 0.7;
-  arcText(doc, SEAL_TEXT, cx, cy + 0.14, textRadius + 0.16, 6.6, PALETTE.ringTextShadow, 0.5);
-  const span = arcText(doc, SEAL_TEXT, cx, cy, textRadius, 6.6, PALETTE.ringText, 0.5);
+  // Gold field that holds the name mark: no white anywhere on the seal. The
+  // bright core sits up and to the left of centre so the metal catches light.
+  sheen(doc, cx, cy, field, field * 0.62, GOLD.mid, GOLD.light, 12);
+  const lightOffset = field * 0.22;
+  sheen(doc, cx - lightOffset, cy - lightOffset, field * 0.55, field * 0.1, GOLD.light, GOLD.high, 20);
+  doc.setDrawColor(GOLD.shadow[0], GOLD.shadow[1], GOLD.shadow[2]);
+  doc.setLineWidth(0.3);
+  doc.circle(cx, cy, field, "S");
+  doc.setDrawColor(GOLD.light[0], GOLD.light[1], GOLD.light[2]);
+  doc.setLineWidth(0.18);
+  doc.circle(cx, cy, field - 0.75, "S");
 
-  // Small ornaments close the ring text and fill the base of the seal.
-  const ornamentRadius = textRadius - 0.35;
-  [90 + span / 2, 90 - span / 2].forEach((angle) => {
-    const radians = (angle * Math.PI) / 180;
-    doc.setFillColor(PALETTE.ringTextShadow[0], PALETTE.ringTextShadow[1], PALETTE.ringTextShadow[2]);
-    doc.circle(
-      cx + ornamentRadius * Math.cos(radians),
-      cy - ornamentRadius * Math.sin(radians) + 0.12,
-      0.7,
-      "F",
-    );
-    doc.setFillColor(PALETTE.ringText[0], PALETTE.ringText[1], PALETTE.ringText[2]);
-    doc.circle(
-      cx + ornamentRadius * Math.cos(radians),
-      cy - ornamentRadius * Math.sin(radians),
-      0.62,
-      "F",
-    );
-  });
-  star(doc, cx, cy + textRadius, 1.15, PALETTE.ringTextShadow);
-  star(doc, cx, cy + textRadius - 0.1, 1.05, PALETTE.ringText);
-
-  // White medallion holding the emblem.
-  const medallion = radius - 5.6;
-  doc.setFillColor(255, 255, 255);
-  doc.circle(cx, cy, medallion, "F");
-  doc.setDrawColor(PALETTE.medallionRim[0], PALETTE.medallionRim[1], PALETTE.medallionRim[2]);
-  doc.setLineWidth(0.5);
-  doc.circle(cx, cy, medallion, "S");
-  doc.setDrawColor(
-    PALETTE.medallionRing[0],
-    PALETTE.medallionRing[1],
-    PALETTE.medallionRing[2],
-  );
-  doc.setLineWidth(0.28);
-  doc.circle(cx, cy, medallion - 0.85, "S");
-
-  // The emblem file already has transparent corners, so it drops straight into
-  // the round medallion without a clipping path. It is kept well inside the
-  // medallion so the arch of the mark never crowds the gold rim.
-  const emblem = medallion - 4;
-  doc.addImage(sealEmblem, "PNG", cx - emblem, cy - emblem, emblem * 2, emblem * 2);
+  // The NGABO name mark, keyed onto transparency so only the lettering shows.
+  const markWidth = field * 1.34;
+  const markHeight = (markWidth * 158) / 235;
+  doc.addImage(sealMark, "PNG", cx - markWidth / 2, cy - markHeight / 2, markWidth, markHeight);
 }
