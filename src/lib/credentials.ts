@@ -205,8 +205,8 @@ export function certificatePdf(details: CertificateDetails): Uint8Array {
 
   doc.setFontSize(9);
   doc.setTextColor(70, 70, 70);
-  doc.text(`Issued on ${formatRecordDate(details.issuedOn)}`, 78, 176);
-  doc.text(`Certificate no. ${details.certificateNumber}`, 78, 182);
+  doc.text(`Issued on ${formatRecordDate(details.issuedOn)}`, 78, 164);
+  doc.text(`Certificate no. ${details.certificateNumber}`, 78, 171);
 
   doc.setFontSize(8);
   doc.setTextColor(140, 140, 140);

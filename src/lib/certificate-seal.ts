@@ -188,7 +188,8 @@ export function drawCertificateSeal(doc: jsPDF, cx: number, cy: number, radius: 
   doc.circle(cx, cy, medallion - 0.85, "S");
 
   // The emblem file already has transparent corners, so it drops straight into
-  // the round medallion without a clipping path.
-  const emblem = medallion - 1.1;
+  // the round medallion without a clipping path. It is kept well inside the
+  // medallion so the arch of the mark never crowds the gold rim.
+  const emblem = medallion - 4;
   doc.addImage(sealEmblem, "PNG", cx - emblem, cy - emblem, emblem * 2, emblem * 2);
 }
