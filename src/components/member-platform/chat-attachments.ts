@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { isHostedFileUrl, uploadImageToAfuCloud } from "@/lib/afucloud";
 import { parseLetterShareToken } from "@/lib/letter-shares";
 
 export const CHAT_ATTACHMENT_BUCKET = "chat-attachments";
@@ -68,6 +69,19 @@ export async function uploadChatAttachment(
 ): Promise<ChatAttachment> {
   if (file.size > MAX_CHAT_ATTACHMENT_BYTES) throw new Error("Files must be 10 MB or smaller.");
   if (!file.size) throw new Error("That file is empty.");
+
+  // Images are hosted by AfuCloud and referenced by their public URL; other
+  // files stay in the private bucket under a conversation-scoped path.
+  if (isImageAttachment({ mime: file.type, name: file.name })) {
+    const url = await uploadImageToAfuCloud(file);
+    return {
+      path: url,
+      name: file.name.slice(0, 160),
+      mime: file.type || "application/octet-stream",
+      size: file.size,
+    };
+  }
+
   const path = `${chatAttachmentFolder(scope)}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
   const { error } = await supabase.storage.from(CHAT_ATTACHMENT_BUCKET).upload(path, file, {
     contentType: file.type || "application/octet-stream",
@@ -82,13 +96,15 @@ export async function uploadChatAttachment(
   };
 }
 
-// Files are private, so each view asks for a short-lived link.
+// Hosted images already carry their public URL; bucket files are private, so
+// each view asks for a short-lived link.
 export function useChatAttachmentUrl(path?: string | null) {
   return useQuery({
     queryKey: ["chat-attachment-url", path],
     enabled: Boolean(path),
     staleTime: 45 * 60 * 1000,
     queryFn: async () => {
+      if (isHostedFileUrl(path)) return path as string;
       const { data, error } = await supabase.storage
         .from(CHAT_ATTACHMENT_BUCKET)
         .createSignedUrl(path as string, 60 * 60);
