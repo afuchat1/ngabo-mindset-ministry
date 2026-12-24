@@ -1,4 +1,4 @@
-import logoImage from "@/assets/ngabo-logo.jpg";
+import lockupImage from "@/assets/ngabo-mma-lockup.jpg";
 import agencyLogo from "@/assets/mindset-media-logo.jpg";
 import { letterDateLabel, letterOrg, letterSigners, type LetterFields } from "@/lib/letters";
 import "./letters.css";
@@ -10,8 +10,7 @@ export function LetterDocument({ letter }: { letter: LetterFields }) {
   return (
     <article className="ng-letter-sheet" aria-label="Letter preview">
       <header className="ng-letter-head">
-        <img src={logoImage} alt="" className="ng-letter-logo" />
-        <p className="ng-letter-org">{letterOrg.name}</p>
+        <img src={lockupImage} alt={letterOrg.name} className="ng-letter-logo" />
         <p className="ng-letter-tagline">{letterOrg.tagline}</p>
       </header>
 
