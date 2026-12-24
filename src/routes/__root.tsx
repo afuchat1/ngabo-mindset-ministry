@@ -1,3 +1,6 @@
+// Must load before the Supabase client: it moves a password-recovery token to the
+// reset page before the auth client can clear it from the address bar.
+import "@/lib/recovery-link";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
