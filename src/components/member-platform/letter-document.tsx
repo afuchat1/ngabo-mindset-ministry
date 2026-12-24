@@ -43,9 +43,7 @@ export function LetterDocument({ letter }: { letter: LetterFields }) {
           <p className="ng-letter-foot-org">
             {letterOrg.shortName} | {letterOrg.agency}
           </p>
-          <p>
-            Uganda contact: {letterOrg.contactPerson}, {letterOrg.address}
-          </p>
+          <p>Uganda contact: {letterOrg.address}</p>
           <p>
             Tel: {letterOrg.phone} · WhatsApp: {letterOrg.whatsapp}
           </p>

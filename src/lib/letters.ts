@@ -14,7 +14,6 @@ export const letterOrg = {
   phone: "+256 706 183 826 / +256 786 572 202",
   whatsapp: "+44 7405 314342",
   address: "Lunyo – Entebbe, Uganda · P.O. Box 834",
-  contactPerson: "Namukisa Judith Ngabo",
 } as const;
 
 export type LetterFields = {
@@ -125,7 +124,7 @@ export function letterEmailHtml(letter: LetterFields) {
       ${letter.signer_role ? `<p style="margin:10px 0 0;font-size:13px;color:#49443f;">${escapeHtml(letter.signer_role)}</p>` : ""}
       <div style="margin-top:34px;border-top:1px solid #d8d2c8;padding-top:14px;font-family:Helvetica,Arial,sans-serif;font-size:11px;line-height:1.7;color:#49443f;">
         <p style="margin:0;font-weight:bold;letter-spacing:1px;">${escapeHtml(letterOrg.shortName)} | ${escapeHtml(letterOrg.agency)}</p>
-        <p style="margin:2px 0 0;">Uganda contact: ${escapeHtml(letterOrg.contactPerson)}, ${escapeHtml(letterOrg.address)}</p>
+        <p style="margin:2px 0 0;">Uganda contact: ${escapeHtml(letterOrg.address)}</p>
         <p style="margin:2px 0 0;">Tel: ${escapeHtml(letterOrg.phone)} · WhatsApp: ${escapeHtml(letterOrg.whatsapp)}</p>
         <p style="margin:2px 0 0;">${escapeHtml(letterOrg.email)} · ${escapeHtml(letterOrg.emailAlt)} · ${escapeHtml(letterOrg.website)}</p>
         <p style="margin:2px 0 0;color:#8a8070;">${escapeHtml(letterOrg.tagline)}</p>
