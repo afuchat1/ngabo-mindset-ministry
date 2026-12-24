@@ -1,4 +1,5 @@
 import logoImage from "@/assets/ngabo-logo.jpg";
+import agencyLogo from "@/assets/mindset-media-logo.jpg";
 import { letterDateLabel, letterOrg, letterSigners, type LetterFields } from "@/lib/letters";
 import "./letters.css";
 
@@ -38,7 +39,7 @@ export function LetterDocument({ letter }: { letter: LetterFields }) {
       </div>
 
       <footer className="ng-letter-foot">
-        <img src={logoImage} alt="" className="ng-letter-foot-logo" />
+        <img src={agencyLogo} alt={letterOrg.agency} className="ng-letter-foot-logo" />
         <div className="ng-letter-foot-text">
           <p className="ng-letter-foot-org">
             {letterOrg.shortName} | {letterOrg.agency}

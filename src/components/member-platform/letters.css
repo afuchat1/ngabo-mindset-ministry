@@ -217,11 +217,12 @@
   color: #49443f;
 }
 .ng-letter-foot-logo {
-  width: 46px;
-  height: 46px;
+  width: auto;
+  height: 44px;
+  max-width: 170px;
   flex: none;
-  border-radius: 50%;
-  object-fit: cover;
+  border-radius: 4px;
+  object-fit: contain;
 }
 .ng-letter-foot-text {
   min-width: 0;
