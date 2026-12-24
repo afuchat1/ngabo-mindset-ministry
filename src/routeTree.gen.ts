@@ -31,6 +31,7 @@ import { Route as MemberDashboardProfileRouteImport } from './routes/_member/das
 import { Route as MemberDashboardQuizzesRouteImport } from './routes/_member/dashboard/quizzes'
 import { Route as MemberDashboardRecordsRouteImport } from './routes/_member/dashboard/records'
 import { Route as MemberDashboardSupportRouteImport } from './routes/_member/dashboard/support'
+import { Route as ShareLetterTokenRouteImport } from './routes/share.letter.$token'
 import { Route as MemberDashboardNetworkGroupIdRouteImport } from './routes/_member/dashboard/network_.$groupId'
 import { Route as MemberDashboardRemindersReminderIdRouteImport } from './routes/_member/dashboard/reminders_.$reminderId'
 
@@ -143,6 +144,11 @@ const MemberDashboardSupportRoute = MemberDashboardSupportRouteImport.update({
   path: '/support',
   getParentRoute: () => MemberDashboardRouteRoute,
 } as any)
+const ShareLetterTokenRoute = ShareLetterTokenRouteImport.update({
+  id: '/share/letter/$token',
+  path: '/share/letter/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MemberDashboardNetworkGroupIdRoute =
   MemberDashboardNetworkGroupIdRouteImport.update({
     id: '/network_/$groupId',
@@ -176,6 +182,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/quizzes': typeof MemberDashboardQuizzesRoute
   '/dashboard/records': typeof MemberDashboardRecordsRoute
   '/dashboard/support': typeof MemberDashboardSupportRoute
+  '/share/letter/$token': typeof ShareLetterTokenRoute
   '/dashboard/': typeof MemberDashboardIndexRoute
   '/dashboard/network/$groupId': typeof MemberDashboardNetworkGroupIdRoute
   '/dashboard/reminders/$reminderId': typeof MemberDashboardRemindersReminderIdRoute
@@ -199,6 +206,7 @@ export interface FileRoutesByTo {
   '/dashboard/quizzes': typeof MemberDashboardQuizzesRoute
   '/dashboard/records': typeof MemberDashboardRecordsRoute
   '/dashboard/support': typeof MemberDashboardSupportRoute
+  '/share/letter/$token': typeof ShareLetterTokenRoute
   '/dashboard': typeof MemberDashboardIndexRoute
   '/dashboard/network/$groupId': typeof MemberDashboardNetworkGroupIdRoute
   '/dashboard/reminders/$reminderId': typeof MemberDashboardRemindersReminderIdRoute
@@ -226,6 +234,7 @@ export interface FileRoutesById {
   '/_member/dashboard/quizzes': typeof MemberDashboardQuizzesRoute
   '/_member/dashboard/records': typeof MemberDashboardRecordsRoute
   '/_member/dashboard/support': typeof MemberDashboardSupportRoute
+  '/share/letter/$token': typeof ShareLetterTokenRoute
   '/_member/dashboard/': typeof MemberDashboardIndexRoute
   '/_member/dashboard/network_/$groupId': typeof MemberDashboardNetworkGroupIdRoute
   '/_member/dashboard/reminders_/$reminderId': typeof MemberDashboardRemindersReminderIdRoute
@@ -252,6 +261,7 @@ export interface FileRouteTypes {
     | '/dashboard/quizzes'
     | '/dashboard/records'
     | '/dashboard/support'
+    | '/share/letter/$token'
     | '/dashboard/'
     | '/dashboard/network/$groupId'
     | '/dashboard/reminders/$reminderId'
@@ -275,6 +285,7 @@ export interface FileRouteTypes {
     | '/dashboard/quizzes'
     | '/dashboard/records'
     | '/dashboard/support'
+    | '/share/letter/$token'
     | '/dashboard'
     | '/dashboard/network/$groupId'
     | '/dashboard/reminders/$reminderId'
@@ -301,6 +312,7 @@ export interface FileRouteTypes {
     | '/_member/dashboard/quizzes'
     | '/_member/dashboard/records'
     | '/_member/dashboard/support'
+    | '/share/letter/$token'
     | '/_member/dashboard/'
     | '/_member/dashboard/network_/$groupId'
     | '/_member/dashboard/reminders_/$reminderId'
@@ -318,6 +330,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
+  ShareLetterTokenRoute: typeof ShareLetterTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -476,6 +489,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MemberDashboardSupportRouteImport
       parentRoute: typeof MemberDashboardRouteRoute
     }
+    '/share/letter/$token': {
+      id: '/share/letter/$token'
+      path: '/share/letter/$token'
+      fullPath: '/share/letter/$token'
+      preLoaderRoute: typeof ShareLetterTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_member/dashboard/network_/$groupId': {
       id: '/_member/dashboard/network_/$groupId'
       path: '/network/$groupId'
@@ -577,6 +597,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
+  ShareLetterTokenRoute: ShareLetterTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
