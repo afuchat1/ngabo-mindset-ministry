@@ -1,0 +1,193 @@
+/* Shared letters: the card inside a chat and the standalone shared page. */
+
+.letter-share-card {
+  display: grid;
+  gap: 5px;
+  margin: 2px 0 4px;
+  padding: 11px 12px;
+  border: 1px solid rgba(31, 28, 24, 0.12);
+  border-radius: 12px;
+  background: #fffdf9;
+  color: #1f1c18;
+  font-family: var(--ngabo-font-family, "Montserrat"), Arial, sans-serif;
+  text-align: left;
+}
+
+.letter-share-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: #de3f20;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.letter-share-subject {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.letter-share-meta,
+.letter-share-muted {
+  margin: 0;
+  color: #6b6259;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.letter-share-excerpt {
+  margin: 0;
+  color: #49443f;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.letter-share-error {
+  margin: 2px 0 0;
+  color: #b3261e;
+  font-size: 11.5px;
+}
+
+.letter-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 3px;
+}
+
+.letter-share-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border: 1px solid rgba(31, 28, 24, 0.16);
+  border-radius: 999px;
+  background: #fff;
+  color: #1f1c18;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.letter-share-actions button:hover {
+  border-color: #de3f20;
+  color: #de3f20;
+}
+
+.letter-share-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.letter-share-stop {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #8a8070;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.letter-share-stop:hover {
+  color: #b3261e;
+}
+
+.letter-share-preview {
+  max-height: 62vh;
+  overflow: auto;
+  padding: 10px;
+  border-radius: 10px;
+  background: #f4f1ea;
+}
+
+/* Standalone page for people outside the platform. */
+.share-letter-page {
+  min-height: 100vh;
+  background: #f4f1ea;
+  padding: 18px 12px 44px;
+  font-family: var(--ngabo-font-family, "Montserrat"), Arial, sans-serif;
+}
+
+.share-letter-inner {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.share-letter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.share-letter-org {
+  margin: 0;
+  color: #1f1c18;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.share-letter-note {
+  margin: 2px 0 0;
+  color: #6b6259;
+  font-size: 12px;
+}
+
+.share-letter-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #de3f20;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.share-letter-sheet {
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 12px 34px rgba(31, 28, 24, 0.12);
+}
+
+.share-letter-state {
+  padding: 34px 20px;
+  border-radius: 12px;
+  background: #fff;
+  color: #1f1c18;
+  text-align: center;
+}
+
+.share-letter-state h1 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.share-letter-state p {
+  margin: 0;
+  color: #6b6259;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.share-letter-foot {
+  margin: 16px 0 0;
+  color: #6b6259;
+  font-size: 11.5px;
+  text-align: center;
+}

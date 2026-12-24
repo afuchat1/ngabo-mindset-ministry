@@ -6,6 +6,7 @@ import {
   letterPlainText,
   letterSigners,
   todayInKampala,
+  LETTER_LOGO_URL,
   type LetterFields,
 } from "@/lib/letters";
 
@@ -44,6 +45,18 @@ describe("letter helpers", () => {
     expect(html).toContain("Barbara Ntege");
     expect(html).toContain("<li>Prayer &amp; mentoring</li>");
     expect(html).toContain("17 December 2026");
+  });
+
+  it("lays the email footer out like the printed letter: logo beside the details", () => {
+    const html = letterEmailHtml(letter);
+    expect(html).toContain(LETTER_LOGO_URL);
+    expect(html).toContain('class="ng-foot-logo"');
+    expect(html).toContain("Mindset Media Agency");
+    expect(html).toContain(letterOrg.address);
+    expect(html).toContain(letterOrg.whatsapp);
+    expect(html).toContain(`font-style:italic;">${letterOrg.tagline}`);
+    // The mobile rule stacks the logo above the details instead of squeezing them.
+    expect(html).toContain("@media only screen and (max-width:520px)");
   });
 
   it("escapes typed fields so they cannot inject markup", () => {

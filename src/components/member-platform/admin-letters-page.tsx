@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Copy, Mail, PenLine, Plus, Printer, Send, Trash2 } from "lucide-react";
+import { ArrowLeft, Copy, Mail, PenLine, Plus, Printer, Send, Share2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,6 +15,7 @@ import {
 import { EmptyState, ErrorState, LoadingState } from "./shared";
 import { RichTextEditor } from "./rich-text-editor";
 import { LetterDocument } from "./letter-document";
+import { LetterShareDialog } from "./letter-share-dialog";
 import { deleteLetter, getAdminLetters, saveLetter, sendLetter } from "@/lib/letters.functions";
 import { blankLetter, letterDateLabel, type Letter, type LetterFields } from "@/lib/letters";
 import { formatRecordDate } from "@/lib/credentials";
@@ -66,6 +67,7 @@ export function AdminLettersPage() {
   const [sendOpen, setSendOpen] = useState(false);
   const [sendTo, setSendTo] = useState("");
   const [deleting, setDeleting] = useState<Letter | null>(null);
+  const [sharing, setSharing] = useState<(LetterFields & { id: string }) | null>(null);
 
   const letters = query.data ?? [];
   const readOnly = draft?.status === "sent";
@@ -86,6 +88,20 @@ export function AdminLettersPage() {
           }
         : { ...blankLetter },
     );
+  }
+
+  function openShare(source: Draft) {
+    if (!source.id) return;
+    setSharing({
+      id: source.id,
+      recipient: source.recipient,
+      subject: source.subject,
+      body: source.body,
+      closing: source.closing,
+      signers: source.signers,
+      signer_role: source.signer_role,
+      letter_date: source.letter_date,
+    });
   }
 
   function payload(source: Draft) {
@@ -173,6 +189,16 @@ export function AdminLettersPage() {
             >
               <Printer size={14} /> Print
             </Button>
+            {draft.id && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="mp-btn-small"
+                onClick={() => openShare(draft)}
+              >
+                <Share2 size={14} /> Share
+              </Button>
+            )}
             {readOnly ? (
               <Button
                 size="sm"
@@ -356,6 +382,14 @@ export function AdminLettersPage() {
             </form>
           </DialogContent>
         </Dialog>
+
+        {sharing && (
+          <LetterShareDialog
+            letter={sharing}
+            open
+            onOpenChange={(open) => !open && setSharing(null)}
+          />
+        )}
       </section>
     );
   }
@@ -445,6 +479,14 @@ export function AdminLettersPage() {
                   size="sm"
                   variant="outline"
                   className="mp-btn-small"
+                  onClick={() => openShare(letter)}
+                >
+                  <Share2 size={13} /> Share
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="mp-btn-small"
                   onClick={() => startNew(toDraft(letter))}
                 >
                   <Copy size={13} /> Duplicate
@@ -494,6 +536,14 @@ export function AdminLettersPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {sharing && (
+        <LetterShareDialog
+          letter={sharing}
+          open
+          onOpenChange={(open) => !open && setSharing(null)}
+        />
+      )}
     </section>
   );
 }

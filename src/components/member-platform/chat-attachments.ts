@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { parseLetterShareToken } from "@/lib/letter-shares";
 
 export const CHAT_ATTACHMENT_BUCKET = "chat-attachments";
 export const MAX_CHAT_ATTACHMENT_BYTES = 10 * 1024 * 1024;
@@ -31,6 +32,7 @@ export function isImageAttachment(attachment: { mime?: string | null; name?: str
 
 /** List preview for a message that may carry only a file. */
 export function chatPreviewText(body?: string | null, attachmentName?: string | null) {
+  if (parseLetterShareToken(body)) return "📄 Shared letter";
   const text = body?.trim();
   if (text) return text;
   return attachmentName ? `📎 ${attachmentName}` : "";

@@ -16,6 +16,11 @@ export const letterOrg = {
   address: "Lunyo – Entebbe, Uganda · P.O. Box 834",
 } as const;
 
+// The emailed copy needs an absolute address for the footer logo, because mail
+// clients cannot read the bundled asset. The file lives in public/ and is
+// deployed with the site.
+export const LETTER_LOGO_URL = "https://www.ngabomma.org/mindset-media-logo.jpg";
+
 export type LetterFields = {
   recipient: string;
   subject: string;
@@ -108,7 +113,15 @@ export function letterEmailHtml(letter: LetterFields) {
     )
     .join("");
   return `<!doctype html>
-<html><body style="margin:0;background:#f4f1ea;">
+<html><head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@media only screen and (max-width:520px){
+  .ng-foot-cell{display:block !important;width:100% !important;padding:0 0 12px !important;}
+  .ng-foot-logo{width:150px !important;}
+}
+</style>
+</head><body style="margin:0;background:#f4f1ea;">
   <div style="padding:24px 12px;font-family:Georgia,'Times New Roman',serif;color:#1f1c18;">
     <div style="max-width:720px;margin:0 auto;background:#ffffff;padding:36px 34px;">
       <div style="text-align:center;border-bottom:3px solid #DE3F20;padding-bottom:14px;">
@@ -122,12 +135,21 @@ export function letterEmailHtml(letter: LetterFields) {
       ${letter.closing ? `<p style="margin:24px 0 0;font-size:14px;">${escapeHtml(letter.closing)}</p>` : ""}
       ${signers.length ? `<table role="presentation" style="border-collapse:collapse;"><tr>${signatureCells}</tr></table>` : ""}
       ${letter.signer_role ? `<p style="margin:10px 0 0;font-size:13px;color:#49443f;">${escapeHtml(letter.signer_role)}</p>` : ""}
-      <div style="margin-top:34px;border-top:1px solid #d8d2c8;padding-top:14px;font-family:Helvetica,Arial,sans-serif;font-size:11px;line-height:1.7;color:#49443f;">
-        <p style="margin:0;font-weight:bold;letter-spacing:1px;">${escapeHtml(letterOrg.shortName)} | ${escapeHtml(letterOrg.agency)}</p>
-        <p style="margin:2px 0 0;">Uganda contact: ${escapeHtml(letterOrg.address)}</p>
-        <p style="margin:2px 0 0;">Tel: ${escapeHtml(letterOrg.phone)} · WhatsApp: ${escapeHtml(letterOrg.whatsapp)}</p>
-        <p style="margin:2px 0 0;">${escapeHtml(letterOrg.email)} · ${escapeHtml(letterOrg.emailAlt)} · ${escapeHtml(letterOrg.website)}</p>
-        <p style="margin:2px 0 0;color:#8a8070;">${escapeHtml(letterOrg.tagline)}</p>
+      <div style="margin-top:34px;border-top:1px solid #8d7453;padding-top:16px;font-family:Helvetica,Arial,sans-serif;font-size:11px;line-height:1.55;color:#333333;">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
+          <tr>
+            <td class="ng-foot-cell" width="170" valign="middle" style="padding:0 22px 0 0;">
+              <img class="ng-foot-logo" src="${escapeHtml(LETTER_LOGO_URL)}" alt="${escapeHtml(letterOrg.agency)}" width="168" style="display:block;width:168px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;">
+            </td>
+            <td class="ng-foot-cell" valign="middle" style="color:#333333;">
+              <p style="margin:0 0 2px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;">${escapeHtml(letterOrg.shortName)} | ${escapeHtml(letterOrg.agency)}</p>
+              <p style="margin:0;">Uganda contact: ${escapeHtml(letterOrg.address)}</p>
+              <p style="margin:0;">Tel: ${escapeHtml(letterOrg.phone)} · WhatsApp: ${escapeHtml(letterOrg.whatsapp)}</p>
+              <p style="margin:0;">${escapeHtml(letterOrg.email)} · ${escapeHtml(letterOrg.emailAlt)} · ${escapeHtml(letterOrg.website)}</p>
+              <p style="margin:3px 0 0;color:#8a8070;font-style:italic;">${escapeHtml(letterOrg.tagline)}</p>
+            </td>
+          </tr>
+        </table>
       </div>
     </div>
   </div>
