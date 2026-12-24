@@ -8,8 +8,11 @@ NGABO runs as a TanStack Start application on Cloudflare Workers. It is not a st
 - Production branch: `main`
 - Build: `npm install && npm run build`
 - Deploy: `npx wrangler deploy`
+- Branch and pull-request deploy: `npx wrangler preview`
 - Worker preview hostname: `ngabo-mindset-ministry.afuchatgroup.workers.dev`
 - Custom hostnames: `ngabomma.org` and `www.ngabomma.org`
+
+Branch and pull-request builds deploy with `wrangler preview`, which refuses to run unless the Wrangler configuration contains a `previews` block. `wrangler.jsonc` keeps an empty `previews` block for that reason; the Cloudflare Vite plugin copies it into the generated `dist/server/wrangler.json` the deploy step reads. Each branch gets a preview at `https://<branch>-ngabo-mindset-ministry.afuchatgroup.workers.dev`.
 
 The application uses Supabase directly. Supabase project configuration remains in the generated client module; no Vercel runtime is required.
 

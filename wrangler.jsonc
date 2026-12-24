@@ -5,5 +5,8 @@
   "compatibility_date": "2026-11-24",
   "observability": {
     "enabled": true
-  }
+  },
+  // Branch and pull-request builds deploy with `wrangler preview`, which
+  // refuses to run unless this block exists. Production uses `wrangler deploy`.
+  "previews": {}
 }

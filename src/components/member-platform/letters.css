@@ -95,10 +95,9 @@
   text-align: center;
 }
 .ng-letter-logo {
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  object-fit: cover;
+  width: clamp(190px, 62%, 260px);
+  height: auto;
+  object-fit: contain;
 }
 .ng-letter-org {
   margin: 0;
@@ -217,11 +216,12 @@
   color: #49443f;
 }
 .ng-letter-foot-logo {
-  width: 46px;
-  height: 46px;
+  width: auto;
+  height: 44px;
+  max-width: 170px;
   flex: none;
-  border-radius: 50%;
-  object-fit: cover;
+  border-radius: 4px;
+  object-fit: contain;
 }
 .ng-letter-foot-text {
   min-width: 0;
