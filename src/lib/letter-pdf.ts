@@ -96,8 +96,10 @@ export async function letterPdf(letter: LetterFields) {
     y += 4;
   }
 
+  // The letter body is set a little larger than the letterhead details so the
+  // printed page reads comfortably.
   const bottom = PAGE.height - 44;
-  doc.setFont(SERIF, "normal").setFontSize(11);
+  doc.setFont(SERIF, "normal").setFontSize(12);
   for (const paragraph of letterParagraphs(letter.body)) {
     for (const line of doc.splitTextToSize(paragraph, width) as string[]) {
       if (y > bottom) {
@@ -105,9 +107,9 @@ export async function letterPdf(letter: LetterFields) {
         y = PAGE.margin;
       }
       doc.text(line, PAGE.margin, y);
-      y += 5.6;
+      y += 6.2;
     }
-    y += 3;
+    y += 3.5;
   }
 
   y += 5;
