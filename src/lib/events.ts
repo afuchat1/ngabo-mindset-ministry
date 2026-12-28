@@ -28,6 +28,11 @@ export type EventRecord = {
   recurrence_interval?: number; recurrence_days?: number[]; recurrence_until?: string | null;
   publication_status?: 'draft' | 'published' | 'paused' | 'cancelled';
 };
+// Only an event an administrator explicitly published may reach the website;
+// a missing, draft, paused or cancelled status is never shown.
+export function isPublishedEvent(event: Pick<EventRecord, 'publication_status'>) {
+  return event.publication_status === 'published';
+}
 export function isEventActive(event: EventRecord, now = Date.now()) {
   return Boolean(event.destination_url && event.starts_at && event.ends_at && Date.parse(event.starts_at) <= now && now < Date.parse(event.ends_at));
 }

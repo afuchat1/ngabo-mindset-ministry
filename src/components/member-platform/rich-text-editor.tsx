@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ClipboardEvent } from "react";
 import {
   Bold,
   Eraser,
@@ -28,6 +28,10 @@ type Command = {
   run: () => void;
 };
 
+// A pasted picture address is turned into the picture itself.
+const imageAddress =
+  /^(?:https?:\/\/\S+?\.(?:png|jpe?g|gif|webp|avif|svg)(?:\?\S*)?|data:image\/[a-z.+-]+;base64,\S+)$/i;
+
 // A small WYSIWYG editor for administrator messages. It writes plain HTML that
 // the server sanitises before it is stored or emailed.
 export function RichTextEditor({ value, onChange, id, label, placeholder }: Props) {
@@ -56,15 +60,29 @@ export function RichTextEditor({ value, onChange, id, label, placeholder }: Prop
   // A letter can carry a picture: the address of an image is pasted in and the
   // picture itself is written into the letter, so it shows in the preview, in
   // print, in the shared page and in the emailed copy.
-  function addImage() {
-    const url = window.prompt("Image address", "https://");
-    if (!url || !url.trim()) return;
+  function insertImage(url: string) {
     const trimmed = url.trim();
-    const safe = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    const safe = /^(https?:\/\/|data:image\/)/i.test(trimmed) ? trimmed : `https://${trimmed}`;
     apply(
       "insertHTML",
       `<img src="${safe.replace(/"/g, "&quot;")}" alt="Letter image" style="max-width:100%;height:auto;">`,
     );
+  }
+
+  function addImage() {
+    const url = window.prompt("Image address", "https://");
+    if (!url || !url.trim()) return;
+    insertImage(url);
+  }
+
+  // Pasting the address of a picture puts the picture in the letter, not the
+  // link, so the writer sees it immediately in the editor.
+  function pasteImage(event: ClipboardEvent<HTMLDivElement>) {
+    if (event.clipboardData.getData("text/html")) return;
+    const text = event.clipboardData.getData("text/plain").trim();
+    if (!imageAddress.test(text)) return;
+    event.preventDefault();
+    insertImage(text);
   }
 
   const commands: Command[] = [
@@ -115,6 +133,7 @@ export function RichTextEditor({ value, onChange, id, label, placeholder }: Prop
         aria-label={label ?? "Message"}
         data-placeholder={placeholder ?? "Write your message…"}
         onInput={(event) => onChange(event.currentTarget.innerHTML)}
+        onPaste={pasteImage}
         onBlur={(event) => onChange(event.currentTarget.innerHTML)}
       />
     </div>

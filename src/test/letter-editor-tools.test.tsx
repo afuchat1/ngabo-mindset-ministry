@@ -81,6 +81,43 @@ describe("letter composer editing tools", () => {
     expect(execCommand).toHaveBeenCalledWith("insertUnorderedList", false, undefined);
   });
 
+  it("turns a pasted image link into a picture in the letter body", () => {
+    const execCommand = vi.fn();
+    (document as unknown as { execCommand: unknown }).execCommand = execCommand;
+    render(<AdminLettersPage />);
+    fireEvent.click(screen.getByRole("button", { name: "New letter" }));
+
+    const surface = screen.getByRole("textbox", { name: "Letter body" });
+    fireEvent.paste(surface, {
+      clipboardData: {
+        getData: (type: string) =>
+          type === "text/plain" ? "https://example.com/pasted-photo.png" : "",
+      },
+    });
+
+    expect(execCommand).toHaveBeenCalledTimes(1);
+    const [command, , html] = execCommand.mock.calls[0]!;
+    expect(command).toBe("insertHTML");
+    expect(String(html)).toContain('src="https://example.com/pasted-photo.png"');
+    expect(String(html)).toContain("<img");
+  });
+
+  it("leaves ordinary pasted text alone", () => {
+    const execCommand = vi.fn();
+    (document as unknown as { execCommand: unknown }).execCommand = execCommand;
+    render(<AdminLettersPage />);
+    fireEvent.click(screen.getByRole("button", { name: "New letter" }));
+
+    const surface = screen.getByRole("textbox", { name: "Letter body" });
+    fireEvent.paste(surface, {
+      clipboardData: {
+        getData: (type: string) => (type === "text/plain" ? "Grace and peace to you." : ""),
+      },
+    });
+
+    expect(execCommand).not.toHaveBeenCalled();
+  });
+
   it("writes an image link into the letter body as a picture", () => {
     const execCommand = vi.fn();
     (document as unknown as { execCommand: unknown }).execCommand = execCommand;

@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { ArrowUpRight } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { eventDisplayState } from '@/lib/events';
+import { eventDisplayState, isPublishedEvent, type EventRecord } from '@/lib/events';
 import { EventIcon } from './event-icon';
 
-export const activeEventsOptions = queryOptions({ queryKey: ['public-events'], queryFn: async () => { const { data, error } = await (supabase as any).rpc('get_public_events'); if (error) throw error; return data ?? []; }, refetchInterval: 15000, staleTime: 0 });
+export const activeEventsOptions = queryOptions({ queryKey: ['public-events'], queryFn: async () => { const { data, error } = await (supabase as any).rpc('get_public_events'); if (error) throw error; return ((data ?? []) as EventRecord[]).filter(isPublishedEvent); }, refetchInterval: 15000, staleTime: 0 });
 export function EventsCard() {
   const { data, isError } = useQuery(activeEventsOptions);
   const [now, setNow] = useState(Date.now());

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { assertAdmin, eventDisplayState, eventSchema, isEventActive, kampalaTimestamp, type EventRecord } from '@/lib/events';
+import { assertAdmin, eventDisplayState, eventSchema, isEventActive, isPublishedEvent, kampalaTimestamp, type EventRecord } from '@/lib/events';
 import { getSupabaseServerConfig } from '@/integrations/supabase/server-config';
 
 const event: EventRecord = { id: 'test', title: 'Counseling', schedule_text: '', icon: 'mountain', destination_url: 'https://example.com/event', starts_at: '2026-11-09T10:00:00Z', ends_at: '2026-11-09T11:00:00Z' };
 describe('Ngabo event rules', () => {
+  it('shows only events an administrator explicitly published', () => { expect(isPublishedEvent({ publication_status: 'published' })).toBe(true); expect(isPublishedEvent({ publication_status: 'paused' })).toBe(false); expect(isPublishedEvent({ publication_status: 'draft' })).toBe(false); expect(isPublishedEvent({ publication_status: 'cancelled' })).toBe(false); expect(isPublishedEvent({})).toBe(false); });
   it('does not show events before the display start', () => { expect(isEventActive(event, Date.parse('2026-11-09T09:59:59Z'))).toBe(false); });
   it('shows events exactly at the display start', () => { expect(isEventActive(event, Date.parse('2026-11-09T10:00:00Z'))).toBe(true); });
   it('removes events completely at the end', () => { expect(eventDisplayState([event], Date.parse('2026-11-09T11:00:00Z')).visible).toBe(false); });
