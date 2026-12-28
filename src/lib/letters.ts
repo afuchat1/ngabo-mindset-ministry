@@ -131,7 +131,7 @@ export function letterEmailHtml(letter: LetterFields) {
       <p style="margin:26px 0 0;font-size:14px;">${escapeHtml(letterDateLabel(letter.letter_date))}</p>
       <p style="margin:16px 0 0;font-size:14px;font-weight:bold;white-space:pre-line;">${escapeHtml(letter.recipient)}</p>
       <p style="margin:14px 0 0;font-size:16px;font-weight:bold;text-transform:uppercase;line-height:1.4;">${escapeHtml(letter.subject)}</p>
-      <div style="margin-top:16px;font-size:15px;line-height:1.7;">${letter.body}</div>
+      <div style="margin-top:16px;font-size:16px;line-height:1.72;">${letter.body}</div>
       ${letter.closing ? `<p style="margin:24px 0 0;font-size:14px;">${escapeHtml(letter.closing)}</p>` : ""}
       ${signers.length ? `<table role="presentation" style="border-collapse:collapse;"><tr>${signatureCells}</tr></table>` : ""}
       ${letter.signer_role ? `<p style="margin:10px 0 0;font-size:13px;color:#49443f;">${escapeHtml(letter.signer_role)}</p>` : ""}

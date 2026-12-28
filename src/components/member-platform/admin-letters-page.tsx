@@ -181,6 +181,16 @@ export function AdminLettersPage() {
             <h2>{readOnly ? "Sent letter" : draft.id ? "Edit letter" : "New letter"}</h2>
           </div>
           <div className="ng-letters-bar-actions">
+            {!readOnly && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="mp-btn-small"
+                onClick={() => startNew()}
+              >
+                <Plus size={14} /> New letter
+              </Button>
+            )}
             <Button
               variant="outline"
               size="sm"
@@ -227,7 +237,7 @@ export function AdminLettersPage() {
                   className="mp-btn-primary mp-btn-small"
                   disabled={save.isPending}
                 >
-                  {save.isPending ? "Saving…" : "Save draft"}
+                  {save.isPending ? "Saving…" : draft.id ? "Update letter" : "Save draft"}
                 </Button>
               </>
             )}

@@ -83,8 +83,8 @@
   padding: clamp(20px, 3.4vw, 46px) clamp(18px, 3.4vw, 46px) clamp(16px, 2.6vw, 26px);
   color: var(--letter-ink);
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 14px;
-  line-height: 1.65;
+  font-size: 15.5px;
+  line-height: 1.68;
 }
 .ng-letter-head {
   display: grid;
@@ -122,7 +122,7 @@
 }
 .ng-letter-date {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14.5px;
 }
 .ng-letter-recipient {
   margin: 18px 0 0;
@@ -138,8 +138,12 @@
   line-height: 1.45;
   text-transform: uppercase;
 }
+/* The letter body is the part people read: keep it a step larger than the
+   letterhead details so long letters stay comfortable on screen and on paper. */
 .ng-letter-content {
   margin-top: 16px;
+  font-size: 1.06em;
+  line-height: 1.72;
 }
 .ng-letter-content p {
   margin: 0 0 12px;
@@ -147,7 +151,7 @@
 .ng-letter-content h2,
 .ng-letter-content h3 {
   margin: 18px 0 8px;
-  font-size: 15px;
+  font-size: 1.12em;
   line-height: 1.4;
 }
 .ng-letter-content ul,
@@ -240,9 +244,15 @@
   color: #8a8070;
   font-style: italic;
 }
+/* The composer writes at the size the letter will be read at. */
+.ng-letters-form .ng-editor-surface {
+  font-size: 15.5px;
+  line-height: 1.7;
+}
+
 @media (max-width: 640px) {
   .ng-letter-sheet {
-    font-size: 13.5px;
+    font-size: 14.5px;
   }
   .ng-letter-foot {
     align-items: flex-start;

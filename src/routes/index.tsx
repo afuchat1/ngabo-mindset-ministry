@@ -115,7 +115,7 @@ function Index() {
           <Photo
             src={networkBannerImage}
             alt="NGABO (MMA) Network: People, Community, Development, Ministry and Partnerships"
-            className="mt-6 aspect-[1000/543] w-full rounded-2xl"
+            className="mt-6 aspect-[1000/627] w-full rounded-2xl"
           />
           <p className="mt-6 text-lg leading-relaxed">
             We specialize in empowering ministers and encouraging societies, so that they may embrace their Right usage of social media, during these advancing times of AI, and Era of take knowledge or (technology) that we are confronting.

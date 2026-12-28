@@ -1,3 +1,6 @@
+import { getRequest } from '@tanstack/react-start/server';
+import { getSupabaseServerConfig } from '@/integrations/supabase/server-config';
+
 export type EmailDelivery = { sent: true } | {
   sent: false;
   reason: 'missing_configuration' | 'provider_rejected' | 'recipient_not_found';
@@ -68,14 +71,42 @@ export async function sendPlatformEmail(
   });
 }
 
-// Support notices always go to the team inbox, never to a member-supplied address.
+// Support notices reach the administrators and the support team members who can
+// answer the ticket, never a member-supplied address. The recipients are
+// resolved with the service role inside the platform-email edge function, so the
+// addresses never reach the app server or the browser.
 export async function sendSupportTeamEmail(
   _client: unknown,
-  _ticketId: string,
+  ticketId: string,
   subject: string,
   message: string,
 ): Promise<EmailDelivery> {
-  return deliver({ to: PLATFORM_INBOX, subject, message });
+  const authorization = getRequest()?.headers.get('authorization') ?? '';
+  if (!authorization) {
+    console.warn('NGABO support notice was not sent: the caller has no session token.');
+    return { sent: false, reason: 'missing_configuration' };
+  }
+  const { url, publishableKey } = getSupabaseServerConfig();
+  try {
+    const response = await fetch(`${url}/functions/v1/platform-email`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        apikey: publishableKey,
+        authorization,
+      },
+      body: JSON.stringify({ kind: 'support', ticket_id: ticketId, subject, message }),
+    });
+    if (!response.ok) {
+      console.warn(`NGABO support notice was rejected (${response.status})`);
+      return { sent: false, reason: 'provider_rejected' };
+    }
+    const result = (await response.json().catch(() => ({}))) as { sent?: boolean };
+    return result?.sent === true ? { sent: true } : { sent: false, reason: 'provider_rejected' };
+  } catch (error) {
+    console.error('NGABO support notice request failed', error);
+    return { sent: false, reason: 'provider_rejected' };
+  }
 }
 
 export async function sendNewMemberNotice(member: { name: string; email: string }): Promise<EmailDelivery> {
