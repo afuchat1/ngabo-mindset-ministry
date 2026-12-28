@@ -32,6 +32,43 @@ function fitWidth(ratio: number, maxWidth: number, maxHeight: number) {
   return Math.min(maxWidth, maxHeight / ratio);
 }
 
+// A picture written into the letter, ready for the page. One that cannot be
+// read (a host that refuses the download) is left out rather than failing the
+// whole download.
+async function letterPicture(src: string) {
+  try {
+    const data = await imageData(src);
+    return { data, ratio: await heightRatio(data), format: imageFormat(data) };
+  } catch {
+    return null;
+  }
+}
+
+type LetterBlock = { kind: "text"; text: string } | { kind: "image"; src: string };
+
+function imageFormat(dataUrl: string) {
+  const kind = /^data:image\/(png|jpe?g|webp)/i.exec(dataUrl)?.[1]?.toLowerCase() ?? "jpeg";
+  return kind === "jpg" ? "JPEG" : kind.toUpperCase();
+}
+
+// Pictures written into the letter come back in order with the paragraphs
+// around them, so the PDF keeps the picture where it was placed.
+function letterBlocks(html: string): LetterBlock[] {
+  const blocks: LetterBlock[] = [];
+  for (const part of html.split(/(<img\b[^>]*>)/i)) {
+    const source = /^<img\b[^>]*src\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(part);
+    if (source) {
+      const src = (source[1] ?? source[2] ?? "").trim();
+      if (/^https?:\/\//i.test(src)) blocks.push({ kind: "image", src });
+      continue;
+    }
+    for (const paragraph of letterParagraphs(part)) {
+      blocks.push({ kind: "text", text: paragraph });
+    }
+  }
+  return blocks;
+}
+
 function letterParagraphs(html: string) {
   return html
     .replace(/<\s*br\s*\/?>/gi, "\n")
@@ -100,8 +137,30 @@ export async function letterPdf(letter: LetterFields) {
   // printed page reads comfortably.
   const bottom = PAGE.height - 44;
   doc.setFont(SERIF, "normal").setFontSize(12);
-  for (const paragraph of letterParagraphs(letter.body)) {
-    for (const line of doc.splitTextToSize(paragraph, width) as string[]) {
+  for (const block of letterBlocks(letter.body)) {
+    if (block.kind === "image") {
+      const picture = await letterPicture(block.src);
+      if (!picture) continue;
+      const maxHeight = bottom - PAGE.margin;
+      let pictureWidth = Math.min(width, 120);
+      let pictureHeight = pictureWidth * picture.ratio;
+      if (pictureHeight > maxHeight) {
+        pictureHeight = maxHeight;
+        pictureWidth = pictureHeight / picture.ratio;
+      }
+      if (y + pictureHeight > bottom) {
+        doc.addPage();
+        y = PAGE.margin;
+      }
+      try {
+        doc.addImage(picture.data, picture.format, PAGE.margin, y, pictureWidth, pictureHeight);
+      } catch {
+        continue;
+      }
+      y += pictureHeight + 4;
+      continue;
+    }
+    for (const line of doc.splitTextToSize(block.text, width) as string[]) {
       if (y > bottom) {
         doc.addPage();
         y = PAGE.margin;

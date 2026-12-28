@@ -136,6 +136,28 @@ describe("administration letters list", () => {
     expect(second['subject']).toBe("Second letter");
   });
 
+  it("narrows the list to the letters matching the search", () => {
+    fixture.letters = [
+      letter({ id: "11111111-1111-4111-8111-111111111111", subject: "Send-off for Apostle Alex" }),
+      letter({
+        id: "22222222-2222-4222-8222-222222222222",
+        subject: "Recommendation for Sarah",
+        body: "<p>She served as a youth leader.</p>",
+      }),
+    ];
+    render(<AdminLettersPage />);
+
+    fireEvent.change(screen.getByLabelText("Search letters"), { target: { value: "youth" } });
+    expect(screen.getByRole("heading", { name: "Recommendation for Sarah" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Send-off for Apostle Alex" })).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Search letters"), { target: { value: "nothing here" } });
+    expect(screen.getByRole("status")).toHaveTextContent("No letters match");
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(screen.getByRole("heading", { name: "Send-off for Apostle Alex" })).toBeInTheDocument();
+  });
+
   it("updates the letter opened for editing", async () => {
     fixture.letters = [letter()];
     fixture.save.mockImplementation(async (input: { data: Partial<Letter> }) =>

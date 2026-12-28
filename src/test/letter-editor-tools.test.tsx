@@ -60,6 +60,7 @@ describe("letter composer editing tools", () => {
       "Bulleted list",
       "Numbered list",
       "Add link",
+      "Add image",
       "Clear formatting",
     ]) {
       expect(within(toolbar).getByRole("button", { name: tool })).toBeInTheDocument();
@@ -78,5 +79,23 @@ describe("letter composer editing tools", () => {
 
     fireEvent.mouseDown(within(toolbar).getByRole("button", { name: "Bulleted list" }));
     expect(execCommand).toHaveBeenCalledWith("insertUnorderedList", false, undefined);
+  });
+
+  it("writes an image link into the letter body as a picture", () => {
+    const execCommand = vi.fn();
+    (document as unknown as { execCommand: unknown }).execCommand = execCommand;
+    const prompt = vi.spyOn(window, "prompt").mockReturnValue("https://example.com/photo.jpg");
+    render(<AdminLettersPage />);
+    fireEvent.click(screen.getByRole("button", { name: "New letter" }));
+
+    const toolbar = screen.getByRole("toolbar", { name: "Letter body formatting" });
+    fireEvent.mouseDown(within(toolbar).getByRole("button", { name: "Add image" }));
+
+    expect(prompt).toHaveBeenCalled();
+    const [command, , html] = execCommand.mock.calls[0]!;
+    expect(command).toBe("insertHTML");
+    expect(String(html)).toContain('src="https://example.com/photo.jpg"');
+    expect(String(html)).toContain("<img");
+    prompt.mockRestore();
   });
 });

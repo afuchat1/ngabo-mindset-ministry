@@ -4,6 +4,7 @@ import {
   Eraser,
   Heading2,
   Heading3,
+  ImagePlus,
   Italic,
   Link2,
   List,
@@ -52,6 +53,20 @@ export function RichTextEditor({ value, onChange, id, label, placeholder }: Prop
     apply("createLink", safe);
   }
 
+  // A letter can carry a picture: the address of an image is pasted in and the
+  // picture itself is written into the letter, so it shows in the preview, in
+  // print, in the shared page and in the emailed copy.
+  function addImage() {
+    const url = window.prompt("Image address", "https://");
+    if (!url || !url.trim()) return;
+    const trimmed = url.trim();
+    const safe = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    apply(
+      "insertHTML",
+      `<img src="${safe.replace(/"/g, "&quot;")}" alt="Letter image" style="max-width:100%;height:auto;">`,
+    );
+  }
+
   const commands: Command[] = [
     { key: "bold", label: "Bold", icon: Bold, run: () => apply("bold") },
     { key: "italic", label: "Italic", icon: Italic, run: () => apply("italic") },
@@ -62,6 +77,7 @@ export function RichTextEditor({ value, onChange, id, label, placeholder }: Prop
     { key: "ul", label: "Bulleted list", icon: List, run: () => apply("insertUnorderedList") },
     { key: "ol", label: "Numbered list", icon: ListOrdered, run: () => apply("insertOrderedList") },
     { key: "link", label: "Add link", icon: Link2, run: addLink },
+    { key: "image", label: "Add image", icon: ImagePlus, run: addImage },
     { key: "clear", label: "Clear formatting", icon: Eraser, run: () => apply("removeFormat") },
   ];
 
