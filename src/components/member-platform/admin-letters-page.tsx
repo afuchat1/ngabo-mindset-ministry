@@ -1,6 +1,18 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Copy, Mail, PenLine, Plus, Printer, Send, Share2, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Copy,
+  Mail,
+  PenLine,
+  Plus,
+  Printer,
+  Search,
+  Send,
+  Share2,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,7 +29,13 @@ import { RichTextEditor } from "./rich-text-editor";
 import { LetterDocument } from "./letter-document";
 import { LetterShareDialog } from "./letter-share-dialog";
 import { deleteLetter, getAdminLetters, saveLetter, sendLetter } from "@/lib/letters.functions";
-import { blankLetter, letterDateLabel, type Letter, type LetterFields } from "@/lib/letters";
+import {
+  blankLetter,
+  letterDateLabel,
+  letterSearchText,
+  type Letter,
+  type LetterFields,
+} from "@/lib/letters";
 import { formatRecordDate } from "@/lib/credentials";
 import "./credentials.css";
 import "./letters.css";
@@ -68,8 +86,13 @@ export function AdminLettersPage() {
   const [sendTo, setSendTo] = useState("");
   const [deleting, setDeleting] = useState<Letter | null>(null);
   const [sharing, setSharing] = useState<(LetterFields & { id: string }) | null>(null);
+  const [search, setSearch] = useState("");
 
-  const letters = query.data ?? [];
+  const saved = query.data ?? [];
+  const term = search.trim().toLowerCase();
+  // Many letters pile up over time, so the list is searched rather than
+  // scrolled: subject, recipient, letter text, signatures and date all match.
+  const letters = term ? saved.filter((letter) => letterSearchText(letter).includes(term)) : saved;
   const readOnly = draft?.status === "sent";
 
   function startNew(source?: LetterFields) {
@@ -434,7 +457,7 @@ export function AdminLettersPage() {
           message={query.error instanceof Error ? query.error.message : undefined}
           onRetry={() => void query.refetch()}
         />
-      ) : !letters.length ? (
+      ) : !saved.length ? (
         <EmptyState
           icon={Mail}
           title="No letters yet"
@@ -446,6 +469,35 @@ export function AdminLettersPage() {
           }
         />
       ) : (
+        <div className="ng-letters-search">
+          <Search size={16} aria-hidden="true" className="ng-letters-search-icon" />
+          <Input
+            type="search"
+            aria-label="Search letters"
+            placeholder="Search letters by subject, recipient or text"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          {search && (
+            <button
+              type="button"
+              className="ng-letters-search-clear"
+              aria-label="Clear search"
+              onClick={() => setSearch("")}
+            >
+              <X size={15} />
+            </button>
+          )}
+        </div>
+      )}
+
+      {saved.length > 0 && !letters.length && (
+        <p className="ng-letters-no-match" role="status">
+          No letters match “{search.trim()}”.
+        </p>
+      )}
+
+      {letters.length > 0 && (
         <div className="ng-cred-list">
           {letters.map((letter) => (
             <article

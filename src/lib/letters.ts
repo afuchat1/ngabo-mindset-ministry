@@ -91,6 +91,42 @@ export function letterSigners(value: string) {
     .filter(Boolean);
 }
 
+// Pictures and links written into a letter need their own inline styling once
+// the letter leaves the site, because mail clients ignore the site's stylesheet.
+export function letterEmailBody(html: string) {
+  return html
+    .replace(/<img\b([^>]*)>/gi, (_tag, attributes: string) => {
+      const attrs = attributes.replace(/\s*\/\s*$/, "");
+      return /style\s*=/i.test(attrs)
+        ? `<img${attrs}>`
+        : `<img${attrs} style="display:block;max-width:100%;height:auto;margin:12px 0;">`;
+    })
+    .replace(/<a\b([^>]*)>/gi, (_tag, attributes: string) => {
+      const attrs = attributes.replace(/\s*\/\s*$/, "");
+      return /style\s*=/i.test(attrs)
+        ? `<a${attrs}>`
+        : `<a${attrs} style="color:#de3f20;text-decoration:underline;">`;
+    });
+}
+
+// Everything a search of the letters page looks through, as one lowercase line.
+export function letterSearchText(letter: LetterFields) {
+  const body = letter.body
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&");
+  return [
+    letter.subject,
+    letter.recipient,
+    body,
+    letter.signers,
+    letter.signer_role,
+    letterDateLabel(letter.letter_date),
+  ]
+    .join(" ")
+    .toLowerCase();
+}
+
 function escapeHtml(value: string) {
   return value
     .replace(/&/g, "&amp;")
@@ -131,7 +167,7 @@ export function letterEmailHtml(letter: LetterFields) {
       <p style="margin:26px 0 0;font-size:14px;">${escapeHtml(letterDateLabel(letter.letter_date))}</p>
       <p style="margin:16px 0 0;font-size:14px;font-weight:bold;white-space:pre-line;">${escapeHtml(letter.recipient)}</p>
       <p style="margin:14px 0 0;font-size:16px;font-weight:bold;text-transform:uppercase;line-height:1.4;">${escapeHtml(letter.subject)}</p>
-      <div style="margin-top:16px;font-size:16px;line-height:1.72;">${letter.body}</div>
+      <div style="margin-top:16px;font-size:16px;line-height:1.72;">${letterEmailBody(letter.body)}</div>
       ${letter.closing ? `<p style="margin:24px 0 0;font-size:14px;">${escapeHtml(letter.closing)}</p>` : ""}
       ${signers.length ? `<table role="presentation" style="border-collapse:collapse;"><tr>${signatureCells}</tr></table>` : ""}
       ${letter.signer_role ? `<p style="margin:10px 0 0;font-size:13px;color:#49443f;">${escapeHtml(letter.signer_role)}</p>` : ""}

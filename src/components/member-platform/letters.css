@@ -53,6 +53,44 @@
   gap: 8px;
   min-width: 0;
 }
+.ng-letters-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 520px;
+}
+.ng-letters-search-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--mp-muted);
+  pointer-events: none;
+}
+.ng-letters-search input {
+  padding-left: 36px;
+  padding-right: 36px;
+}
+.ng-letters-search-clear {
+  position: absolute;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--mp-muted);
+  cursor: pointer;
+}
+.ng-letters-search-clear:hover {
+  background: var(--mp-accent-soft);
+  color: var(--mp-accent);
+}
+.ng-letters-no-match {
+  margin: 0;
+  color: var(--mp-muted);
+  font-size: 14px;
+}
 .ng-letters-preview-label {
   margin: 0;
   color: var(--mp-muted);
@@ -175,6 +213,15 @@
 .ng-letter-content strong {
   font-weight: 700;
 }
+/* A picture written into the letter sits where it was placed and never wider
+   than the page, on screen and on paper alike. */
+.ng-letter-content img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 14px 0;
+  border-radius: 4px;
+}
 .ng-letter-hint {
   margin: 0;
   color: #8a8070;
@@ -291,5 +338,8 @@
   }
   .ng-letter-hint {
     display: none;
+  }
+  .ng-letter-content img {
+    break-inside: avoid;
   }
 }

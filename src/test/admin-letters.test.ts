@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   letterDateLabel,
+  letterEmailBody,
   letterEmailHtml,
   letterOrg,
   letterPlainText,
+  letterSearchText,
   letterSigners,
   todayInKampala,
   LETTER_LOGO_URL,
@@ -45,6 +47,23 @@ describe("letter helpers", () => {
     expect(html).toContain("Barbara Ntege");
     expect(html).toContain("<li>Prayer &amp; mentoring</li>");
     expect(html).toContain("17 December 2026");
+  });
+
+  it("keeps a picture written into the letter in the emailed copy", () => {
+    const body = '<p>See the photo:</p><img src="https://example.com/photo.jpg" alt="Letter image" />';
+    const html = letterEmailHtml({ ...letter, body });
+    expect(html).toContain('src="https://example.com/photo.jpg"');
+    // Mail clients ignore the site stylesheet, so the picture is sized inline.
+    expect(letterEmailBody(body)).toContain("max-width:100%");
+    expect(letterEmailBody(body)).toContain("height:auto");
+    expect(letterEmailBody(body)).not.toContain("/ style=");
+  });
+
+  it("finds a letter by its subject, recipient or letter text", () => {
+    expect(letterSearchText(letter)).toContain("official send-off");
+    expect(letterSearchText(letter)).toContain("to whom it may concern");
+    expect(letterSearchText(letter)).toContain("on behalf of ngabo");
+    expect(letterSearchText(letter)).not.toContain("<p>");
   });
 
   it("lays the email footer out like the printed letter: logo beside the details", () => {
