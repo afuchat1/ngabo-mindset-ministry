@@ -118,7 +118,7 @@ function Index() {
             className="mt-6 aspect-[1000/627] w-full rounded-2xl"
           />
           <p className="mt-6 text-lg leading-relaxed">
-            We specialize in empowering ministers and encouraging societies, so that they may embrace their Right usage of social media, during these advancing times of AI, and Era of take knowledge or (technology) that we are confronting.
+            We specialize in empowering ministers and encouraging societies, so that they may embrace their Right MORAL usage of social media, during these advancing times of AI, and Era of take knowledge or (technology) that we are confronting.
           </p>
           <Photo src={aboutDiscussionImage} alt="Apostle Ngabo in discussion with community members" className="mt-6 aspect-video rounded-3xl" />
           <p className="mt-4 leading-relaxed text-muted-foreground">
