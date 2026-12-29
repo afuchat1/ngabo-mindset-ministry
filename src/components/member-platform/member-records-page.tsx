@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Award, Download, Mail, Newspaper, ClipboardList } from "lucide-react";
+import { Award, Download, Mail, Newspaper, ClipboardList, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, LoadingState, MemberWorkspace } from "./shared";
 import { useMemberRecords } from "./use-credentials";
@@ -19,9 +19,44 @@ type MemberReport = CourseReport & { course_title: string | null };
 export function MemberRecords() {
   const query = useMemberRecords();
   const [tab, setTab] = useState<Tab>("reports");
+  const [search, setSearch] = useState("");
   const reports = (query.data?.reports ?? []) as MemberReport[];
   const certificates = query.data?.certificates ?? [];
   const newsletters = query.data?.newsletters ?? [];
+
+  // A member with many records searches the list they are looking at.
+  const term = search.trim().toLowerCase();
+  const plain = (html: string) => html.replace(/<[^>]+>/g, " ");
+  const matches = (parts: Array<string | null | undefined>) =>
+    parts.filter(Boolean).join(" ").toLowerCase().includes(term);
+  const visibleReports = !term
+    ? reports
+    : reports.filter((report) =>
+        matches([
+          report.title,
+          report.course_title,
+          report.summary,
+          report.performance,
+          plain(report.body ?? ""),
+        ]),
+      );
+  const certificateList = certificates as Certificate[];
+  const visibleCertificates = !term
+    ? certificateList
+    : certificateList.filter((certificate) =>
+        matches([
+          certificate.course_title,
+          certificate.achievement,
+          certificate.certificate_number,
+          certificate.recipient_name,
+        ]),
+      );
+  const newsletterList = newsletters as Newsletter[];
+  const visibleNewsletters = !term
+    ? newsletterList
+    : newsletterList.filter((newsletter) =>
+        matches([newsletter.subject, plain(newsletter.body ?? "")]),
+      );
 
   const tabs: Array<{ key: Tab; label: string; icon: typeof ClipboardList; count: number }> = [
     { key: "reports", label: "Reports", icon: ClipboardList, count: reports.length },
@@ -43,7 +78,10 @@ export function MemberRecords() {
             role="tab"
             aria-selected={tab === key}
             className="mp-tab"
-            onClick={() => setTab(key)}
+            onClick={() => {
+              setTab(key);
+              setSearch("");
+            }}
           >
             <Icon className="mr-1 inline-block align-[-3px]" size={14} /> {label}
             {count > 0 && (
@@ -54,6 +92,27 @@ export function MemberRecords() {
           </button>
         ))}
       </nav>
+
+      {(tab === "reports"
+        ? reports.length
+        : tab === "certificates"
+          ? certificates.length
+          : newsletters.length) > 0 && (
+        <label className="mp-members-search">
+          <Search size={16} />
+          <input
+            aria-label="Search your records"
+            placeholder="Search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          {search && (
+            <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
+              <X size={14} />
+            </button>
+          )}
+        </label>
+      )}
 
       {query.isPending ? (
         <LoadingState label="Loading your records" />
@@ -69,9 +128,11 @@ export function MemberRecords() {
             title="No reports yet"
             detail="When you complete a course, the NGABO team writes a report ticket for you here."
           />
+        ) : !visibleReports.length ? (
+          <p className="ng-cred-empty">No report tickets match “{search}”.</p>
         ) : (
           <div className="ng-cred-list">
-            {reports.map((report) => (
+            {visibleReports.map((report) => (
               <article className="ng-cred-card" key={report.id}>
                 <div className="ng-cred-top">
                   <div>
@@ -102,9 +163,11 @@ export function MemberRecords() {
             title="No certificates yet"
             detail="Finish a course and your certificate will appear here with a PDF you can download."
           />
+        ) : !visibleCertificates.length ? (
+          <p className="ng-cred-empty">No certificates match “{search}”.</p>
         ) : (
           <div className="ng-cred-list">
-            {(certificates as Certificate[]).map((certificate) => (
+            {visibleCertificates.map((certificate) => (
               <article className="ng-cred-card" key={certificate.id}>
                 <div className="ng-cred-top">
                   <div>
@@ -153,9 +216,11 @@ export function MemberRecords() {
           title="No newsletters yet"
           detail="Ministry newsletters sent to members will be kept here."
         />
+      ) : !visibleNewsletters.length ? (
+        <p className="ng-cred-empty">No newsletters match “{search}”.</p>
       ) : (
         <div className="ng-cred-list">
-          {(newsletters as Newsletter[]).map((newsletter) => (
+          {visibleNewsletters.map((newsletter) => (
             <article className="ng-cred-card is-sent" key={newsletter.id}>
               <div className="ng-cred-top">
                 <div>

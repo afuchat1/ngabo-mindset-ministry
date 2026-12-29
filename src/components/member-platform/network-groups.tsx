@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Lock, MessageCircle, Plus, Send, UsersRound, Archive } from "lucide-react";
+import { ArrowLeft, Lock, MessageCircle, Plus, Search, Send, UsersRound, Archive, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -25,6 +25,7 @@ export function AdminNetworkGroups() {
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
   const [editingGroup, setEditingGroup] = useState<string | null>(null);
   const [editingMembers, setEditingMembers] = useState<string[]>([]);
+  const [groupSearch, setGroupSearch] = useState("");
   const directory = useApprovedMembers();
   const groups = useQuery({ queryKey: ["network-groups-admin"], queryFn: async () => { const { data, error } = await db.from("network_groups").select("*").order("created_at", { ascending: false }); if (error) throw error; return data as Group[]; }, refetchInterval: 15000 });
   const members = useQuery({ queryKey: ["network-group-members-admin"], queryFn: async (): Promise<Record<string, string[]>> => { const { data, error } = await db.from("network_group_members").select("group_id,user_id"); if (error) return {}; const byGroup: Record<string, string[]> = {}; for (const row of data ?? []) (byGroup[row.group_id] ??= []).push(row.user_id); return byGroup; }, refetchInterval: 30000 });
@@ -62,6 +63,14 @@ export function AdminNetworkGroups() {
     } catch (e) { window.alert(e instanceof Error ? e.message : "Could not update the members of this group."); }
   }
 
+  // An administrator running many groups finds one by name or description.
+  const groupTerm = groupSearch.trim().toLowerCase();
+  const visibleGroups = groupTerm
+    ? (groups.data ?? []).filter(group =>
+        [group.name, group.description].filter(Boolean).join(" ").toLowerCase().includes(groupTerm),
+      )
+    : (groups.data ?? []);
+
   const manage = <section className="chat-manage">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div><h3>Manage groups</h3><p>Create a group, or archive one that has finished.</p></div>
@@ -81,10 +90,17 @@ export function AdminNetworkGroups() {
         </div>}
         <Button className="w-fit" disabled={busy || !name.trim()}><Plus size={16} />{busy ? "Creating…" : isPrivate ? "Create private group" : "Create group"}</Button>
       </form>
+      {(groups.data?.length ?? 0) > 0 && (
+        <label className="mp-members-search mt-3">
+          <Search size={16} />
+          <input aria-label="Search groups" placeholder="Search groups" value={groupSearch} onChange={event => setGroupSearch(event.target.value)} />
+          {groupSearch && <button type="button" aria-label="Clear search" onClick={() => setGroupSearch("")}><X size={14} /></button>}
+        </label>
+      )}
       <div className="chat-manage-list">
         {groups.isPending ? <p className="text-sm text-muted-foreground">Loading groups…</p>
           : groups.isError ? <p role="alert" className="text-sm text-destructive">Could not load groups.</p>
-          : groups.data?.length ? groups.data.map(group => {
+          : visibleGroups.length ? visibleGroups.map(group => {
               const memberIds = members.data?.[group.id] ?? [];
               return (
                 <div className="chat-manage-group" key={group.id}>
@@ -110,6 +126,7 @@ export function AdminNetworkGroups() {
                 </div>
               );
             })
+          : groups.data?.length ? <p className="text-sm text-muted-foreground">No groups match “{groupSearch}”.</p>
           : <p className="text-sm text-muted-foreground">No groups yet. Create the first community group above.</p>}
       </div>
     </>}

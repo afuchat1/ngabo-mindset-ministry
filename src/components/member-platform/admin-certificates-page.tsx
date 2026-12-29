@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { Award, Check, Download, Mail, Plus, Trash2 } from "lucide-react";
+import { useMemo, useState, type FormEvent } from "react";
+import { Award, Check, Download, Mail, Plus, Search, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -65,10 +65,33 @@ export function AdminCertificatesPage() {
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState("");
   const [confirming, setConfirming] = useState<AdminCertificate | null>(null);
+  const [search, setSearch] = useState("");
 
-  const certificates = (query.data?.certificates ?? []) as AdminCertificate[];
+  const certificates = useMemo(
+    () => (query.data?.certificates ?? []) as AdminCertificate[],
+    [query.data],
+  );
   const members = query.data?.members ?? [];
   const courses = query.data?.courses ?? [];
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return certificates;
+    return certificates.filter((certificate) =>
+      [
+        certificate.recipient_name,
+        memberDisplayName(certificate.member),
+        certificate.member?.email,
+        certificate.course_title,
+        certificate.achievement,
+        certificate.certificate_number,
+        formatRecordDate(certificate.issued_on),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(term),
+    );
+  }, [certificates, search]);
 
   function show() {
     setError("");
@@ -187,6 +210,23 @@ export function AdminCertificatesPage() {
         </p>
       )}
 
+      {certificates.length > 0 && (
+        <label className="mp-members-search">
+          <Search size={16} />
+          <input
+            aria-label="Search certificates"
+            placeholder="Search certificates"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          {search && (
+            <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
+              <X size={14} />
+            </button>
+          )}
+        </label>
+      )}
+
       {query.isPending ? (
         <LoadingState label="Loading certificates" />
       ) : query.isError ? (
@@ -207,9 +247,11 @@ export function AdminCertificatesPage() {
             ) : undefined
           }
         />
+      ) : !filtered.length ? (
+        <p className="ng-cred-empty">No certificates match “{search}”.</p>
       ) : (
         <div className="ng-cred-list">
-          {certificates.map((certificate) => (
+          {filtered.map((certificate) => (
             <article className="ng-cred-card" key={certificate.id}>
               <div className="ng-cred-top">
                 <div className="ng-cred-person">

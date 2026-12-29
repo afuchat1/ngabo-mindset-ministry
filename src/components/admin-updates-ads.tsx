@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Plus, Pencil, Trash2, Save } from 'lucide-react';
+import { Plus, Pencil, Trash2, Save, Search, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -12,6 +12,8 @@ import { ProductCover } from './product-cover';
 import { adminListUpdateAds, saveUpdateAd, deleteUpdateAd } from '@/lib/updates-ads.functions';
 import { updateAdSchema, updateAdTimestamp, updateAdLocalTime, isUpdateAdActive, type UpdateAd } from '@/lib/updates-ads';
 
+function statusOf(post: UpdateAd) { return isUpdateAdActive(post) ? 'Live' : Date.parse(post.starts_at) > Date.now() ? 'Scheduled' : 'Ended'; }
+
 export function AdminUpdatesAds() {
   const client = useQueryClient();
   const list = useServerFn(adminListUpdateAds), save = useServerFn(saveUpdateAd), remove = useServerFn(deleteUpdateAd);
@@ -19,6 +21,13 @@ export function AdminUpdatesAds() {
   const [open, setOpen] = useState(false), [editing, setEditing] = useState<UpdateAd | null>(null), [deleting, setDeleting] = useState<UpdateAd | null>(null);
   const [title, setTitle] = useState(''), [image, setImage] = useState(''), [description, setDescription] = useState(''), [url, setUrl] = useState('');
   const [start, setStart] = useState(''), [end, setEnd] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const posts = query.data ?? [];
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return posts;
+    return posts.filter(post => [post.title, post.description, post.image_url, post.destination_url, statusOf(post)].filter(Boolean).join(' ').toLowerCase().includes(term));
+  }, [posts, search]);
   function show(post: UpdateAd | null) {
     setEditing(post); setTitle(post?.title ?? ''); setImage(post?.image_url ?? ''); setDescription(post?.description ?? ''); setUrl(post?.destination_url ?? '');
     setStart(post ? updateAdLocalTime(post.starts_at) : ''); setEnd(post ? updateAdLocalTime(post.ends_at) : ''); setError(''); setOpen(true);
@@ -40,9 +49,10 @@ export function AdminUpdatesAds() {
   const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Kampala' });
   return <section className="mx-auto max-w-5xl px-6 py-10" aria-labelledby="admin-updates-heading">
     <div className="flex flex-wrap items-center justify-between gap-4"><h2 id="admin-updates-heading" className="text-3xl font-extrabold">Updates &amp; Ads</h2><Button onClick={() => show(null)}><Plus />Add update or ad</Button></div>
-    {query.isPending ? <p className="py-10">Loading updates…</p> : query.isError ? <div role="alert" className="py-10"><p>Could not load updates.</p><Button variant="outline" className="mt-3" onClick={() => void query.refetch()}>Try again</Button></div> : !query.data?.length ? <p className="py-10 text-muted-foreground">No updates or ads yet.</p> : <div className="mt-6 space-y-4">{query.data.map(post => <article key={post.id} className="flex items-start gap-4 rounded-lg border bg-card p-4">
+    {posts.length > 0 && <label className="mp-members-search mt-6"><Search size={16} /><input aria-label="Search updates and ads" placeholder="Search updates and ads" value={search} onChange={e => setSearch(e.target.value)} />{search && <button type="button" aria-label="Clear search" onClick={() => setSearch('')}><X size={14} /></button>}</label>}
+    {query.isPending ? <p className="py-10">Loading updates…</p> : query.isError ? <div role="alert" className="py-10"><p>Could not load updates.</p><Button variant="outline" className="mt-3" onClick={() => void query.refetch()}>Try again</Button></div> : !posts.length ? <p className="py-10 text-muted-foreground">No updates or ads yet.</p> : !filtered.length ? <p className="py-10 text-muted-foreground">No updates or ads match “{search}”.</p> : <div className="mt-6 space-y-4">{filtered.map(post => <article key={post.id} className="flex items-start gap-4 rounded-lg border bg-card p-4">
       <ProductCover key={post.image_url} src={post.image_url} alt={post.title} fit="contain" className="aspect-square w-16 shrink-0 rounded-md" />
-      <div className="min-w-0 flex-1"><h3 className="break-words font-bold">{post.title}</h3><p className="mt-1 break-words text-sm text-muted-foreground">{post.description}</p><p className="mt-3 text-sm font-semibold text-primary">{isUpdateAdActive(post) ? 'Live' : Date.parse(post.starts_at) > Date.now() ? 'Scheduled' : 'Ended'}</p><p className="mt-1 text-xs text-muted-foreground">{dateFormat.format(new Date(post.starts_at))} – {dateFormat.format(new Date(post.ends_at))} (Kampala)</p></div>
+      <div className="min-w-0 flex-1"><h3 className="break-words font-bold">{post.title}</h3><p className="mt-1 break-words text-sm text-muted-foreground">{post.description}</p><p className="mt-3 text-sm font-semibold text-primary">{statusOf(post)}</p><p className="mt-1 text-xs text-muted-foreground">{dateFormat.format(new Date(post.starts_at))} – {dateFormat.format(new Date(post.ends_at))} (Kampala)</p></div>
       <div className="flex shrink-0 flex-col sm:flex-row"><Button size="icon" variant="ghost" title={`Edit ${post.title}`} aria-label={`Edit ${post.title}`} onClick={() => show(post)}><Pencil /></Button><Button size="icon" variant="ghost" title={`Remove ${post.title}`} aria-label={`Remove ${post.title}`} onClick={() => setDeleting(post)}><Trash2 className="text-destructive" /></Button></div>
     </article>)}</div>}
     <Dialog open={open} onOpenChange={value => { if (!busy) setOpen(value); }}><DialogContent className="max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle>{editing ? 'Edit update or ad' : 'Add update or ad'}</DialogTitle></DialogHeader>

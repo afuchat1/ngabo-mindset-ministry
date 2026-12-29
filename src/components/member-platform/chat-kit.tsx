@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink, Lock, Send, UsersRound, X } from "lucide-react";
+import { ArrowLeft, ExternalLink, Lock, Search, Send, UsersRound, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { loadChatReads, markChatRead, onChatReadsChange, unreadCount } from "./chat-reads";
 import { AttachmentPicker, MessageAttachment } from "./chat-attachment";
@@ -294,6 +294,7 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
   const client = useQueryClient();
   const [me, setMe] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
   const [draft, setDraft] = useState("");
   const [attachment, setAttachment] = useState<ChatAttachment | null>(null);
   const [replyTo, setReplyTo] = useState<NetworkMessage | null>(null);
@@ -397,6 +398,13 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
   }
 
   const list = messages.data ?? [];
+  // A member in many groups searches them by name, description or last message.
+  const term = search.trim().toLowerCase();
+  const visibleGroups = term
+    ? (groups.data ?? []).filter(group =>
+        [group.name, group.description, group.last?.body ?? ""].join(" ").toLowerCase().includes(term),
+      )
+    : (groups.data ?? []);
 
   return (
     <>
@@ -404,11 +412,20 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
         <div className="chat-list-head">
           <div><h2>{heading}</h2><p>{detail ?? `${groups.data?.length ?? 0} active ${groups.data?.length === 1 ? "group" : "groups"}`}</p></div>
         </div>
+        {(groups.data?.length ?? 0) > 0 && (
+          <div className="chat-toolbar">
+            <label className="chat-search">
+              <Search size={16} />
+              <input aria-label="Search group chats" placeholder="Search" value={search} onChange={event => setSearch(event.target.value)} />
+            </label>
+          </div>
+        )}
         {groups.isPending ? <ul className="chat-list" aria-busy="true">{[0, 1, 2].map(index => <li key={index} className="chat-row chat-skeleton" />)}</ul>
           : groups.isError ? <p role="alert" className="py-8 text-sm text-destructive">Group chats could not be loaded. Refresh and try again.</p>
           : !groups.data?.length ? <p className="py-10 text-center text-sm text-muted-foreground">No active group chats yet.</p>
+          : !visibleGroups.length ? <p className="py-10 text-center text-sm text-muted-foreground">No group chats match “{search}”.</p>
           : <ul className="chat-list">
-            {groups.data.map(group => {
+            {visibleGroups.map(group => {
               const unread = unreadCount(group.messages ?? [], reads[group.id], me);
               return (
                 <li key={group.id}>

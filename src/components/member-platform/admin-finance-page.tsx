@@ -70,7 +70,18 @@ export function AdminFinancePage() {
         inPeriod(entry, period) &&
         (kindFilter === "all" || entry.kind === kindFilter) &&
         (!term ||
-          `${entry.category} ${entry.source} ${entry.note} ${entry.created_by_name}`
+          [
+            entry.category,
+            entry.source,
+            entry.note,
+            entry.created_by_name,
+            entry.occurred_on,
+            formatEntryDate(entry.occurred_on),
+            formatUgx(Number(entry.amount)),
+            String(Number(entry.amount)),
+          ]
+            .filter(Boolean)
+            .join(" ")
             .toLowerCase()
             .includes(term)),
     );

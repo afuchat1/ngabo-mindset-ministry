@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { Check, Mail, Newspaper, Pencil, Plus, Send, Trash2 } from "lucide-react";
+import { useMemo, useState, type FormEvent } from "react";
+import { Check, Mail, Newspaper, Pencil, Plus, Search, Send, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,9 +36,26 @@ export function AdminNewslettersPage() {
   const [receipt, setReceipt] = useState("");
   const [confirming, setConfirming] = useState<Newsletter | null>(null);
   const [deleting, setDeleting] = useState<Newsletter | null>(null);
+  const [search, setSearch] = useState("");
 
-  const newsletters = query.data?.newsletters ?? [];
+  const newsletters = useMemo(() => query.data?.newsletters ?? [], [query.data]);
   const memberCount = query.data?.members.length ?? 0;
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return newsletters;
+    return newsletters.filter((newsletter) =>
+      [
+        newsletter.subject,
+        newsletter.body?.replace(/<[^>]+>/g, " "),
+        newsletter.status === "sent" ? "Sent" : "Draft",
+        formatRecordDate(newsletter.status === "sent" ? newsletter.sent_at : newsletter.created_at),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(term),
+    );
+  }, [newsletters, search]);
 
   function show(newsletter?: Newsletter) {
     setError("");
@@ -121,6 +138,23 @@ export function AdminNewslettersPage() {
         </p>
       )}
 
+      {newsletters.length > 0 && (
+        <label className="mp-members-search">
+          <Search size={16} />
+          <input
+            aria-label="Search newsletters"
+            placeholder="Search newsletters"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          {search && (
+            <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
+              <X size={14} />
+            </button>
+          )}
+        </label>
+      )}
+
       {query.isPending ? (
         <LoadingState label="Loading newsletters" />
       ) : query.isError ? (
@@ -139,9 +173,11 @@ export function AdminNewslettersPage() {
             </Button>
           }
         />
+      ) : !filtered.length ? (
+        <p className="ng-cred-empty">No newsletters match “{search}”.</p>
       ) : (
         <div className="ng-cred-list">
-          {newsletters.map((newsletter) => (
+          {filtered.map((newsletter) => (
             <article
               className={`ng-cred-card ${newsletter.status === "sent" ? "is-sent" : ""}`}
               key={newsletter.id}
