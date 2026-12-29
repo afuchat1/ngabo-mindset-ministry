@@ -67,7 +67,7 @@ export function MemberRecords() {
           <EmptyState
             icon={ClipboardList}
             title="No reports yet"
-            detail="When you complete a course, the NGABO team writes a performance report for you here."
+            detail="When you complete a course, the NGABO team writes a report ticket for you here."
           />
         ) : (
           <div className="ng-cred-list">

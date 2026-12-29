@@ -2,7 +2,7 @@ import { z } from "zod";
 import { jsPDF } from "jspdf";
 import { drawCertificateSeal } from "@/lib/certificate-seal";
 
-// Performance reports, certificates and newsletters share this module so the
+// Report tickets, certificates and newsletters share this module so the
 // member dashboard, the administration workspace and the server functions all
 // describe the same records.
 

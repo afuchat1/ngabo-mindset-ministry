@@ -133,7 +133,7 @@ export function AdminReportsPage() {
     <section className="ng-credentials">
       <div className="ng-cred-head">
         <div>
-          <h2>Performance reports</h2>
+          <h2>Report tickets</h2>
           <p>
             Write a member’s progress report after a course and it appears in their dashboard
             straight away.
@@ -167,7 +167,7 @@ export function AdminReportsPage() {
       )}
 
       {query.isPending ? (
-        <LoadingState label="Loading performance reports" />
+        <LoadingState label="Loading report tickets" />
       ) : query.isError ? (
         <ErrorState
           message={query.error instanceof Error ? query.error.message : undefined}
@@ -176,7 +176,7 @@ export function AdminReportsPage() {
       ) : !reports.length ? (
         <EmptyState
           icon={ClipboardList}
-          title="No performance reports yet"
+          title="No report tickets yet"
           detail="When a member completes a course, write their report here so they can follow their progress."
           action={
             members.length ? (
@@ -254,7 +254,7 @@ export function AdminReportsPage() {
         <DialogContent className="mp-modal-content sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="mp-dialog-title">
-              {draft.id ? "Edit performance report" : "Write a performance report"}
+              {draft.id ? "Edit report ticket" : "Write a report ticket"}
             </DialogTitle>
             <DialogDescription>
               Describe the member’s progress and how they can keep advancing.

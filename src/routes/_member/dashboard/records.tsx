@@ -8,13 +8,13 @@ export const Route = createFileRoute("/_member/dashboard/records")({
       {
         name: "description",
         content:
-          "Read your NGABO course performance reports, download your certificates and catch up on ministry newsletters.",
+          "Read your NGABO course report tickets, download your certificates and catch up on ministry newsletters.",
       },
       { property: "og:title", content: "Reports & Certificates | NGABO (MMA) Member Space" },
       {
         property: "og:description",
         content:
-          "Read your NGABO course performance reports, download your certificates and catch up on ministry newsletters.",
+          "Read your NGABO course report tickets, download your certificates and catch up on ministry newsletters.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

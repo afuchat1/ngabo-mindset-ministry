@@ -193,7 +193,7 @@ export const saveCourseReport = createServerFn({ method: "POST" })
           .insert({ ...values, created_by: context.userId })
           .select("*")
           .single();
-    if (result.error) throw new Error("Could not save this performance report.");
+    if (result.error) throw new Error("Could not save this report ticket.");
     return result.data as CourseReport;
   });
 
