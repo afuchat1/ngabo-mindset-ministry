@@ -328,7 +328,15 @@ function CourseManagement({ courses }: { courses: Course[] }) {
   const [draft, setDraft] = useState<CourseDraft>(blankCourse);
   const [confirming, setConfirming] = useState<Course | null>(null);
   const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
   const activeCourses = courses.filter((course) => course.is_active);
+  const archivedCourses = courses.filter((course) => !course.is_active);
+  const freeCourses = courses.filter((course) => course.price === 0);
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return courses;
+    return courses.filter((course) => `${course.title ?? ""} ${course.description ?? ""}`.toLowerCase().includes(term));
+  }, [courses, search]);
 
   function show(course?: Course) {
     setError("");
@@ -376,29 +384,47 @@ function CourseManagement({ courses }: { courses: Course[] }) {
     <section className="mp-admin-panel">
       <SectionHeading
         title="Course catalogue"
-        detail={`${activeCourses.length} active learning path${activeCourses.length === 1 ? "" : "s"} · archive hides a course from members.`}
+        detail={`${activeCourses.length} active · ${archivedCourses.length} archived · archiving hides a course from members.`}
         action={<Button size="sm" className="mp-btn-primary mp-btn-small" onClick={() => show()}><Plus size={14} /> Add course</Button>}
       />
       {!courses.length ? (
         <EmptyState icon={BookOpen} title="Your catalogue is ready for its first course" detail="Create a learning path to make it available to approved NGABO members." action={<Button className="mp-btn-primary" onClick={() => show()}>Create a course</Button>} />
       ) : (
-        <div className="mp-admin-table-wrap">
-          <table className="mp-admin-table">
-            <thead><tr><th>Course</th><th>Price</th><th>Member visibility</th><th>Created</th><th><span className="sr-only">Actions</span></th></tr></thead>
-            <tbody>{courses.map((course) => (
-              <tr key={course.id}>
-                <td><strong>{course.title}</strong><div className="mt-1 max-w-sm truncate text-[13px] text-muted-foreground">{course.description}</div></td>
-                <td>{formatCoursePrice(course.price, course.currency)}</td>
-                <td><StatusPill status={course.is_active ? "active" : "archived"} /></td>
-                <td>{formatDate(course.created_at)}</td>
-                <td><div className="mp-admin-actions">
-                  <button type="button" className="mp-admin-action" aria-label={`Edit ${course.title}`} title={`Edit ${course.title}`} onClick={() => show(course)}><Pencil size={14} /></button>
-                  {course.is_active && <button type="button" className="mp-admin-action danger" aria-label={`Archive ${course.title}`} title={`Archive ${course.title}`} onClick={() => setConfirming(course)}><Archive size={14} /></button>}
-                </div></td>
-              </tr>
-            ))}</tbody>
-          </table>
-        </div>
+        <>
+          <div className="mp-admin-stats">
+            <AdminStat icon={BookOpen} value={activeCourses.length} label="Active courses" />
+            <AdminStat icon={Archive} value={archivedCourses.length} label="Archived" />
+            <AdminStat icon={BookOpen} value={freeCourses.length} label="Free courses" />
+          </div>
+          <label className="mp-members-search mb-3.5">
+            <Search size={16} />
+            <input aria-label="Search courses" placeholder="Search courses" value={search} onChange={(event) => setSearch(event.target.value)} />
+            {search && <button type="button" aria-label="Clear search" onClick={() => setSearch("")}><X size={14} /></button>}
+          </label>
+          {!filtered.length ? (
+            <p className="mp-course-empty">No course matches “{search.trim()}”.</p>
+          ) : (
+            <div className="mp-course-manage-grid">
+              {filtered.map((course) => (
+                <article className="mp-course-manage-card" key={course.id}>
+                  <div className="mp-course-manage-head">
+                    <h3>{course.title}</h3>
+                    <StatusPill status={course.is_active ? "active" : "archived"} />
+                  </div>
+                  <p>{course.description || "No description added yet."}</p>
+                  <div className="mp-course-manage-meta">
+                    <span className="mp-course-manage-price">{formatCoursePrice(course.price, course.currency)}</span>
+                    <span>Created {formatDate(course.created_at)}</span>
+                    <div className="mp-admin-actions">
+                      <button type="button" className="mp-admin-action" aria-label={`Edit ${course.title}`} title={`Edit ${course.title}`} onClick={() => show(course)}><Pencil size={14} /></button>
+                      {course.is_active && <button type="button" className="mp-admin-action danger" aria-label={`Archive ${course.title}`} title={`Archive ${course.title}`} onClick={() => setConfirming(course)}><Archive size={14} /></button>}
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </>
       )}
       {error && <p className="mp-form-error mt-3" role="alert">{error}</p>}
       <Dialog open={open} onOpenChange={setOpen}>

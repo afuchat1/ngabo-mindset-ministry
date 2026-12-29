@@ -6,11 +6,13 @@ import {
   Check,
   CircleHelp,
   Clock3,
+  Info,
   MessageCircle,
   Search,
   Send,
   Sparkles,
   UsersRound,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -167,6 +169,8 @@ export function MemberCourses() {
       (filter === "paid" && course.price > 0);
     return termMatches && filterMatches;
   }), [rows, search, filter]);
+  const joinedCount = rows.filter((course) => course.enrolled).length;
+  const freeCount = rows.filter((course) => course.price === 0).length;
 
   async function join(course: CourseListing) {
     setActionError("");
@@ -186,15 +190,21 @@ export function MemberCourses() {
       title="Courses"
       description="Explore available courses and continue learning."
     >
+      <div className="mp-course-summary" aria-label="Course summary">
+        <div className="mp-course-summary-item"><strong>{rows.length}</strong><span>Courses available</span></div>
+        <div className="mp-course-summary-item"><strong>{joinedCount}</strong><span>Joined</span></div>
+        <div className="mp-course-summary-item"><strong>{freeCount}</strong><span>Free to join</span></div>
+      </div>
       <div className="mp-filter-row">
         <div className="mp-tabs" role="tablist" aria-label="Filter courses">
-          {([["all", "All courses"], ["joined", "Joined"], ["free", "Free"], ["paid", "Paid"]] as const).map(([key, label]) => (
+          {([["all", "All"], ["joined", "Joined"], ["free", "Free"], ["paid", "Paid"]] as const).map(([key, label]) => (
             <button key={key} type="button" role="tab" aria-selected={filter === key} className="mp-tab" onClick={() => setFilter(key)}>{label}</button>
           ))}
         </div>
-        <label className="mp-search">
-          <Search size={15} />
-          <input aria-label="Search courses" placeholder="Find a course" value={search} onChange={(event) => setSearch(event.target.value)} />
+        <label className="mp-members-search">
+          <Search size={16} />
+          <input aria-label="Search courses" placeholder="Search courses" value={search} onChange={(event) => setSearch(event.target.value)} />
+          {search && <button type="button" aria-label="Clear search" onClick={() => setSearch("")}><X size={14} /></button>}
         </label>
       </div>
       {query.isPending ? (
@@ -210,35 +220,35 @@ export function MemberCourses() {
         />
       ) : (
         <div className="mp-card-grid">
-          {filtered.map((course, index) => (
+          {filtered.map((course) => (
             <article className="mp-learning-card" key={course.id}>
               <div className="mp-card-top">
-                <span className="mp-card-type">{index % 2 === 0 ? "PERSONAL GROWTH" : "LEARNING PATH"}</span>
+                <span className={`mp-course-flag ${course.enrolled ? "is-joined" : course.price === 0 ? "is-free" : "is-paid"}`}>
+                  {course.enrolled ? <><Check size={12} /> Joined</> : course.price === 0 ? "Free course" : "Paid course"}
+                </span>
                 <span className="mp-price">{formatCoursePrice(course.price, course.currency)}</span>
               </div>
               <h3>{course.title}</h3>
               <p>{course.description || "A practical learning experience created for the NGABO community."}</p>
               <div className="mp-card-bottom">
-                <span className="mp-card-meta">{course.enrolled ? "Joined learning path" : course.price === 0 ? "Open to members" : "Checkout not available yet"}</span>
-                {course.enrolled ? (
-                  <span className="mp-status mp-status-approved"><Check size={12} /> Joined</span>
-                ) : course.price === 0 ? (
+                <span className="mp-card-meta">{course.enrolled ? "You have joined this course" : course.price === 0 ? "Open to every approved member" : "Paid checkout is coming soon"}</span>
+                {!course.enrolled && (course.price === 0 ? (
                   <Button size="sm" className="mp-btn-primary mp-btn-small" disabled={enrollingId === course.id} onClick={() => void join(course)}>
                     {enrollingId === course.id ? "Joining…" : "Join free"}
                   </Button>
                 ) : (
                   <Button size="sm" variant="outline" className="mp-btn-small" disabled title="Paid checkout is planned but not available yet">Coming soon</Button>
-                )}
+                ))}
               </div>
             </article>
           ))}
         </div>
       )}
       {actionError && <p className="mp-form-error mt-4" role="alert">{actionError}</p>}
-      <div className="mt-5 rounded-xl border border-border bg-muted p-4 text-[13px] leading-6 text-muted-foreground">
-        <strong className="text-foreground">A note on paid courses</strong><br />
-        Some learning paths may have a fee. Checkout is planned, and paid enrollment is not available yet. You can still join any course marked free.
-      </div>
+      <p className="mp-course-note">
+        <Info size={14} />
+        <span>Courses marked free can be joined right away. Paid courses stay visible while online checkout is being prepared.</span>
+      </p>
     </MemberPageFrame>
   );
 }

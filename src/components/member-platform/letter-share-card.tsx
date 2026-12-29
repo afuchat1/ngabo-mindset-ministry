@@ -50,11 +50,19 @@ export function LetterShareCard({ token }: { token: string }) {
         <p className="letter-share-muted">This letter is no longer available.</p>
       ) : (
         <>
-          <p className="letter-share-subject">{letter.subject}</p>
-          <p className="letter-share-meta">
-            {letter.recipient} · {letterDateLabel(letter.letter_date)}
-          </p>
-          <p className="letter-share-excerpt">{letterExcerpt(letter.body)}</p>
+          {/* The letter's own text is the way in: tapping it opens the full letter. */}
+          <button
+            type="button"
+            className="letter-share-open"
+            aria-label={`Open the shared letter “${letter.subject}”`}
+            onClick={() => setOpen(true)}
+          >
+            <span className="letter-share-subject">{letter.subject}</span>
+            <span className="letter-share-meta">
+              {letter.recipient} · {letterDateLabel(letter.letter_date)}
+            </span>
+            <span className="letter-share-excerpt">{letterExcerpt(letter.body)}</span>
+          </button>
           {error && (
             <p className="letter-share-error" role="alert">
               {error}

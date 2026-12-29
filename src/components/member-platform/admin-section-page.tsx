@@ -34,7 +34,7 @@ const items: Array<{ id: AdminSection; label: string; icon: typeof LayoutDashboa
   { id: "finance", label: "Finance", icon: Wallet, href: "/admin/finance" },
   { id: "courses", label: "Courses", icon: BookOpen, href: "/admin/courses" },
   { id: "quizzes", label: "Quizzes", icon: CircleHelp, href: "/admin/quizzes" },
-  { id: "reports", label: "Performance reports", icon: ClipboardList, href: "/admin/reports" },
+  { id: "reports", label: "Report tickets", icon: ClipboardList, href: "/admin/reports" },
   { id: "certificates", label: "Certificates", icon: Award, href: "/admin/certificates" },
   { id: "newsletters", label: "Newsletters", icon: Newspaper, href: "/admin/newsletters" },
   { id: "letters", label: "Letters", icon: PenLine, href: "/admin/letters" },

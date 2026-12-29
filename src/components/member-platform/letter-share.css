@@ -13,6 +13,24 @@
   text-align: left;
 }
 
+/* The letter's own text is the way in: tapping it opens the full letter. */
+.letter-share-open {
+  display: grid;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.letter-share-open:hover .letter-share-subject,
+.letter-share-open:focus-visible .letter-share-subject {
+  text-decoration: underline;
+}
+
 .letter-share-head {
   display: flex;
   align-items: center;
