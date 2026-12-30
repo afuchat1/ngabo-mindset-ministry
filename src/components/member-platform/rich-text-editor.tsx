@@ -1,7 +1,8 @@
-import { useEffect, useRef, type ClipboardEvent } from "react";
+import { useEffect, useRef, useState, type ClipboardEvent } from "react";
 import {
   Bold,
   Eraser,
+  Film,
   Heading2,
   Heading3,
   ImagePlus,
@@ -11,7 +12,9 @@ import {
   ListOrdered,
   Pilcrow,
   Underline,
+  Upload,
 } from "lucide-react";
+import { uploadImageToAfuCloud } from "@/lib/afucloud";
 
 type Props = {
   value: string;
@@ -19,7 +22,14 @@ type Props = {
   id?: string;
   label?: string;
   placeholder?: string;
+  // Lesson notes can also carry a video and pictures uploaded from the device;
+  // the letter and newsletter composers keep the lighter toolbar.
+  mediaTools?: boolean;
 };
+
+// A lesson video written into the notes: a video file plays in place, and any
+// other address (YouTube, Vimeo, a page) becomes a clear link.
+const videoFile = /\.(mp4|webm|ogv|mov)(\?|#|$)/i;
 
 type Command = {
   key: string;
@@ -34,8 +44,10 @@ const imageAddress =
 
 // A small WYSIWYG editor for administrator messages. It writes plain HTML that
 // the server sanitises before it is stored or emailed.
-export function RichTextEditor({ value, onChange, id, label, placeholder }: Props) {
+export function RichTextEditor({ value, onChange, id, label, placeholder, mediaTools }: Props) {
   const editorRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     const node = editorRef.current;
@@ -75,6 +87,37 @@ export function RichTextEditor({ value, onChange, id, label, placeholder }: Prop
     insertImage(url);
   }
 
+  // A picture from the device is hosted first, then written into the notes, so
+  // the notes keep a stable address instead of a huge embedded file.
+  async function uploadPicture(file: File) {
+    if (!file.type.startsWith("image/")) return;
+    setUploading(true);
+    try {
+      const url = await uploadImageToAfuCloud(file);
+      insertImage(url);
+    } catch {
+      window.alert(
+        "That picture could not be uploaded. Try a smaller file or paste a link instead.",
+      );
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function addVideo() {
+    const url = window.prompt("Video link (a video file, YouTube or Vimeo address)", "https://");
+    if (!url || !url.trim()) return;
+    const trimmed = url.trim();
+    const safe = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    const src = safe.replace(/"/g, "&quot;");
+    apply(
+      "insertHTML",
+      videoFile.test(safe)
+        ? `<p><video controls playsinline style="max-width:100%;height:auto" src="${src}"></video></p>`
+        : `<p><a href="${src}">Watch the lesson video</a></p>`,
+    );
+  }
+
   // Pasting the address of a picture puts the picture in the letter, not the
   // link, so the writer sees it immediately in the editor.
   function pasteImage(event: ClipboardEvent<HTMLDivElement>) {
@@ -95,7 +138,18 @@ export function RichTextEditor({ value, onChange, id, label, placeholder }: Prop
     { key: "ul", label: "Bulleted list", icon: List, run: () => apply("insertUnorderedList") },
     { key: "ol", label: "Numbered list", icon: ListOrdered, run: () => apply("insertOrderedList") },
     { key: "link", label: "Add link", icon: Link2, run: addLink },
-    { key: "image", label: "Add image", icon: ImagePlus, run: addImage },
+    { key: "image", label: "Add image link", icon: ImagePlus, run: addImage },
+    ...(mediaTools
+      ? [
+          {
+            key: "upload",
+            label: uploading ? "Uploading picture…" : "Upload a picture",
+            icon: Upload,
+            run: () => fileRef.current?.click(),
+          },
+          { key: "video", label: "Add a video link", icon: Film, run: addVideo },
+        ]
+      : []),
     { key: "clear", label: "Clear formatting", icon: Eraser, run: () => apply("removeFormat") },
   ];
 
@@ -136,6 +190,20 @@ export function RichTextEditor({ value, onChange, id, label, placeholder }: Prop
         onPaste={pasteImage}
         onBlur={(event) => onChange(event.currentTarget.innerHTML)}
       />
+      {mediaTools && (
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          className="sr-only"
+          aria-label="Upload a picture"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void uploadPicture(file);
+          }}
+        />
+      )}
     </div>
   );
 }

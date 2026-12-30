@@ -16,6 +16,7 @@ import {
   Plus,
   Search,
   Send,
+  Share2,
   UsersRound,
   X,
 } from "lucide-react";
@@ -36,11 +37,12 @@ import {
   useArchiveAdminQuiz,
   useReplyToSupportTicketAsAdmin,
   useReviewMemberApproval,
-  useSaveAdminCourse,
   useSaveAdminQuiz,
 } from "./use-platform";
 import { EmptyState, ErrorState, LoadingState, SectionHeading, StatusPill } from "./shared";
 import { formatCoursePrice, type Course, type MemberProfile, type SupportTicket } from "@/lib/member-platform";
+import { courseFormatLabel } from "@/lib/course-media";
+import { CourseSharePanel, CourseStudio } from "./course-studio";
 import { supabase } from "@/integrations/supabase/client";
 import "./workspace.css";
 import { AdminNetworkGroups } from "./network-groups";
@@ -151,7 +153,13 @@ export function AdminLearningSection({ initialSection = "members", fixedSection,
             
             {section === "members" && <MemberReview data={data} search={search} setSearch={setSearch} />}
             {section === "support" && <AdminSupport tickets={data.tickets} initialTicketId={supportTicketId} />}
-            {section === "courses" && <CourseManagement courses={data.courses} />}
+            {section === "courses" && (
+              <CourseManagement
+                courses={data.courses}
+                members={data.approvals}
+                tickets={data.tickets.map((ticket) => ({ id: ticket.id, subject: ticket.subject }))}
+              />
+            )}
             {section === "quizzes" && <QuizManagement quizzes={data.quizzes} courses={data.courses} />}
             {section === "network" && <AdminNetworkGroups />}
           </>
@@ -318,14 +326,19 @@ function AdminSupport({ tickets, initialTicketId }: { tickets: AdminTicket[]; in
   );
 }
 
-type CourseDraft = { id?: string; title: string; description: string; price: string; currency: string; is_active: boolean };
-const blankCourse: CourseDraft = { title: "", description: "", price: "0", currency: "UGX", is_active: true };
-
-function CourseManagement({ courses }: { courses: Course[] }) {
-  const save = useSaveAdminCourse();
+function CourseManagement({
+  courses,
+  members,
+  tickets,
+}: {
+  courses: Course[];
+  members: MemberProfile[];
+  tickets: Array<{ id: string; subject: string }>;
+}) {
   const archive = useArchiveAdminCourse();
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<CourseDraft>(blankCourse);
+  const [studioOpen, setStudioOpen] = useState(false);
+  const [editing, setEditing] = useState<Course | null>(null);
+  const [sharing, setSharing] = useState<Course | null>(null);
   const [confirming, setConfirming] = useState<Course | null>(null);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -340,33 +353,8 @@ function CourseManagement({ courses }: { courses: Course[] }) {
 
   function show(course?: Course) {
     setError("");
-    setDraft(course ? {
-      id: course.id,
-      title: course.title ?? "",
-      description: course.description ?? "",
-      price: String(course.price ?? 0),
-      currency: course.currency ?? "UGX",
-      is_active: course.is_active,
-    } : { ...blankCourse });
-    setOpen(true);
-  }
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    setError("");
-    try {
-      await save.mutateAsync({
-        id: draft.id,
-        title: draft.title.trim(),
-        description: draft.description.trim(),
-        price: Number(draft.price),
-        currency: draft.currency.trim().toUpperCase(),
-        is_active: draft.is_active,
-      });
-      setOpen(false);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save this course.");
-    }
+    setEditing(course ?? null);
+    setStudioOpen(true);
   }
 
   async function confirmArchive() {
@@ -407,15 +395,22 @@ function CourseManagement({ courses }: { courses: Course[] }) {
             <div className="mp-course-manage-grid">
               {filtered.map((course) => (
                 <article className="mp-course-manage-card" key={course.id}>
+                  {course.banner_url && (
+                    <div className="course-manage-banner"><img src={course.banner_url} alt="" loading="lazy" /></div>
+                  )}
                   <div className="mp-course-manage-head">
                     <h3>{course.title}</h3>
                     <StatusPill status={course.is_active ? "active" : "archived"} />
                   </div>
+                  <div className="course-manage-flags">
+                    <span className={`course-format is-${course.content_format ?? "text"}`}>{courseFormatLabel(course.content_format)}</span>
+                    <span className="mp-course-manage-price">{formatCoursePrice(course.price, course.currency)}</span>
+                  </div>
                   <p>{course.description || "No description added yet."}</p>
                   <div className="mp-course-manage-meta">
-                    <span className="mp-course-manage-price">{formatCoursePrice(course.price, course.currency)}</span>
                     <span>Created {formatDate(course.created_at)}</span>
                     <div className="mp-admin-actions">
+                      <button type="button" className="mp-admin-action" aria-label={`Share ${course.title}`} title={`Share ${course.title}`} onClick={() => setSharing(course)}><Share2 size={14} /></button>
                       <button type="button" className="mp-admin-action" aria-label={`Edit ${course.title}`} title={`Edit ${course.title}`} onClick={() => show(course)}><Pencil size={14} /></button>
                       {course.is_active && <button type="button" className="mp-admin-action danger" aria-label={`Archive ${course.title}`} title={`Archive ${course.title}`} onClick={() => setConfirming(course)}><Archive size={14} /></button>}
                     </div>
@@ -427,20 +422,17 @@ function CourseManagement({ courses }: { courses: Course[] }) {
         </>
       )}
       {error && <p className="mp-form-error mt-3" role="alert">{error}</p>}
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="mp-modal-content sm:max-w-xl">
-          <DialogHeader><DialogTitle className="mp-dialog-title">{draft.id ? "Edit course" : "Create a course"}</DialogTitle><DialogDescription>Share a clear invitation to a learning path.</DialogDescription></DialogHeader>
-          <form className="mp-form-stack" onSubmit={submit}>
-            <div className="mp-field"><Label htmlFor="admin-course-title">Course title</Label><Input id="admin-course-title" required maxLength={160} value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} /></div>
-            <div className="mp-field"><Label htmlFor="admin-course-description">Description</Label><Textarea id="admin-course-description" maxLength={1200} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} /></div>
-            <div className="mp-form-grid">
-              <div className="mp-field"><Label htmlFor="admin-course-price">Price</Label><Input id="admin-course-price" type="number" min={0} step="0.01" required value={draft.price} onChange={(event) => setDraft({ ...draft, price: event.target.value })} /></div>
-              <div className="mp-field"><Label htmlFor="admin-course-currency">Currency code</Label><Input id="admin-course-currency" required minLength={3} maxLength={3} value={draft.currency} onChange={(event) => setDraft({ ...draft, currency: event.target.value.toUpperCase() })} /></div>
-            </div>
-            <label className="mp-check-row"><input type="checkbox" checked={draft.is_active} onChange={(event) => setDraft({ ...draft, is_active: event.target.checked })} /> Available to members</label>
-            {error && <p className="mp-form-error" role="alert">{error}</p>}
-            <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button><Button className="mp-btn-primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save course"} <Check size={14} /></Button></div>
-          </form>
+      <CourseStudio
+        open={studioOpen}
+        onOpenChange={(value) => { setStudioOpen(value); if (!value) setEditing(null); }}
+        course={editing}
+        members={members}
+        tickets={tickets}
+      />
+      <Dialog open={Boolean(sharing)} onOpenChange={(value) => { if (!value) setSharing(null); }}>
+        <DialogContent className="mp-modal-content course-studio-dialog sm:max-w-lg">
+          <DialogHeader><DialogTitle className="mp-dialog-title">Share “{sharing?.title}”</DialogTitle><DialogDescription>Send the link to anyone, post it in a chat, or hand it to a member.</DialogDescription></DialogHeader>
+          {sharing && <CourseSharePanel course={sharing} members={members} tickets={tickets} />}
         </DialogContent>
       </Dialog>
       <Dialog open={Boolean(confirming)} onOpenChange={(openValue) => { if (!openValue) setConfirming(null); }}>

@@ -7,7 +7,9 @@ import { AttachmentPicker, MessageAttachment } from "./chat-attachment";
 import { chatPreviewText, type ChatAttachment, type ChatAttachmentMeta } from "./chat-attachments";
 import { SwipeToReply } from "./swipe-to-reply";
 import { LetterShareCard } from "./letter-share-card";
+import { CourseShareCard } from "./course-share-card";
 import { parseLetterShareToken } from "@/lib/letter-shares";
+import { parseCourseShareToken } from "@/lib/course-shares";
 import "./chat-app.css";
 
 const db = supabase as any;
@@ -209,6 +211,7 @@ export function MessageBubble({
   messageId?: string | undefined;
 }) {
   const shareToken = parseLetterShareToken(body);
+  const courseToken = shareToken ? null : parseCourseShareToken(body);
   const quote = replyTo ? (
     replyTo.missing ? (
       <span className="chat-quote">
@@ -237,7 +240,13 @@ export function MessageBubble({
         {!mine && sender && <span className="chat-sender">{sender}</span>}
         {quote}
         {attachment?.attachment_path && <MessageAttachment attachment={attachment} />}
-        {shareToken ? <LetterShareCard token={shareToken} /> : body.trim() ? <ChatText body={body} /> : null}
+        {shareToken ? (
+          <LetterShareCard token={shareToken} />
+        ) : courseToken ? (
+          <CourseShareCard token={courseToken} />
+        ) : body.trim() ? (
+          <ChatText body={body} />
+        ) : null}
         <time className="chat-time">{pending ? "Sending…" : new Date(createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
       </div>
     </SwipeToReply>

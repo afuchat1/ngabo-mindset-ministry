@@ -191,4 +191,22 @@ describe("Admin course catalogue", () => {
     expect(screen.getByText("Leadership")).toBeInTheDocument();
     expect(screen.queryByText("Foundations")).not.toBeInTheDocument();
   });
+
+  it("opens the two-step studio and previews the course before sharing it", async () => {
+    fixture.admin = adminData();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AdminLearningSection fixedSection="courses" />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /edit foundations/i }));
+    fireEvent.change(screen.getByLabelText("Course title"), {
+      target: { value: "Walking in purpose" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /save & preview/i }));
+
+    expect(await screen.findByText("Preview and share")).toBeInTheDocument();
+    expect(screen.getByText("Walking in purpose")).toBeInTheDocument();
+  });
 });

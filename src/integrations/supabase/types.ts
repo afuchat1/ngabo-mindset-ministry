@@ -86,8 +86,40 @@ export type Database = {
           },
         ]
       }
+      course_shares: {
+        Row: {
+          course_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          revoked_at: string | null
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          revoked_at?: string | null
+          token: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          revoked_at?: string | null
+          token?: string
+        }
+        Relationships: []
+      }
       courses: {
         Row: {
+          audio_url: string | null
+          banner_url: string | null
+          body_html: string
+          content_format: string
           created_at: string
           created_by: string | null
           currency: string
@@ -97,9 +129,14 @@ export type Database = {
           price: number
           title: string
           updated_at: string
+          video_url: string | null
         }
         ComputedFields: never
         Insert: {
+          audio_url?: string | null
+          banner_url?: string | null
+          body_html?: string
+          content_format?: string
           created_at?: string
           created_by?: string | null
           currency?: string
@@ -109,8 +146,13 @@ export type Database = {
           price?: number
           title: string
           updated_at?: string
+          video_url?: string | null
         }
         Update: {
+          audio_url?: string | null
+          banner_url?: string | null
+          body_html?: string
+          content_format?: string
           created_at?: string
           created_by?: string | null
           currency?: string
@@ -120,6 +162,7 @@ export type Database = {
           price?: number
           title?: string
           updated_at?: string
+          video_url?: string | null
         }
         Relationships: []
       }
@@ -1176,6 +1219,12 @@ export type Database = {
       }
     }
     Functions: {
+      shared_course: {
+        Args: {
+          _token: string
+        }
+        Returns: Record<string, unknown> | null
+      }
       admin_list_user_roles: {
         Args: Record<PropertyKey, never>
         Returns: {
