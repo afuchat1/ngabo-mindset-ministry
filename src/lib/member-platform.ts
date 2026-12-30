@@ -24,6 +24,18 @@ export const signupSchema = memberProfileSchema.extend({
   password: z.string().min(10, 'Use at least 10 characters').max(128),
 });
 
+// A course banner, audio lesson and video lesson are always secure links; an
+// empty field is stored as nothing rather than an empty address.
+const courseLink = z
+  .string()
+  .trim()
+  .max(600)
+  .refine((value) => !value || /^https:\/\/\S+$/i.test(value), {
+    message: 'Use a secure https:// link',
+  })
+  .optional()
+  .transform((value) => (value ? value : null));
+
 export const courseSchema = z.object({
   id: z.string().uuid().optional(),
   title: z.string().trim().min(1).max(160),
@@ -31,6 +43,11 @@ export const courseSchema = z.object({
   price: z.coerce.number().min(0).max(999999999),
   currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/),
   is_active: z.boolean(),
+  banner_url: courseLink,
+  content_format: z.enum(['text', 'audio', 'video']).default('text'),
+  audio_url: courseLink,
+  video_url: courseLink,
+  body_html: z.string().trim().max(40000).optional().default(''),
 });
 export type CourseInput = z.infer<typeof courseSchema>;
 

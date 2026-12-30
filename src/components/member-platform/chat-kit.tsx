@@ -4,10 +4,14 @@ import { ArrowLeft, ExternalLink, Lock, Search, Send, UsersRound, X } from "luci
 import { supabase } from "@/integrations/supabase/client";
 import { loadChatReads, markChatRead, onChatReadsChange, unreadCount } from "./chat-reads";
 import { AttachmentPicker, MessageAttachment } from "./chat-attachment";
+import { ChatVideoPreview } from "./chat-video";
+import { videoLink } from "@/lib/video-links";
 import { chatPreviewText, type ChatAttachment, type ChatAttachmentMeta } from "./chat-attachments";
 import { SwipeToReply } from "./swipe-to-reply";
 import { LetterShareCard } from "./letter-share-card";
+import { CourseShareCard } from "./course-share-card";
 import { parseLetterShareToken } from "@/lib/letter-shares";
+import { parseCourseShareToken } from "@/lib/course-shares";
 import "./chat-app.css";
 
 const db = supabase as any;
@@ -36,22 +40,14 @@ export function splitMessageLinks(text: string): TextPart[] {
   return parts;
 }
 
-function youtubeId(href: string) {
-  const match = href.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
-  return match?.[1] ?? null;
-}
-
 function LinkPreview({ href }: { href: string }) {
   let host = href;
   try { host = new URL(href).hostname.replace(/^www\./, ""); } catch { /* keep the raw href */ }
-  const videoId = youtubeId(href);
   return (
     <a className="chat-preview" href={href} target="_blank" rel="noopener noreferrer nofollow">
-      {videoId
-        ? <img className="chat-preview-thumb" src={`https://img.youtube.com/vi/${videoId}/hqdefault.jpg`} alt="" loading="lazy" />
-        : <img className="chat-preview-favicon" src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`} alt="" loading="lazy" />}
+      <img className="chat-preview-favicon" src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`} alt="" loading="lazy" />
       <span className="chat-preview-text">
-        <strong>{videoId ? "YouTube video" : host}</strong>
+        <strong>{host}</strong>
         <span>{href.replace(/^https?:\/\//, "")}</span>
       </span>
       <ExternalLink size={14} className="chat-preview-open" aria-hidden="true" />
@@ -69,7 +65,9 @@ export function ChatText({ body }: { body: string }) {
           ? <a key={index} className="chat-link" href={part.href} target="_blank" rel="noopener noreferrer nofollow">{part.text}</a>
           : <span key={index}>{part.text}</span>)}
       </span>
-      {firstLink && <LinkPreview href={firstLink} />}
+      {firstLink && (videoLink(firstLink)
+        ? <ChatVideoPreview href={firstLink} />
+        : <LinkPreview href={firstLink} />)}
     </span>
   );
 }
@@ -209,6 +207,7 @@ export function MessageBubble({
   messageId?: string | undefined;
 }) {
   const shareToken = parseLetterShareToken(body);
+  const courseToken = shareToken ? null : parseCourseShareToken(body);
   const quote = replyTo ? (
     replyTo.missing ? (
       <span className="chat-quote">
@@ -237,7 +236,13 @@ export function MessageBubble({
         {!mine && sender && <span className="chat-sender">{sender}</span>}
         {quote}
         {attachment?.attachment_path && <MessageAttachment attachment={attachment} />}
-        {shareToken ? <LetterShareCard token={shareToken} /> : body.trim() ? <ChatText body={body} /> : null}
+        {shareToken ? (
+          <LetterShareCard token={shareToken} />
+        ) : courseToken ? (
+          <CourseShareCard token={courseToken} />
+        ) : body.trim() ? (
+          <ChatText body={body} />
+        ) : null}
         <time className="chat-time">{pending ? "Sending…" : new Date(createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
       </div>
     </SwipeToReply>
@@ -270,7 +275,7 @@ const groupsKey = ["chat-kit-groups"];
 
 // Group messages carry a user id rather than a name, so a quote is attributed the
 // same way the bubbles are.
-function groupQuote(message: NetworkMessage, viewer: string | null): ChatReply {
+export function groupQuote(message: NetworkMessage, viewer: string | null): ChatReply {
   return {
     id: message.id,
     author: message.user_id === viewer ? "You" : "Member",
@@ -280,7 +285,7 @@ function groupQuote(message: NetworkMessage, viewer: string | null): ChatReply {
 }
 
 /** The quote shown on a message that answers another one. */
-function groupReply(
+export function groupReply(
   message: NetworkMessage,
   conversation: NetworkMessage[],
   viewer: string | null,
@@ -461,7 +466,12 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
                 <ReplyBar reply={groupQuote(replyTo, me)} onCancel={() => setReplyTo(null)} />
               )}
               <form className="chat-composer" onSubmit={send}>
-                <AttachmentPicker scope={{ kind: "group", id: active.id }} value={attachment} onChange={setAttachment} />
+                <AttachmentPicker
+                  scope={{ kind: "group", id: active.id }}
+                  value={attachment}
+                  onChange={setAttachment}
+                  allowVideo
+                />
                 <textarea ref={inputRef} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={onKey} rows={1} maxLength={3000} placeholder={replyTo ? `Reply to ${replyTo.user_id === me ? "your message" : "this message"}` : "Message"} aria-label="Group message" />
                 <button type="submit" disabled={!draft.trim() && !attachment} aria-label="Send message"><Send size={18} /></button>
               </form>

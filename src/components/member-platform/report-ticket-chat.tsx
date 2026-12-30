@@ -1,0 +1,589 @@
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ClipboardList, Pencil, Plus, Search, Send, Trash2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  ChatAvatar,
+  ChatDay,
+  ChatRoomShell,
+  MessageBubble,
+  ReplyBar,
+  chatTime,
+  type ChatReply,
+} from "./chat-kit";
+import { loadChatReads, markChatRead, onChatReadsChange, unreadCount } from "./chat-reads";
+import { AttachmentPicker } from "./chat-attachment";
+import { chatPreviewText, type ChatAttachment, type ChatAttachmentMeta } from "./chat-attachments";
+import {
+  formatRecordDate,
+  memberDisplayName,
+  performanceOptions,
+  type CourseReport,
+  type MemberOption,
+} from "@/lib/credentials";
+import "./chat-app.css";
+
+const db = supabase as any;
+
+export type ReportTicket = CourseReport & {
+  course_title?: string | null;
+  member?: MemberOption | null;
+};
+
+export type ReportTicketMessage = {
+  id: string;
+  report_id: string;
+  author_id: string | null;
+  author_role: "admin" | "member";
+  body: string;
+  created_at: string;
+  reply_to_id?: string | null;
+  pending?: boolean;
+} & ChatAttachmentMeta;
+
+type PreviewRow = Pick<
+  ReportTicketMessage,
+  "report_id" | "author_id" | "author_role" | "body" | "created_at" | "attachment_name"
+>;
+
+const messageColumns =
+  "id,report_id,author_id,author_role,body,created_at,reply_to_id,attachment_path,attachment_name,attachment_mime,attachment_size";
+
+// Performance is the first thing an administrator scans for, so the badge is
+// tinted the same way as the member-side record cards.
+const performanceTone: Record<string, string> = {
+  Excellent: "ok",
+  "Very good": "ok",
+  Good: "accent",
+  Satisfactory: "accent",
+  "Needs improvement": "wait",
+};
+
+function performanceTagClass(performance: string) {
+  const tone = performanceTone[performance];
+  return tone ? `ng-cred-tag ${tone}` : "ng-cred-tag";
+}
+
+function readKey(ticketId: string) {
+  return `report:${ticketId}`;
+}
+
+function plainText(html?: string | null) {
+  return (html ?? "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** The message a reply answers, attributed the way the bubbles are. */
+function ticketQuote(
+  message: ReportTicketMessage,
+  conversation: ReportTicketMessage[],
+  ticket: ReportTicket,
+  staff: boolean,
+): ChatReply {
+  const name = (role: "admin" | "member") =>
+    role === "admin" ? "NGABO team" : staff ? memberDisplayName(ticket.member) : "You";
+  const original = conversation.find((item) => item.id === message.reply_to_id);
+  if (!original) {
+    return { id: message.reply_to_id ?? "", author: name("member"), body: "", missing: true };
+  }
+  return {
+    id: original.id,
+    author: name(original.author_role),
+    body: original.body,
+    attachmentName: original.attachment_name,
+  };
+}
+
+/** The replies on one ticket, refreshed while the thread is open. */
+function useReportMessages(ticketId: string | null) {
+  const key = useMemo(() => ["report-ticket-messages", ticketId ?? ""], [ticketId]);
+  return useQuery({
+    queryKey: key,
+    enabled: Boolean(ticketId),
+    staleTime: 5_000,
+    refetchInterval: 8_000,
+    queryFn: async (): Promise<ReportTicketMessage[]> => {
+      const { data, error } = await db
+        .from("course_report_messages")
+        .select(messageColumns)
+        .eq("report_id", ticketId)
+        .order("created_at", { ascending: true })
+        .limit(300);
+      // Until the newest database migration is applied the thread has no replies.
+      if (error) {
+        if (/course_report_messages|schema cache|does not exist/i.test(error.message)) return [];
+        throw error;
+      }
+      return (data ?? []) as ReportTicketMessage[];
+    },
+  });
+}
+
+/** The latest reply of every visible ticket, so the list can preview and count them. */
+function useTicketPreviews(idsKey: string) {
+  return useQuery({
+    queryKey: ["report-ticket-previews", idsKey],
+    enabled: Boolean(idsKey),
+    refetchInterval: 20_000,
+    queryFn: async () => {
+      const last: Record<string, PreviewRow> = {};
+      const all: Record<string, PreviewRow[]> = {};
+      const ids = idsKey.split(",").filter(Boolean);
+      if (!ids.length) return { last, all };
+      const { data, error } = await db
+        .from("course_report_messages")
+        .select("report_id,author_id,author_role,body,created_at,attachment_name")
+        .in("report_id", ids)
+        .order("created_at", { ascending: false })
+        .limit(500);
+      // A ticket without the newest database migration simply has no replies yet.
+      if (error) return { last, all };
+      for (const row of (data ?? []) as PreviewRow[]) {
+        if (!last[row.report_id]) last[row.report_id] = row;
+        (all[row.report_id] ??= []).push(row);
+      }
+      return { last, all };
+    },
+  });
+}
+
+export function ReportTicketWorkspace({
+  viewer,
+  tickets,
+  isPending = false,
+  errorMessage,
+  onRetry,
+  onCompose,
+  composeLabel = "Write a report",
+  onEdit,
+  onDelete,
+}: {
+  viewer: "member" | "admin";
+  tickets: ReportTicket[];
+  isPending?: boolean | undefined;
+  errorMessage?: string | undefined;
+  onRetry?: (() => void) | undefined;
+  onCompose?: (() => void) | undefined;
+  composeLabel?: string | undefined;
+  onEdit?: ((ticket: ReportTicket) => void) | undefined;
+  onDelete?: ((ticket: ReportTicket) => void) | undefined;
+}) {
+  const staff = viewer === "admin";
+  const client = useQueryClient();
+  const [me, setMe] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [performance, setPerformance] = useState("");
+  const [draft, setDraft] = useState("");
+  const [attachment, setAttachment] = useState<ChatAttachment | null>(null);
+  const [replyTo, setReplyTo] = useState<ReportTicketMessage | null>(null);
+  const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
+  const [reads, setReads] = useState(() => loadChatReads());
+  const endRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => onChatReadsChange(() => setReads(loadChatReads())), []);
+  useEffect(() => {
+    void supabase.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null));
+  }, []);
+
+  const idsKey = useMemo(
+    () =>
+      tickets
+        .map((ticket) => ticket.id)
+        .sort()
+        .join(","),
+    [tickets],
+  );
+  const previews = useTicketPreviews(idsKey);
+  const active = tickets.find((ticket) => ticket.id === activeId) ?? null;
+  const messages = useReportMessages(active?.id ?? null);
+  const messagesKey = ["report-ticket-messages", active?.id ?? ""];
+
+  const lastReplyAt = (ticket: ReportTicket) =>
+    previews.data?.last[ticket.id]?.created_at ?? ticket.updated_at;
+
+  // Reading a thread clears its unread count for this browser.
+  const openTicketId = active?.id ?? null;
+  const openTicketUpdatedAt = active?.updated_at ?? "";
+  const latestOpenMessage = messages.data?.[messages.data.length - 1]?.created_at;
+  useEffect(() => {
+    if (!openTicketId) return;
+    markChatRead(readKey(openTicketId), latestOpenMessage ?? openTicketUpdatedAt);
+  }, [openTicketId, openTicketUpdatedAt, latestOpenMessage]);
+
+  useEffect(() => {
+    if (openTicketId) endRef.current?.scrollIntoView({ block: "end" });
+  }, [openTicketId, messages.data?.length]);
+
+  function open(ticket: ReportTicket) {
+    setActiveId(ticket.id);
+    setDraft("");
+    setAttachment(null);
+    setReplyTo(null);
+    setError("");
+  }
+
+  function startReply(message: ReportTicketMessage) {
+    setReplyTo(message);
+    window.setTimeout(() => inputRef.current?.focus(), 0);
+  }
+
+  async function send(event: FormEvent) {
+    event.preventDefault();
+    const body = draft.trim();
+    if (!active || !me || (!body && !attachment)) return;
+    const role = staff ? "admin" : "member";
+    const file = attachment;
+    const answered = replyTo;
+    const fileMeta = file
+      ? {
+          attachment_path: file.path,
+          attachment_name: file.name,
+          attachment_mime: file.mime,
+          attachment_size: file.size,
+        }
+      : {};
+    setDraft("");
+    setAttachment(null);
+    setReplyTo(null);
+    setError("");
+    setSending(true);
+    const temp: ReportTicketMessage = {
+      id: "tmp-" + Date.now(),
+      report_id: active.id,
+      author_id: me,
+      author_role: role,
+      body,
+      created_at: new Date().toISOString(),
+      reply_to_id: answered?.id ?? null,
+      ...fileMeta,
+      pending: true,
+    };
+    client.setQueryData<ReportTicketMessage[]>(messagesKey, (old) => [...(old ?? []), temp]);
+    const { error: failure } = await db.from("course_report_messages").insert({
+      report_id: active.id,
+      author_id: me,
+      author_role: role,
+      body,
+      reply_to_id: answered?.id ?? null,
+      ...fileMeta,
+    });
+    setSending(false);
+    if (failure) {
+      client.setQueryData<ReportTicketMessage[]>(messagesKey, (old) =>
+        (old ?? []).filter((message) => message.id !== temp.id),
+      );
+      setDraft(body);
+      setAttachment(file);
+      setReplyTo(answered);
+      setError(
+        /course_report_messages|schema cache|does not exist/i.test(failure.message)
+          ? "Replies need the newest database migration applied."
+          : failure.message,
+      );
+      return;
+    }
+    void client.invalidateQueries({ queryKey: messagesKey });
+    void client.invalidateQueries({ queryKey: ["report-ticket-previews"] });
+  }
+
+  const term = search.trim().toLowerCase();
+  const visible = tickets
+    .filter((ticket) => {
+      if (staff && performance && ticket.performance !== performance) return false;
+      if (!term) return true;
+      return [
+        ticket.title,
+        ticket.summary,
+        plainText(ticket.body),
+        ticket.course_title,
+        staff ? memberDisplayName(ticket.member) : "",
+        previews.data?.last[ticket.id]?.body ?? "",
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(term);
+    })
+    .sort((left, right) => lastReplyAt(right).localeCompare(lastReplyAt(left)));
+
+  function preview(ticket: ReportTicket) {
+    const last = previews.data?.last[ticket.id];
+    if (last) {
+      const mine = last.author_role === (staff ? "admin" : "member");
+      return `${mine ? "You: " : staff ? "" : "NGABO team: "}${chatPreviewText(last.body, last.attachment_name)}`;
+    }
+    return staff
+      ? [ticket.title, ticket.summary].filter(Boolean).join(" · ")
+      : ticket.summary || plainText(ticket.body) || "No replies yet";
+  }
+
+  return (
+    <>
+      <section className="chat-inbox">
+        <div className="chat-toolbar">
+          <label className="chat-search">
+            <Search size={16} />
+            <input
+              aria-label="Search report tickets"
+              placeholder="Search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </label>
+          {staff && (
+            <select
+              aria-label="Filter by performance"
+              className="mp-select chat-filter"
+              value={performance}
+              onChange={(event) => setPerformance(event.target.value)}
+            >
+              <option value="">All performance</option>
+              {performanceOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          )}
+          {onCompose && (
+            <button type="button" className="chat-new" onClick={onCompose}>
+              <Plus size={17} aria-hidden="true" />
+              <span>{composeLabel}</span>
+            </button>
+          )}
+        </div>
+
+        {isPending ? (
+          <ul className="chat-list" aria-busy="true">
+            {[0, 1, 2].map((index) => (
+              <li key={index} className="chat-row chat-skeleton" />
+            ))}
+          </ul>
+        ) : errorMessage ? (
+          <div className="chat-empty">
+            <p role="alert">{errorMessage}</p>
+            {onRetry && (
+              <button type="button" className="chat-new" onClick={onRetry}>
+                <span>Try again</span>
+              </button>
+            )}
+          </div>
+        ) : !tickets.length ? (
+          <div className="chat-empty">
+            <p>
+              {staff
+                ? "No report tickets yet. Write the first one for a member who finished a course."
+                : "When you complete a course, the NGABO team writes a report ticket for you here."}
+            </p>
+            {onCompose && (
+              <button type="button" className="chat-new" onClick={onCompose}>
+                <Plus size={17} aria-hidden="true" />
+                <span>{composeLabel}</span>
+              </button>
+            )}
+          </div>
+        ) : !visible.length ? (
+          <p className="py-10 text-center text-sm text-muted-foreground">
+            No report tickets match this search.
+          </p>
+        ) : (
+          <ul className="chat-list">
+            {visible.map((ticket) => {
+              const replies = previews.data?.all[ticket.id] ?? [];
+              const unread = unreadCount(
+                replies.map((reply) => ({
+                  created_at: reply.created_at,
+                  ...(reply.author_id ? { user_id: reply.author_id } : {}),
+                })),
+                reads[readKey(ticket.id)],
+                me,
+              );
+              return (
+                <li key={ticket.id}>
+                  <button
+                    type="button"
+                    className={`chat-row w-full text-left ${unread ? "is-unread" : ""}`}
+                    onClick={() => open(ticket)}
+                  >
+                    <ChatAvatar
+                      label={staff ? memberDisplayName(ticket.member) : ticket.title}
+                      icon={staff ? undefined : ClipboardList}
+                    />
+                    <span className="chat-row-main">
+                      <span className="chat-row-top">
+                        <strong>{staff ? memberDisplayName(ticket.member) : ticket.title}</strong>
+                        <time>{chatTime(lastReplyAt(ticket))}</time>
+                      </span>
+                      <span className="chat-row-preview">{preview(ticket)}</span>
+                    </span>
+                    {unread > 0 && (
+                      <span
+                        className="chat-unread-count"
+                        aria-label={`${unread} unread ${unread === 1 ? "reply" : "replies"}`}
+                      >
+                        {unread > 99 ? "99+" : unread}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      {active && (
+        <ChatRoomShell
+          onBack={() => {
+            setActiveId(null);
+            setDraft("");
+            setError("");
+          }}
+          title={staff ? memberDisplayName(active.member) : active.title}
+          subtitle={
+            <>
+              {staff ? active.title : (active.course_title ?? "General progress")}
+              <span className="chat-status-inline"> · {formatRecordDate(active.created_at)}</span>
+            </>
+          }
+          avatar={
+            <ChatAvatar
+              label={staff ? memberDisplayName(active.member) : active.title}
+              icon={staff ? undefined : ClipboardList}
+            />
+          }
+          actions={
+            staff ? (
+              <span className="chat-room-actions">
+                {onEdit && (
+                  <button
+                    type="button"
+                    className="chat-close-button"
+                    aria-label="Edit this report ticket"
+                    onClick={() => onEdit(active)}
+                  >
+                    <Pencil size={15} />
+                    <span>Edit</span>
+                  </button>
+                )}
+                {onDelete && (
+                  <button
+                    type="button"
+                    className="chat-close-button"
+                    aria-label="Delete this report ticket"
+                    onClick={() => onDelete(active)}
+                  >
+                    <Trash2 size={15} />
+                    <span>Delete</span>
+                  </button>
+                )}
+              </span>
+            ) : undefined
+          }
+          composer={
+            <div className="chat-composer-stack">
+              {replyTo && (
+                <ReplyBar
+                  reply={ticketQuote(replyTo, messages.data ?? [], active, staff)}
+                  onCancel={() => setReplyTo(null)}
+                />
+              )}
+              <form className="chat-composer" onSubmit={send}>
+                <AttachmentPicker
+                  scope={{ kind: "report", id: active.id }}
+                  value={attachment}
+                  onChange={setAttachment}
+                  disabled={sending}
+                  allowVideo={staff}
+                />
+                <textarea
+                  ref={inputRef}
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  rows={1}
+                  maxLength={5000}
+                  placeholder={staff ? "Reply to the member" : "Reply to the NGABO team"}
+                  aria-label={staff ? "Reply to the member" : "Reply to the NGABO team"}
+                />
+                <button
+                  type="submit"
+                  disabled={sending || (!draft.trim() && !attachment)}
+                  aria-label="Send message"
+                >
+                  <Send size={18} />
+                </button>
+              </form>
+            </div>
+          }
+        >
+          <div className="chat-bubble is-theirs is-report">
+            <span className="chat-sender">NGABO team</span>
+            <strong className="chat-report-title">{active.title}</strong>
+            <span className="chat-report-meta">
+              {active.performance && (
+                <span className={performanceTagClass(active.performance)}>
+                  {active.performance}
+                </span>
+              )}
+              <span className="chat-row-tag">{active.course_title ?? "General progress"}</span>
+            </span>
+            {active.summary && <p className="chat-report-summary">{active.summary}</p>}
+            {active.body && (
+              <div className="chat-report-body" dangerouslySetInnerHTML={{ __html: active.body }} />
+            )}
+            <time className="chat-time">{chatTime(active.created_at)}</time>
+          </div>
+
+          {messages.isPending ? (
+            <p className="m-auto text-sm text-muted-foreground">Loading replies…</p>
+          ) : messages.isError ? (
+            <p className="m-auto text-sm text-destructive">Could not load the replies.</p>
+          ) : (
+            (messages.data ?? []).map((message, index, list) => {
+              const fromTeam = message.author_role === "admin";
+              const mine = staff ? fromTeam : !fromTeam;
+              const previous = list[index - 1];
+              const newDay =
+                !previous ||
+                new Date(previous.created_at).toDateString() !==
+                  new Date(message.created_at).toDateString();
+              return (
+                <div key={message.id} className="contents">
+                  {newDay && <ChatDay value={message.created_at} />}
+                  <MessageBubble
+                    mine={mine}
+                    sender={
+                      fromTeam ? "NGABO team" : staff ? memberDisplayName(active.member) : undefined
+                    }
+                    body={message.body}
+                    createdAt={message.created_at}
+                    pending={message.pending}
+                    attachment={message}
+                    messageId={message.id}
+                    replyTo={
+                      message.reply_to_id
+                        ? ticketQuote(message, messages.data ?? [], active, staff)
+                        : null
+                    }
+                    onReply={() => startReply(message)}
+                  />
+                </div>
+              );
+            })
+          )}
+          <div ref={endRef} />
+          {error && (
+            <p role="alert" className="chat-banner">
+              {error}
+            </p>
+          )}
+        </ChatRoomShell>
+      )}
+    </>
+  );
+}

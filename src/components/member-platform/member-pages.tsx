@@ -17,6 +17,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+} from "@/components/ui/dialog";
+import { courseFormatLabel } from "@/lib/course-media";
+import { CoursePreview } from "./course-preview";
 import { genderOptions, formatCoursePrice, displayName } from "@/lib/member-platform";
 import type { MemberProfile, PublicQuizQuestion } from "@/lib/member-platform";
 import {
@@ -47,6 +53,11 @@ type CourseListing = {
   currency: string;
   enrolled: boolean;
   checkoutAvailable: boolean;
+  banner_url?: string | null;
+  content_format?: string | null;
+  audio_url?: string | null;
+  video_url?: string | null;
+  body_html?: string | null;
 };
 
 function shortDate(value?: string | null) {
@@ -159,6 +170,7 @@ export function MemberCourses() {
   const [filter, setFilter] = useState<"all" | "joined" | "free" | "paid">("all");
   const [enrollingId, setEnrollingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
+  const [openCourse, setOpenCourse] = useState<CourseListing | null>(null);
   const rows = (query.data ?? []) as CourseListing[];
   const filtered = useMemo(() => rows.filter((course) => {
     const termMatches = `${course.title} ${course.description}`.toLowerCase().includes(search.trim().toLowerCase());
@@ -222,14 +234,31 @@ export function MemberCourses() {
         <div className="mp-card-grid">
           {filtered.map((course) => (
             <article className="mp-learning-card" key={course.id}>
-              <div className="mp-card-top">
-                <span className={`mp-course-flag ${course.enrolled ? "is-joined" : course.price === 0 ? "is-free" : "is-paid"}`}>
-                  {course.enrolled ? <><Check size={12} /> Joined</> : course.price === 0 ? "Free course" : "Paid course"}
+              <button
+                type="button"
+                className="course-card-open"
+                onClick={() => setOpenCourse(course)}
+                aria-label={`Open ${course.title}`}
+              >
+                <span className={`course-card-banner ${course.banner_url ? "" : "is-fallback"}`}>
+                  {course.banner_url ? (
+                    <img src={course.banner_url} alt="" loading="lazy" />
+                  ) : (
+                    <BookOpen size={22} aria-hidden="true" />
+                  )}
                 </span>
-                <span className="mp-price">{formatCoursePrice(course.price, course.currency)}</span>
-              </div>
-              <h3>{course.title}</h3>
-              <p>{course.description || "A practical learning experience created for the NGABO community."}</p>
+                <div className="mp-card-top">
+                  <span className={`mp-course-flag ${course.enrolled ? "is-joined" : course.price === 0 ? "is-free" : "is-paid"}`}>
+                    {course.enrolled ? <><Check size={12} /> Joined</> : course.price === 0 ? "Free course" : "Paid course"}
+                  </span>
+                  <span className="mp-price">{formatCoursePrice(course.price, course.currency)}</span>
+                </div>
+                <h3>{course.title}</h3>
+                <p>{course.description || "A practical learning experience created for the NGABO community."}</p>
+                <span className={`course-format is-${course.content_format ?? "text"}`}>
+                  {courseFormatLabel(course.content_format)}
+                </span>
+              </button>
               <div className="mp-card-bottom">
                 <span className="mp-card-meta">{course.enrolled ? "You have joined this course" : course.price === 0 ? "Open to every approved member" : "Paid checkout is coming soon"}</span>
                 {!course.enrolled && (course.price === 0 ? (
@@ -249,6 +278,32 @@ export function MemberCourses() {
         <Info size={14} />
         <span>Courses marked free can be joined right away. Paid courses stay visible while online checkout is being prepared.</span>
       </p>
+      <Dialog open={Boolean(openCourse)} onOpenChange={(value) => { if (!value) setOpenCourse(null); }}>
+        <DialogContent className="mp-modal-content course-studio-dialog sm:max-w-2xl">
+          {openCourse && (
+            <CoursePreview course={openCourse}>
+              <div className="course-preview-actions">
+                {openCourse.enrolled ? (
+                  <p className="course-preview-note"><Check size={14} /> You have joined this course.</p>
+                ) : openCourse.price === 0 ? (
+                  <Button
+                    size="sm"
+                    className="mp-btn-primary"
+                    disabled={enrollingId === openCourse.id}
+                    onClick={() => void join(openCourse)}
+                  >
+                    {enrollingId === openCourse.id ? "Joining…" : "Join free"}
+                  </Button>
+                ) : (
+                  <Button size="sm" variant="outline" disabled title="Paid checkout is planned but not available yet">
+                    Paid checkout coming soon
+                  </Button>
+                )}
+              </div>
+            </CoursePreview>
+          )}
+        </DialogContent>
+      </Dialog>
     </MemberPageFrame>
   );
 }

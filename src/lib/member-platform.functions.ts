@@ -15,6 +15,7 @@ import {
   type SupportTicket,
 } from '@/lib/member-platform';
 import { sendPlatformEmail, sendSupportTeamEmail } from '@/lib/platform-email';
+import { sanitizeRichText } from '@/lib/credentials';
 
 // Attachment values are written to the message row; a message may be a file alone.
 function attachmentParams(attachment?: { path: string; name: string; mime: string; size: number } | null) {
@@ -495,10 +496,13 @@ export const saveAdminCourse = createServerFn({ method: 'POST' })
   .inputValidator(input => courseSchema.parse(input))
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
-    const { id, ...values } = data;
+    // Lesson notes are written in the editor as HTML and cleaned before they
+    // are stored, so a member only ever renders the tags the editor produces.
+    const { id, body_html, ...values } = data;
+    const course = { ...values, body_html: sanitizeRichText(body_html ?? '') };
     const result = id
-      ? await context.supabase.from('courses').update(values).eq('id', id).select('*').single()
-      : await context.supabase.from('courses').insert({ ...values, created_by: context.userId }).select('*').single();
+      ? await context.supabase.from('courses').update(course).eq('id', id).select('*').single()
+      : await context.supabase.from('courses').insert({ ...course, created_by: context.userId }).select('*').single();
     if (result.error) throw new Error('Could not save course.');
     return result.data;
   });

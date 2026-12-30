@@ -6,6 +6,7 @@ export type ChatGroup = {
   id: string;
   name: string;
   description: string;
+  is_private?: boolean;
   joined: boolean;
   last?: { body: string; attachment_name?: string | null; created_at: string };
   messages?: Array<{ body: string; attachment_name?: string | null; created_at: string; user_id: string }>;
@@ -19,7 +20,7 @@ export const chatGroupsQuery = {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("Sign in again.");
     const [{ data: all, error: a }, { data: mine, error: m }] = await Promise.all([
-      db.from("network_groups").select("id,name,description").eq("is_active", true).order("name"),
+      db.from("network_groups").select("id,name,description,is_private").eq("is_active", true).order("name"),
       db.from("network_group_members").select("group_id").eq("user_id", user.id),
     ]);
     if (a || m) throw a || m;

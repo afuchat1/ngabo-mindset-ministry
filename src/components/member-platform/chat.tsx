@@ -1,102 +1,228 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Link } from "@tanstack/react-router";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Send, UsersRound } from "lucide-react";
+import { Lock, Search, Send, UsersRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { ChatDay, MessageBubble } from "./chat-kit";
+import {
+  ChatAvatar,
+  ChatDay,
+  ChatRoomShell,
+  MessageBubble,
+  ReplyBar,
+  chatTime,
+  groupQuote,
+  groupReply,
+} from "./chat-kit";
 import { AttachmentPicker } from "./chat-attachment";
 import { chatPreviewText, type ChatAttachment, type ChatAttachmentMeta } from "./chat-attachments";
 import { loadChatReads, markChatRead, onChatReadsChange, unreadCount } from "./chat-reads";
 import { chatGroupsQuery } from "./chat-groups.query";
 
 const db = supabase as any;
-type Message = { id: string; user_id: string; body: string; created_at: string; pending?: boolean } & ChatAttachmentMeta;
-
-function shortTime(iso: string) {
-  const d = new Date(iso);
-  const today = new Date();
-  return d.toDateString() === today.toDateString()
-    ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    : d.toLocaleDateString([], { day: "numeric", month: "short" });
-}
+type Message = {
+  id: string;
+  user_id: string;
+  body: string;
+  created_at: string;
+  pending?: boolean;
+  reply_to_id?: string | null;
+} & ChatAttachmentMeta;
 
 export function ChatList() {
   const client = useQueryClient();
   const groups = useQuery(chatGroupsQuery);
   const [me, setMe] = useState<string | null>(null);
   const [reads, setReads] = useState(() => loadChatReads());
+  const [search, setSearch] = useState("");
   useEffect(() => onChatReadsChange(() => setReads(loadChatReads())), []);
-  useEffect(() => { void supabase.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null)); }, []);
+  useEffect(() => {
+    void supabase.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null));
+  }, []);
   async function join(id: string) {
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     if (!user) return;
-    const { error } = await db.from("network_group_members").insert({ group_id: id, user_id: user.id });
-    if (error && error.code !== "23505") { window.alert(error.message); return; }
+    const { error } = await db
+      .from("network_group_members")
+      .insert({ group_id: id, user_id: user.id });
+    if (error && error.code !== "23505") {
+      window.alert(error.message);
+      return;
+    }
     await client.invalidateQueries({ queryKey: ["chat-groups"] });
   }
-  if (groups.isPending) return <ul className="chat-list" aria-busy="true">{[0, 1, 2].map(i => <li key={i} className="chat-row chat-skeleton" />)}</ul>;
-  if (groups.isError) return <p role="alert" className="py-8 text-sm text-destructive">Chats could not be loaded. Refresh and try again.</p>;
-  if (!groups.data.length) return <p className="py-10 text-center text-sm text-muted-foreground">No chats yet. Check back soon.</p>;
+  if (groups.isPending)
+    return (
+      <ul className="chat-list" aria-busy="true">
+        {[0, 1, 2].map((i) => (
+          <li key={i} className="chat-row chat-skeleton" />
+        ))}
+      </ul>
+    );
+  if (groups.isError)
+    return (
+      <p role="alert" className="py-8 text-sm text-destructive">
+        Chats could not be loaded. Refresh and try again.
+      </p>
+    );
+  if (!groups.data.length)
+    return (
+      <p className="py-10 text-center text-sm text-muted-foreground">
+        No chats yet. Check back soon.
+      </p>
+    );
+
+  // A member in many conversations finds one by name, description or last message.
+  const term = search.trim().toLowerCase();
+  const visible = term
+    ? groups.data.filter((g) =>
+        [g.name, g.description, g.last?.body ?? ""].join(" ").toLowerCase().includes(term),
+      )
+    : groups.data;
+
   return (
-    <ul className="chat-list">
-      {groups.data.map(g => {
-        const unread = g.joined ? unreadCount(g.messages ?? [], reads[g.id], me) : 0;
-        return (
-        <li key={g.id}>
-          {g.joined ? (
-            <Link to="/dashboard/network/$groupId" params={{ groupId: g.id }} preload="intent" className={`chat-row ${unread ? "is-unread" : ""}`}>
-              <span className="chat-avatar"><UsersRound size={18} /></span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-baseline justify-between gap-2">
-                  <strong className="truncate">{g.name}</strong>
-                  {g.last && <time className="shrink-0 text-xs text-muted-foreground">{shortTime(g.last.created_at)}</time>}
-                </span>
-                <span className="block truncate text-sm text-muted-foreground">{chatPreviewText(g.last?.body, g.last?.attachment_name) || "No messages yet"}</span>
-              </span>
-              {unread > 0 && <span className="chat-unread-count" aria-label={`${unread} unread ${unread === 1 ? "message" : "messages"}`}>{unread > 99 ? "99+" : unread}</span>}
-            </Link>
-          ) : (
-            <div className="chat-row">
-              <span className="chat-avatar"><UsersRound size={18} /></span>
-              <span className="min-w-0 flex-1">
-                <strong className="block truncate">{g.name}</strong>
-                <span className="block truncate text-sm text-muted-foreground">{g.description || "Group chat"}</span>
-              </span>
-              <button type="button" className="chat-join" onClick={() => void join(g.id)}>Join</button>
-            </div>
-          )}
-        </li>
-        );
-      })}
-    </ul>
+    <>
+      <div className="chat-toolbar">
+        <label className="chat-search">
+          <Search size={16} />
+          <input
+            aria-label="Search chats"
+            placeholder="Search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
+      </div>
+      {!visible.length ? (
+        <p className="py-10 text-center text-sm text-muted-foreground">
+          No chats match “{search}”.
+        </p>
+      ) : (
+        <ul className="chat-list">
+          {visible.map((g) => {
+            const unread = g.joined ? unreadCount(g.messages ?? [], reads[g.id], me) : 0;
+            const name = (
+              <strong>
+                {g.name}
+                {g.is_private && (
+                  <span className="chat-private-tag">
+                    <Lock size={10} />
+                    Private
+                  </span>
+                )}
+              </strong>
+            );
+            return (
+              <li key={g.id}>
+                {g.joined ? (
+                  <Link
+                    to="/dashboard/network/$groupId"
+                    params={{ groupId: g.id }}
+                    preload="intent"
+                    className={`chat-row ${unread ? "is-unread" : ""}`}
+                  >
+                    <ChatAvatar icon={UsersRound} />
+                    <span className="chat-row-main">
+                      <span className="chat-row-top">
+                        {name}
+                        {g.last && <time>{chatTime(g.last.created_at)}</time>}
+                      </span>
+                      <span className="chat-row-preview">
+                        {chatPreviewText(g.last?.body, g.last?.attachment_name) ||
+                          "No messages yet"}
+                      </span>
+                    </span>
+                    {unread > 0 && (
+                      <span
+                        className="chat-unread-count"
+                        aria-label={`${unread} unread ${unread === 1 ? "message" : "messages"}`}
+                      >
+                        {unread > 99 ? "99+" : unread}
+                      </span>
+                    )}
+                  </Link>
+                ) : (
+                  <div className="chat-row">
+                    <ChatAvatar icon={UsersRound} />
+                    <span className="chat-row-main">
+                      <span className="chat-row-top">{name}</span>
+                      <span className="chat-row-preview">{g.description || "Group chat"}</span>
+                    </span>
+                    <button type="button" className="chat-join" onClick={() => void join(g.id)}>
+                      Join
+                    </button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
   );
 }
 
 export function ChatRoom({ groupId }: { groupId: string }) {
   const client = useQueryClient();
+  const navigate = useNavigate();
   const [me, setMe] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [attachment, setAttachment] = useState<ChatAttachment | null>(null);
+  const [replyTo, setReplyTo] = useState<Message | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const key = ["chat-messages", groupId];
   const groups = useQuery(chatGroupsQuery);
-  const group = groups.data?.find(g => g.id === groupId);
+  const group = groups.data?.find((g) => g.id === groupId);
   const messages = useQuery({
     queryKey: key,
     staleTime: 5_000,
     refetchInterval: 8_000,
     queryFn: async (): Promise<Message[]> => {
-      const { data, error } = await db.from("network_group_messages").select("id,user_id,body,created_at,attachment_path,attachment_name,attachment_mime,attachment_size").eq("group_id", groupId).order("created_at", { ascending: false }).limit(150);
+      const { data, error } = await db
+        .from("network_group_messages")
+        .select(
+          "id,user_id,body,created_at,reply_to_id,attachment_path,attachment_name,attachment_mime,attachment_size",
+        )
+        .eq("group_id", groupId)
+        .order("created_at", { ascending: false })
+        .limit(150);
       if (error) throw error;
       return (data ?? []).reverse();
     },
   });
-  useEffect(() => { void supabase.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null)); }, []);
   useEffect(() => {
-    const ch = supabase.channel("chat-" + groupId).on("postgres_changes", { event: "INSERT", schema: "public", table: "network_group_messages", filter: "group_id=eq." + groupId }, () => void client.invalidateQueries({ queryKey: key })).subscribe();
-    return () => { void supabase.removeChannel(ch); };
+    void supabase.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null));
+  }, []);
+  useEffect(() => {
+    const ch = supabase
+      .channel("chat-" + groupId)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "network_group_messages",
+          filter: "group_id=eq." + groupId,
+        },
+        () => void client.invalidateQueries({ queryKey: key }),
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(ch);
+    };
   }, [groupId, client]);
-  useLayoutEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [messages.data?.length]);
+  useLayoutEffect(() => {
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, [messages.data?.length]);
 
   // Reading the room clears its unread count for this browser.
   const latestMessageAt = messages.data?.[messages.data.length - 1]?.created_at;
@@ -109,21 +235,46 @@ export function ChatRoom({ groupId }: { groupId: string }) {
     const body = draft.trim();
     if (!me || (!body && !attachment)) return;
     const files = attachment;
+    const answered = replyTo;
     setDraft("");
     setAttachment(null);
+    setReplyTo(null);
     const temp: Message = {
-      id: "tmp-" + Date.now(), user_id: me, body, created_at: new Date().toISOString(), pending: true,
-      ...(files ? { attachment_path: files.path, attachment_name: files.name, attachment_mime: files.mime, attachment_size: files.size } : {}),
+      id: "tmp-" + Date.now(),
+      user_id: me,
+      body,
+      created_at: new Date().toISOString(),
+      pending: true,
+      reply_to_id: answered?.id ?? null,
+      ...(files
+        ? {
+            attachment_path: files.path,
+            attachment_name: files.name,
+            attachment_mime: files.mime,
+            attachment_size: files.size,
+          }
+        : {}),
     };
-    client.setQueryData<Message[]>(key, old => [...(old ?? []), temp]);
+    client.setQueryData<Message[]>(key, (old) => [...(old ?? []), temp]);
     const { error } = await db.from("network_group_messages").insert({
-      group_id: groupId, user_id: me, body,
-      ...(files ? { attachment_path: files.path, attachment_name: files.name, attachment_mime: files.mime, attachment_size: files.size } : {}),
+      group_id: groupId,
+      user_id: me,
+      body,
+      reply_to_id: answered?.id ?? null,
+      ...(files
+        ? {
+            attachment_path: files.path,
+            attachment_name: files.name,
+            attachment_mime: files.mime,
+            attachment_size: files.size,
+          }
+        : {}),
     });
     if (error) {
-      client.setQueryData<Message[]>(key, old => (old ?? []).filter(m => m.id !== temp.id));
+      client.setQueryData<Message[]>(key, (old) => (old ?? []).filter((m) => m.id !== temp.id));
       setDraft(body);
       setAttachment(files);
+      setReplyTo(answered);
       window.alert(error.message);
       return;
     }
@@ -131,50 +282,86 @@ export function ChatRoom({ groupId }: { groupId: string }) {
     void client.invalidateQueries({ queryKey: ["chat-groups"] });
   }
   function onKey(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); }
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      void send();
+    }
+  }
+  function startReply(message: Message) {
+    setReplyTo(message);
+    window.setTimeout(() => inputRef.current?.focus(), 0);
   }
 
   const list = messages.data ?? [];
   return (
-    <div className="chat-room">
-      <header className="chat-room-head">
-        <Link to="/dashboard/network" className="chat-back" aria-label="Back to chats"><ArrowLeft size={20} /></Link>
-        <span className="chat-avatar"><UsersRound size={18} /></span>
-        <div className="min-w-0">
-          <h1 className="truncate text-base font-bold">{group?.name ?? "Chat"}</h1>
-          <p className="truncate text-xs text-muted-foreground">{group?.description || "Group chat"}</p>
+    <ChatRoomShell
+      onBack={() => {
+        void navigate({ to: "/dashboard/network" });
+      }}
+      title={group?.name ?? "Chat"}
+      subtitle={group?.description || "Group chat"}
+      avatar={<ChatAvatar icon={UsersRound} />}
+      composer={
+        <div className="chat-composer-stack">
+          {replyTo && (
+            <ReplyBar reply={groupQuote(replyTo, me)} onCancel={() => setReplyTo(null)} />
+          )}
+          <form className="chat-composer" onSubmit={send}>
+            <AttachmentPicker
+              scope={{ kind: "group", id: groupId }}
+              value={attachment}
+              onChange={setAttachment}
+            />
+            <textarea
+              ref={inputRef}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={onKey}
+              rows={1}
+              maxLength={3000}
+              placeholder={replyTo ? "Reply to this message" : "Message"}
+              aria-label="Message"
+            />
+            <button type="submit" disabled={!draft.trim() && !attachment} aria-label="Send message">
+              <Send size={18} />
+            </button>
+          </form>
         </div>
-      </header>
-      <div className="chat-scroll" aria-live="polite">
-        {messages.isPending ? <p className="m-auto text-sm text-muted-foreground">Loading…</p>
-          : messages.isError ? <p className="m-auto text-sm text-destructive">Could not load messages.</p>
-          : !list.length ? <p className="m-auto text-sm text-muted-foreground">Say hello to start the conversation.</p>
-          : list.map((m, i) => {
-            const mine = m.user_id === me;
-            const prev = list[i - 1];
-            const grouped = prev && prev.user_id === m.user_id;
-            const newDay = !prev || new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString();
-            return (
-              <div key={m.id} className="contents">
-                {newDay && <ChatDay value={m.created_at} />}
-                <MessageBubble
-                  mine={mine}
-                  sender={!mine && !(grouped && !newDay) ? "Member" : undefined}
-                  body={m.body}
-                  createdAt={m.created_at}
-                  pending={m.pending}
-                  attachment={m}
-                />
-              </div>
-            );
-          })}
-        <div ref={endRef} />
-      </div>
-      <form onSubmit={send} className="chat-composer">
-        <AttachmentPicker scope={{ kind: "group", id: groupId }} value={attachment} onChange={setAttachment} />
-        <textarea value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={onKey} rows={1} maxLength={3000} placeholder="Message" aria-label="Message" />
-        <button type="submit" disabled={!draft.trim() && !attachment} aria-label="Send message"><Send size={18} /></button>
-      </form>
-    </div>
+      }
+    >
+      {messages.isPending ? (
+        <p className="m-auto text-sm text-muted-foreground">Loading…</p>
+      ) : messages.isError ? (
+        <p className="m-auto text-sm text-destructive">Could not load messages.</p>
+      ) : !list.length ? (
+        <p className="m-auto text-sm text-muted-foreground">Say hello to start the conversation.</p>
+      ) : (
+        list.map((m, i) => {
+          const mine = m.user_id === me;
+          const prev = list[i - 1];
+          const grouped = prev && prev.user_id === m.user_id;
+          const newDay =
+            !prev ||
+            new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString();
+          return (
+            <div key={m.id} className="contents">
+              {newDay && <ChatDay value={m.created_at} />}
+              <MessageBubble
+                mine={mine}
+                sender={!mine && !(grouped && !newDay) ? "Member" : undefined}
+                body={m.body}
+                createdAt={m.created_at}
+                pending={m.pending}
+                attachment={m}
+                messageId={m.id}
+                replyTo={m.reply_to_id ? groupReply(m, list, me) : null}
+                onReply={() => startReply(m)}
+              />
+            </div>
+          );
+        })
+      )}
+      <div ref={endRef} />
+    </ChatRoomShell>
   );
 }
