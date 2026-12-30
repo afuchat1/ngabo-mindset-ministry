@@ -4,6 +4,8 @@ import { ArrowLeft, ExternalLink, Lock, Search, Send, UsersRound, X } from "luci
 import { supabase } from "@/integrations/supabase/client";
 import { loadChatReads, markChatRead, onChatReadsChange, unreadCount } from "./chat-reads";
 import { AttachmentPicker, MessageAttachment } from "./chat-attachment";
+import { ChatVideoPreview } from "./chat-video";
+import { videoLink } from "@/lib/video-links";
 import { chatPreviewText, type ChatAttachment, type ChatAttachmentMeta } from "./chat-attachments";
 import { SwipeToReply } from "./swipe-to-reply";
 import { LetterShareCard } from "./letter-share-card";
@@ -38,22 +40,14 @@ export function splitMessageLinks(text: string): TextPart[] {
   return parts;
 }
 
-function youtubeId(href: string) {
-  const match = href.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
-  return match?.[1] ?? null;
-}
-
 function LinkPreview({ href }: { href: string }) {
   let host = href;
   try { host = new URL(href).hostname.replace(/^www\./, ""); } catch { /* keep the raw href */ }
-  const videoId = youtubeId(href);
   return (
     <a className="chat-preview" href={href} target="_blank" rel="noopener noreferrer nofollow">
-      {videoId
-        ? <img className="chat-preview-thumb" src={`https://img.youtube.com/vi/${videoId}/hqdefault.jpg`} alt="" loading="lazy" />
-        : <img className="chat-preview-favicon" src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`} alt="" loading="lazy" />}
+      <img className="chat-preview-favicon" src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`} alt="" loading="lazy" />
       <span className="chat-preview-text">
-        <strong>{videoId ? "YouTube video" : host}</strong>
+        <strong>{host}</strong>
         <span>{href.replace(/^https?:\/\//, "")}</span>
       </span>
       <ExternalLink size={14} className="chat-preview-open" aria-hidden="true" />
@@ -71,7 +65,9 @@ export function ChatText({ body }: { body: string }) {
           ? <a key={index} className="chat-link" href={part.href} target="_blank" rel="noopener noreferrer nofollow">{part.text}</a>
           : <span key={index}>{part.text}</span>)}
       </span>
-      {firstLink && <LinkPreview href={firstLink} />}
+      {firstLink && (videoLink(firstLink)
+        ? <ChatVideoPreview href={firstLink} />
+        : <LinkPreview href={firstLink} />)}
     </span>
   );
 }

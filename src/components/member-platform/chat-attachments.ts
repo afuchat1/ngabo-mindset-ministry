@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { isHostedFileUrl, uploadImageToAfuCloud } from "@/lib/afucloud";
 import { parseLetterShareToken } from "@/lib/letter-shares";
 import { parseCourseShareToken } from "@/lib/course-shares";
+import { videoMessageLabel } from "@/lib/video-links";
 
 export const CHAT_ATTACHMENT_BUCKET = "chat-attachments";
 export const MAX_CHAT_ATTACHMENT_BYTES = 10 * 1024 * 1024;
@@ -37,7 +38,7 @@ export function chatPreviewText(body?: string | null, attachmentName?: string | 
   if (parseLetterShareToken(body)) return "📄 Shared letter";
   if (parseCourseShareToken(body)) return "📚 Shared course";
   const text = body?.trim();
-  if (text) return text;
+  if (text) return videoMessageLabel(text) ?? text;
   return attachmentName ? `📎 ${attachmentName}` : "";
 }
 

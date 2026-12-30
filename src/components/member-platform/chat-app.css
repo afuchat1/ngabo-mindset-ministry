@@ -87,6 +87,31 @@
 .chat-preview-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .72rem; opacity: .85; }
 .chat-preview-open { flex: none; opacity: .7; }
 
+/* A pasted video link: poster that plays in place, or a card that opens TikTok */
+/* A definite width keeps the player the same size as its poster inside a bubble
+   that sizes itself to its text. */
+.chat-video { display: block; width: min(320px, 68vw); margin-top: 8px; border-radius: 12px; overflow: hidden; background: #0b0b0b; }
+.chat-video.is-file { width: min(320px, 68vw); aspect-ratio: 16 / 9; background: #000; }
+/* No object-fit on the frame: it would rescale the player inside the iframe. */
+.chat-video-frame { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
+.chat-video-poster img,
+.chat-video-poster-blank { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; object-fit: cover; }
+.chat-video-poster { position: relative; display: block; width: 100%; margin: 0; padding: 0; border: 0; background: #0b0b0b; cursor: pointer; }
+.chat-video-poster-blank { background: linear-gradient(135deg, #1f2937, #4b5563); }
+.chat-video-play { position: absolute; top: 50%; left: 50%; display: grid; width: 48px; height: 48px; place-items: center; border-radius: 999px; background: rgba(15, 15, 15, .68); color: #fff; transform: translate(-50%, -50%); transition: background .15s; }
+.chat-video-play svg { margin-left: 2px; fill: currentColor; }
+.chat-video-poster:hover .chat-video-play,
+.chat-video-poster:focus-visible .chat-video-play { background: var(--primary); }
+.chat-video-poster:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.chat-video-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--background); padding: 6px 10px; font-size: .72rem; }
+.chat-video-bar strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.chat-video-bar a { flex: none; color: var(--primary); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.chat-bubble.is-mine .chat-video-bar { background: color-mix(in oklab, var(--primary-foreground) 14%, transparent); color: var(--primary-foreground); }
+.chat-bubble.is-mine .chat-video-bar a { color: var(--primary-foreground); }
+.chat-video-external { display: flex; align-items: center; gap: 10px; max-width: 320px; margin-top: 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--background); padding: 8px 10px; color: var(--foreground); text-decoration: none; }
+.chat-bubble.is-mine .chat-video-external { border-color: color-mix(in oklab, var(--primary-foreground) 32%, transparent); background: color-mix(in oklab, var(--primary-foreground) 14%, transparent); color: var(--primary-foreground); }
+.chat-video-external-icon { display: grid; width: 34px; height: 34px; flex: none; place-items: center; border-radius: 10px; background: #0b0b0b; color: #fff; }
+
 /* Attachments */
 .chat-attach { position: relative; flex: none; }
 .chat-attach-button { display: grid; width: 38px; height: 38px; flex: none; place-items: center; border-radius: 999px; color: var(--muted-foreground); }
