@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { FileText, Loader2, Paperclip, X } from "lucide-react";
 import {
   CHAT_ATTACHMENT_ACCEPT,
+  VIDEO_UPLOAD_COMING_SOON,
   formatAttachmentSize,
   isImageAttachment,
   uploadChatAttachment,
@@ -79,6 +80,7 @@ export function AttachmentPicker({
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
 
   // The local preview of the chosen image lives only as long as the chip does.
@@ -93,6 +95,7 @@ export function AttachmentPicker({
     if (!file) return;
     setBusy(true);
     setError("");
+    setNotice("");
     const objectUrl = file.type.startsWith("image/") ? URL.createObjectURL(file) : null;
     try {
       const uploaded = await uploadChatAttachment(file, scope);
@@ -100,7 +103,10 @@ export function AttachmentPicker({
       onChange(uploaded);
     } catch (err) {
       if (objectUrl) URL.revokeObjectURL(objectUrl);
-      setError(err instanceof Error ? err.message : "Could not upload this file.");
+      const message = err instanceof Error ? err.message : "Could not upload this file.";
+      // A video is a coming-soon notice, not a failure.
+      if (message === VIDEO_UPLOAD_COMING_SOON) setNotice(message);
+      else setError(message);
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -110,6 +116,7 @@ export function AttachmentPicker({
   function clear() {
     setPreview(null);
     setError("");
+    setNotice("");
     onChange(null);
   }
 
@@ -132,7 +139,7 @@ export function AttachmentPicker({
         type="button"
         className="chat-attach-button"
         aria-label="Attach a file"
-        title="Attach a file"
+        title="Attach a file · video upload coming soon"
         disabled={disabled || busy}
         onClick={() => inputRef.current?.click()}
       >
@@ -169,6 +176,12 @@ export function AttachmentPicker({
       {error && (
         <span role="alert" className="chat-attach-chip is-error">
           {error}
+        </span>
+      )}
+
+      {notice && (
+        <span role="status" className="chat-attach-chip is-notice">
+          {notice}
         </span>
       )}
     </div>

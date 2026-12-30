@@ -2,9 +2,18 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ClipboardList, Pencil, Plus, Search, Send, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { ChatAvatar, ChatDay, ChatRoomShell, MessageBubble, chatTime } from "./chat-kit";
+import {
+  ChatAvatar,
+  ChatDay,
+  ChatRoomShell,
+  MessageBubble,
+  ReplyBar,
+  chatTime,
+  type ChatReply,
+} from "./chat-kit";
 import { loadChatReads, markChatRead, onChatReadsChange, unreadCount } from "./chat-reads";
-import { chatPreviewText } from "./chat-attachments";
+import { AttachmentPicker } from "./chat-attachment";
+import { chatPreviewText, type ChatAttachment, type ChatAttachmentMeta } from "./chat-attachments";
 import {
   formatRecordDate,
   memberDisplayName,
@@ -28,13 +37,17 @@ export type ReportTicketMessage = {
   author_role: "admin" | "member";
   body: string;
   created_at: string;
+  reply_to_id?: string | null;
   pending?: boolean;
-};
+} & ChatAttachmentMeta;
 
 type PreviewRow = Pick<
   ReportTicketMessage,
-  "report_id" | "author_id" | "author_role" | "body" | "created_at"
+  "report_id" | "author_id" | "author_role" | "body" | "created_at" | "attachment_name"
 >;
+
+const messageColumns =
+  "id,report_id,author_id,author_role,body,created_at,reply_to_id,attachment_path,attachment_name,attachment_mime,attachment_size";
 
 // Performance is the first thing an administrator scans for, so the badge is
 // tinted the same way as the member-side record cards.
@@ -62,6 +75,27 @@ function plainText(html?: string | null) {
     .trim();
 }
 
+/** The message a reply answers, attributed the way the bubbles are. */
+function ticketQuote(
+  message: ReportTicketMessage,
+  conversation: ReportTicketMessage[],
+  ticket: ReportTicket,
+  staff: boolean,
+): ChatReply {
+  const name = (role: "admin" | "member") =>
+    role === "admin" ? "NGABO team" : staff ? memberDisplayName(ticket.member) : "You";
+  const original = conversation.find((item) => item.id === message.reply_to_id);
+  if (!original) {
+    return { id: message.reply_to_id ?? "", author: name("member"), body: "", missing: true };
+  }
+  return {
+    id: original.id,
+    author: name(original.author_role),
+    body: original.body,
+    attachmentName: original.attachment_name,
+  };
+}
+
 /** The replies on one ticket, refreshed while the thread is open. */
 function useReportMessages(ticketId: string | null) {
   const key = useMemo(() => ["report-ticket-messages", ticketId ?? ""], [ticketId]);
@@ -73,7 +107,7 @@ function useReportMessages(ticketId: string | null) {
     queryFn: async (): Promise<ReportTicketMessage[]> => {
       const { data, error } = await db
         .from("course_report_messages")
-        .select("id,report_id,author_id,author_role,body,created_at")
+        .select(messageColumns)
         .eq("report_id", ticketId)
         .order("created_at", { ascending: true })
         .limit(300);
@@ -100,7 +134,7 @@ function useTicketPreviews(idsKey: string) {
       if (!ids.length) return { last, all };
       const { data, error } = await db
         .from("course_report_messages")
-        .select("report_id,author_id,author_role,body,created_at")
+        .select("report_id,author_id,author_role,body,created_at,attachment_name")
         .in("report_id", ids)
         .order("created_at", { ascending: false })
         .limit(500);
@@ -143,6 +177,8 @@ export function ReportTicketWorkspace({
   const [search, setSearch] = useState("");
   const [performance, setPerformance] = useState("");
   const [draft, setDraft] = useState("");
+  const [attachment, setAttachment] = useState<ChatAttachment | null>(null);
+  const [replyTo, setReplyTo] = useState<ReportTicketMessage | null>(null);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   const [reads, setReads] = useState(() => loadChatReads());
@@ -186,15 +222,34 @@ export function ReportTicketWorkspace({
   function open(ticket: ReportTicket) {
     setActiveId(ticket.id);
     setDraft("");
+    setAttachment(null);
+    setReplyTo(null);
     setError("");
+  }
+
+  function startReply(message: ReportTicketMessage) {
+    setReplyTo(message);
+    window.setTimeout(() => inputRef.current?.focus(), 0);
   }
 
   async function send(event: FormEvent) {
     event.preventDefault();
     const body = draft.trim();
-    if (!active || !me || !body) return;
+    if (!active || !me || (!body && !attachment)) return;
     const role = staff ? "admin" : "member";
+    const file = attachment;
+    const answered = replyTo;
+    const fileMeta = file
+      ? {
+          attachment_path: file.path,
+          attachment_name: file.name,
+          attachment_mime: file.mime,
+          attachment_size: file.size,
+        }
+      : {};
     setDraft("");
+    setAttachment(null);
+    setReplyTo(null);
     setError("");
     setSending(true);
     const temp: ReportTicketMessage = {
@@ -204,18 +259,27 @@ export function ReportTicketWorkspace({
       author_role: role,
       body,
       created_at: new Date().toISOString(),
+      reply_to_id: answered?.id ?? null,
+      ...fileMeta,
       pending: true,
     };
     client.setQueryData<ReportTicketMessage[]>(messagesKey, (old) => [...(old ?? []), temp]);
-    const { error: failure } = await db
-      .from("course_report_messages")
-      .insert({ report_id: active.id, author_id: me, author_role: role, body });
+    const { error: failure } = await db.from("course_report_messages").insert({
+      report_id: active.id,
+      author_id: me,
+      author_role: role,
+      body,
+      reply_to_id: answered?.id ?? null,
+      ...fileMeta,
+    });
     setSending(false);
     if (failure) {
       client.setQueryData<ReportTicketMessage[]>(messagesKey, (old) =>
         (old ?? []).filter((message) => message.id !== temp.id),
       );
       setDraft(body);
+      setAttachment(file);
+      setReplyTo(answered);
       setError(
         /course_report_messages|schema cache|does not exist/i.test(failure.message)
           ? "Replies need the newest database migration applied."
@@ -251,7 +315,7 @@ export function ReportTicketWorkspace({
     const last = previews.data?.last[ticket.id];
     if (last) {
       const mine = last.author_role === (staff ? "admin" : "member");
-      return `${mine ? "You: " : staff ? "" : "NGABO team: "}${chatPreviewText(last.body)}`;
+      return `${mine ? "You: " : staff ? "" : "NGABO team: "}${chatPreviewText(last.body, last.attachment_name)}`;
     }
     return staff
       ? [ticket.title, ticket.summary].filter(Boolean).join(" · ")
@@ -422,20 +486,38 @@ export function ReportTicketWorkspace({
             ) : undefined
           }
           composer={
-            <form className="chat-composer" onSubmit={send}>
-              <textarea
-                ref={inputRef}
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                rows={1}
-                maxLength={5000}
-                placeholder={staff ? "Reply to the member" : "Reply to the NGABO team"}
-                aria-label={staff ? "Reply to the member" : "Reply to the NGABO team"}
-              />
-              <button type="submit" disabled={sending || !draft.trim()} aria-label="Send message">
-                <Send size={18} />
-              </button>
-            </form>
+            <div className="chat-composer-stack">
+              {replyTo && (
+                <ReplyBar
+                  reply={ticketQuote(replyTo, messages.data ?? [], active, staff)}
+                  onCancel={() => setReplyTo(null)}
+                />
+              )}
+              <form className="chat-composer" onSubmit={send}>
+                <AttachmentPicker
+                  scope={{ kind: "report", id: active.id }}
+                  value={attachment}
+                  onChange={setAttachment}
+                  disabled={sending}
+                />
+                <textarea
+                  ref={inputRef}
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  rows={1}
+                  maxLength={5000}
+                  placeholder={staff ? "Reply to the member" : "Reply to the NGABO team"}
+                  aria-label={staff ? "Reply to the member" : "Reply to the NGABO team"}
+                />
+                <button
+                  type="submit"
+                  disabled={sending || (!draft.trim() && !attachment)}
+                  aria-label="Send message"
+                >
+                  <Send size={18} />
+                </button>
+              </form>
+            </div>
           }
         >
           <div className="chat-bubble is-theirs is-report">
@@ -480,7 +562,14 @@ export function ReportTicketWorkspace({
                     body={message.body}
                     createdAt={message.created_at}
                     pending={message.pending}
+                    attachment={message}
                     messageId={message.id}
+                    replyTo={
+                      message.reply_to_id
+                        ? ticketQuote(message, messages.data ?? [], active, staff)
+                        : null
+                    }
+                    onReply={() => startReply(message)}
                   />
                 </div>
               );

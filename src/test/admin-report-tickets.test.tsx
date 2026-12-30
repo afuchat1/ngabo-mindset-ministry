@@ -195,6 +195,7 @@ describe("Report tickets as conversations", () => {
         author_id: "admin-1",
         author_role: "admin",
         body: "Keep going, Alice.",
+        reply_to_id: null,
       }),
     );
   });

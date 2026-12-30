@@ -18,7 +18,10 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
-import { uploadChatAttachment } from "@/components/member-platform/chat-attachments";
+import {
+  VIDEO_UPLOAD_COMING_SOON,
+  uploadChatAttachment,
+} from "@/components/member-platform/chat-attachments";
 
 const scope = { kind: "group", id: "group-1" } as const;
 
@@ -46,5 +49,20 @@ describe("chat attachment uploads", () => {
     expect(api.upload).toHaveBeenCalled();
     expect(attachment.path.startsWith("group/group-1/")).toBe(true);
     expect(attachment.path.endsWith("report.pdf")).toBe(true);
+  });
+
+  it("keeps a report ticket file in that ticket's folder", async () => {
+    const file = new File([new Uint8Array([1, 2, 3])], "progress.pdf", { type: "application/pdf" });
+    const attachment = await uploadChatAttachment(file, { kind: "report", id: "r1" });
+
+    expect(attachment.path.startsWith("report/r1/")).toBe(true);
+  });
+
+  it("holds video upload back until the cloud takes videos", async () => {
+    const file = new File([new Uint8Array([1, 2, 3])], "teaching.mp4", { type: "video/mp4" });
+
+    await expect(uploadChatAttachment(file, scope)).rejects.toThrow(VIDEO_UPLOAD_COMING_SOON);
+    expect(api.uploadImage).not.toHaveBeenCalled();
+    expect(api.upload).not.toHaveBeenCalled();
   });
 });

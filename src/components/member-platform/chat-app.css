@@ -123,6 +123,7 @@
 .chat-attach-row .chat-attach-chip { position: static; box-shadow: none; }
 .chat-attach-hint { font-size: .76rem; color: var(--muted-foreground); }
 .chat-attach-chip { position: absolute; bottom: calc(100% + 10px); left: 0; z-index: 3; display: flex; width: max-content; max-width: min(280px, 76vw); align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--background); padding: 6px 8px; box-shadow: 0 8px 22px rgba(36, 35, 33, .16); }
+.chat-attach-chip.is-notice { border-color: var(--primary); padding: 8px 10px; color: var(--foreground); font-size: .78rem; line-height: 1.35; white-space: normal; }
 .chat-attach-chip.is-error { border-color: var(--destructive); padding: 8px 10px; color: var(--destructive); font-size: .76rem; }
 .chat-attach-chip-thumb { width: 34px; height: 34px; flex: none; border-radius: 8px; object-fit: cover; }
 .chat-attach-chip-icon { flex: none; color: var(--muted-foreground); }

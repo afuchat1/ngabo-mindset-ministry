@@ -60,6 +60,8 @@ it("opens the report and lets the member answer the team in the same thread", as
   const room = screen.getByRole("dialog");
   expect(within(room).getByText("Strong work on the quizzes.")).toBeInTheDocument();
   expect(within(room).getByText("Excellent")).toBeInTheDocument();
+  // A report ticket is a chat like the others: it carries files too.
+  expect(within(room).getByRole("button", { name: "Attach a file" })).toBeInTheDocument();
 
   fireEvent.change(within(room).getByLabelText("Reply to the NGABO team"), {
     target: { value: "Thank you, team." },
@@ -72,6 +74,7 @@ it("opens the report and lets the member answer the team in the same thread", as
       author_id: "member-1",
       author_role: "member",
       body: "Thank you, team.",
+      reply_to_id: null,
     }),
   );
 });
