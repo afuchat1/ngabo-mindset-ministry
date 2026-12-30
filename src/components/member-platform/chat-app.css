@@ -140,6 +140,21 @@
 .chat-picker-row strong { display: block; font-size: .82rem; }
 .chat-picker-row span span { display: block; font-size: .72rem; color: var(--muted-foreground); }
 
+/* A report ticket opens its thread with the report itself as the first message. */
+.chat-bubble.is-report { display: block; align-self: flex-start; max-width: min(100%, 680px); }
+.chat-report-title { display: block; margin: 2px 0 6px; font-size: .95rem; font-weight: 800; }
+.chat-report-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+.chat-report-summary { margin: 0 0 6px; font-size: .9rem; font-weight: 600; }
+.chat-report-body { font-size: .9rem; line-height: 1.5; overflow-wrap: anywhere; }
+.chat-report-body :is(p, ul, ol, blockquote, figure) { margin: 0 0 .55em; }
+.chat-report-body :is(ul, ol) { padding-left: 1.1em; }
+.chat-report-body :is(h1, h2, h3, h4) { margin: 0 0 .35em; font-size: .95rem; font-weight: 800; }
+.chat-report-body :is(img, video) { max-width: 100%; height: auto; border-radius: 10px; }
+.chat-report-body a { color: inherit; text-decoration: underline; }
+.chat-report-body > :last-child { margin-bottom: 0; }
+.chat-room-actions { display: flex; flex: none; align-items: center; gap: 6px; }
+.chat-toolbar .mp-select.chat-filter { width: auto; max-width: 46%; min-height: 42px; flex: none; border-radius: 999px; font-size: .8rem; }
+
 .chat-status-inline { display: none; }
 
 @media (max-width: 520px) {

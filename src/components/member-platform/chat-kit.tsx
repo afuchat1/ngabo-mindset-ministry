@@ -270,7 +270,7 @@ const groupsKey = ["chat-kit-groups"];
 
 // Group messages carry a user id rather than a name, so a quote is attributed the
 // same way the bubbles are.
-function groupQuote(message: NetworkMessage, viewer: string | null): ChatReply {
+export function groupQuote(message: NetworkMessage, viewer: string | null): ChatReply {
   return {
     id: message.id,
     author: message.user_id === viewer ? "You" : "Member",
@@ -280,7 +280,7 @@ function groupQuote(message: NetworkMessage, viewer: string | null): ChatReply {
 }
 
 /** The quote shown on a message that answers another one. */
-function groupReply(
+export function groupReply(
   message: NetworkMessage,
   conversation: NetworkMessage[],
   viewer: string | null,

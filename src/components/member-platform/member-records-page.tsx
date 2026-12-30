@@ -3,6 +3,7 @@ import { Award, Download, Mail, Newspaper, ClipboardList, Search, X } from "luci
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, LoadingState, MemberWorkspace } from "./shared";
 import { useMemberRecords } from "./use-credentials";
+import { ReportTicketWorkspace } from "./report-ticket-chat";
 import {
   downloadCertificate,
   formatRecordDate,
@@ -29,17 +30,6 @@ export function MemberRecords() {
   const plain = (html: string) => html.replace(/<[^>]+>/g, " ");
   const matches = (parts: Array<string | null | undefined>) =>
     parts.filter(Boolean).join(" ").toLowerCase().includes(term);
-  const visibleReports = !term
-    ? reports
-    : reports.filter((report) =>
-        matches([
-          report.title,
-          report.course_title,
-          report.summary,
-          report.performance,
-          plain(report.body ?? ""),
-        ]),
-      );
   const certificateList = certificates as Certificate[];
   const visibleCertificates = !term
     ? certificateList
@@ -59,7 +49,7 @@ export function MemberRecords() {
       );
 
   const tabs: Array<{ key: Tab; label: string; icon: typeof ClipboardList; count: number }> = [
-    { key: "reports", label: "Reports", icon: ClipboardList, count: reports.length },
+    { key: "reports", label: "Report tickets", icon: ClipboardList, count: reports.length },
     { key: "certificates", label: "Certificates", icon: Award, count: certificates.length },
     { key: "newsletters", label: "Newsletters", icon: Newspaper, count: newsletters.length },
   ];
@@ -93,26 +83,23 @@ export function MemberRecords() {
         ))}
       </nav>
 
-      {(tab === "reports"
-        ? reports.length
-        : tab === "certificates"
-          ? certificates.length
-          : newsletters.length) > 0 && (
-        <label className="mp-members-search">
-          <Search size={16} />
-          <input
-            aria-label="Search your records"
-            placeholder="Search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          {search && (
-            <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
-              <X size={14} />
-            </button>
-          )}
-        </label>
-      )}
+      {tab !== "reports" &&
+        (tab === "certificates" ? certificates.length : newsletters.length) > 0 && (
+          <label className="mp-members-search">
+            <Search size={16} />
+            <input
+              aria-label="Search your records"
+              placeholder="Search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+            {search && (
+              <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
+                <X size={14} />
+              </button>
+            )}
+          </label>
+        )}
 
       {query.isPending ? (
         <LoadingState label="Loading your records" />
@@ -122,40 +109,7 @@ export function MemberRecords() {
           onRetry={() => void query.refetch()}
         />
       ) : tab === "reports" ? (
-        !reports.length ? (
-          <EmptyState
-            icon={ClipboardList}
-            title="No reports yet"
-            detail="When you complete a course, the NGABO team writes a report ticket for you here."
-          />
-        ) : !visibleReports.length ? (
-          <p className="ng-cred-empty">No report tickets match “{search}”.</p>
-        ) : (
-          <div className="ng-cred-list">
-            {visibleReports.map((report) => (
-              <article className="ng-cred-card" key={report.id}>
-                <div className="ng-cred-top">
-                  <div>
-                    <h3 className="ng-cred-title" style={{ marginTop: 0 }}>
-                      {report.title}
-                    </h3>
-                    <p className="ng-cred-sub">
-                      {report.course_title ?? "General progress"} ·{" "}
-                      {formatRecordDate(report.created_at)}
-                    </p>
-                  </div>
-                  {report.performance && (
-                    <span className="ng-cred-tag accent">{report.performance}</span>
-                  )}
-                </div>
-                {report.summary && <p className="ng-cred-note">{report.summary}</p>}
-                {report.body && (
-                  <div className="ng-cred-text" dangerouslySetInnerHTML={{ __html: report.body }} />
-                )}
-              </article>
-            ))}
-          </div>
-        )
+        <ReportTicketWorkspace viewer="member" tickets={reports} />
       ) : tab === "certificates" ? (
         !certificates.length ? (
           <EmptyState
