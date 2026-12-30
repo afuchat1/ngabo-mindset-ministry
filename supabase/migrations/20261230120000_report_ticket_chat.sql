@@ -51,3 +51,5 @@ with check (
   and author_id = (select auth.uid())
   and public.has_role((select auth.uid()), 'admin'::public.app_role)
 );
+
+grant select, insert on public.course_report_messages to authenticated;
