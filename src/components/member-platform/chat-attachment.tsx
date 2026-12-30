@@ -3,8 +3,10 @@ import { FileText, Loader2, Paperclip, X } from "lucide-react";
 import {
   CHAT_ATTACHMENT_ACCEPT,
   VIDEO_UPLOAD_COMING_SOON,
+  VIDEO_UPLOAD_UNAVAILABLE,
   formatAttachmentSize,
   isImageAttachment,
+  isVideoAttachment,
   uploadChatAttachment,
   useChatAttachmentUrl,
   type ChatAttachment,
@@ -43,6 +45,21 @@ export function MessageAttachment({ attachment }: { attachment: ChatAttachmentMe
     );
   }
 
+  if (isVideoAttachment(meta)) {
+    return (
+      <figure className="chat-attachment-video">
+        {url ? (
+          <video src={url} controls playsInline preload="metadata" aria-label={label} />
+        ) : (
+          <span className="chat-attachment-loading">
+            {isError ? <FileText size={16} /> : <Loader2 size={16} className="animate-spin" />}
+          </span>
+        )}
+        <figcaption>{isError ? "Could not open this video" : label}</figcaption>
+      </figure>
+    );
+  }
+
   return (
     <a
       className="chat-attachment-file"
@@ -71,11 +88,14 @@ export function AttachmentPicker({
   value,
   onChange,
   disabled = false,
+  allowVideo = false,
 }: {
   scope: ChatAttachmentScope;
   value: ChatAttachment | null;
   onChange: (attachment: ChatAttachment | null) => void;
   disabled?: boolean | undefined;
+  /** Administrators may upload videos; members share a link until then. */
+  allowVideo?: boolean | undefined;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -98,15 +118,16 @@ export function AttachmentPicker({
     setNotice("");
     const objectUrl = file.type.startsWith("image/") ? URL.createObjectURL(file) : null;
     try {
-      const uploaded = await uploadChatAttachment(file, scope);
+      const uploaded = await uploadChatAttachment(file, scope, { allowVideo });
       setPreview(objectUrl);
       onChange(uploaded);
     } catch (err) {
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       const message = err instanceof Error ? err.message : "Could not upload this file.";
-      // A video is a coming-soon notice, not a failure.
-      if (message === VIDEO_UPLOAD_COMING_SOON) setNotice(message);
-      else setError(message);
+      // An unavailable video is a notice about the cloud, not a failed upload.
+      if (message === VIDEO_UPLOAD_COMING_SOON || message === VIDEO_UPLOAD_UNAVAILABLE) {
+        setNotice(message);
+      } else setError(message);
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -139,7 +160,7 @@ export function AttachmentPicker({
         type="button"
         className="chat-attach-button"
         aria-label="Attach a file"
-        title="Attach a file · video upload coming soon"
+        title={allowVideo ? "Attach a file or a video" : "Attach a file · video upload coming soon"}
         disabled={disabled || busy}
         onClick={() => inputRef.current?.click()}
       >

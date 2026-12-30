@@ -20,6 +20,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 
 import {
   VIDEO_UPLOAD_COMING_SOON,
+  VIDEO_UPLOAD_UNAVAILABLE,
   uploadChatAttachment,
 } from "@/components/member-platform/chat-attachments";
 
@@ -58,11 +59,34 @@ describe("chat attachment uploads", () => {
     expect(attachment.path.startsWith("report/r1/")).toBe(true);
   });
 
-  it("holds video upload back until the cloud takes videos", async () => {
+  it("keeps a member's video as a coming-soon notice", async () => {
     const file = new File([new Uint8Array([1, 2, 3])], "teaching.mp4", { type: "video/mp4" });
 
     await expect(uploadChatAttachment(file, scope)).rejects.toThrow(VIDEO_UPLOAD_COMING_SOON);
     expect(api.uploadImage).not.toHaveBeenCalled();
     expect(api.upload).not.toHaveBeenCalled();
+  });
+
+  it("uploads an administrator's video to the hosted cloud", async () => {
+    const file = new File([new Uint8Array([1, 2, 3])], "teaching.mp4", { type: "video/mp4" });
+    const attachment = await uploadChatAttachment(file, scope, { allowVideo: true });
+
+    expect(api.uploadImage).toHaveBeenCalledWith(file);
+    expect(api.upload).not.toHaveBeenCalled();
+    expect(attachment).toEqual({
+      path: "https://cdn.afuchat.com/cloud/images/photo.jpg",
+      name: "teaching.mp4",
+      mime: "video/mp4",
+      size: 3,
+    });
+  });
+
+  it("tells an administrator when the cloud refuses the video", async () => {
+    api.uploadImage.mockRejectedValue(new Error("AfuCloud could not accept this image."));
+    const file = new File([new Uint8Array([1, 2, 3])], "teaching.mp4", { type: "video/mp4" });
+
+    await expect(uploadChatAttachment(file, scope, { allowVideo: true })).rejects.toThrow(
+      VIDEO_UPLOAD_UNAVAILABLE,
+    );
   });
 });

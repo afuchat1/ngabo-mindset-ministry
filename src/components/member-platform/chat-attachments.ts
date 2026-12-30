@@ -8,12 +8,14 @@ import { videoMessageLabel } from "@/lib/video-links";
 export const CHAT_ATTACHMENT_BUCKET = "chat-attachments";
 export const MAX_CHAT_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
-// Video upload is coming soon: the hosted cloud that takes chat pictures does
-// not accept videos yet, so a video is shared as a link for now. Turn this on
-// once the cloud takes them — a video then uploads exactly like a picture.
-export const CHAT_VIDEO_UPLOAD_ENABLED = false;
+// Only administrators upload videos, and they go to the same hosted cloud as
+// chat pictures. That cloud does not take videos yet, so a video upload stops
+// with a clear message until it does; members keep seeing the coming-soon
+// notice. Nothing else has to change once the cloud accepts videos.
 export const VIDEO_UPLOAD_COMING_SOON =
   "Video upload is coming soon. Paste a YouTube, Vimeo or video link to share a video today.";
+export const VIDEO_UPLOAD_UNAVAILABLE =
+  "The cloud could not take this video. Paste a YouTube, Vimeo or video link to share it for now.";
 
 // Mirrors the bucket's allowed types, so the picker never offers a file storage rejects.
 export const CHAT_ATTACHMENT_ACCEPT =
@@ -87,11 +89,20 @@ function safeFileName(name: string) {
 export async function uploadChatAttachment(
   file: File,
   scope: ChatAttachmentScope,
+  options: { allowVideo?: boolean | undefined } = {},
 ): Promise<ChatAttachment> {
   if (isVideoAttachment({ mime: file.type, name: file.name })) {
-    if (!CHAT_VIDEO_UPLOAD_ENABLED) throw new Error(VIDEO_UPLOAD_COMING_SOON);
-    // Same hosted cloud as pictures, once it accepts videos.
-    const url = await uploadImageToAfuCloud(file);
+    if (!options.allowVideo) throw new Error(VIDEO_UPLOAD_COMING_SOON);
+    if (file.size > MAX_CHAT_ATTACHMENT_BYTES) throw new Error("Videos must be 10 MB or smaller.");
+    if (!file.size) throw new Error("That file is empty.");
+    // Same hosted cloud as pictures; until it accepts videos it refuses, and
+    // that refusal becomes the message the administrator reads.
+    let url: string;
+    try {
+      url = await uploadImageToAfuCloud(file);
+    } catch {
+      throw new Error(VIDEO_UPLOAD_UNAVAILABLE);
+    }
     return {
       path: url,
       name: file.name.slice(0, 160),

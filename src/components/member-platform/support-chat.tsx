@@ -292,7 +292,13 @@ export function SupportChatWorkspace({
                   <ReplyBar reply={supportQuote(replyTo, active, staff)} onCancel={() => setReplyTo(null)} />
                 )}
                 <form className="chat-composer" onSubmit={sendReply}>
-                  <AttachmentPicker scope={{ kind: "ticket", id: active.id }} value={attachment} onChange={setAttachment} disabled={sending} />
+                  <AttachmentPicker
+                    scope={{ kind: "ticket", id: active.id }}
+                    value={attachment}
+                    onChange={setAttachment}
+                    disabled={sending}
+                    allowVideo={staff}
+                  />
                   <textarea ref={inputRef} value={draft} onChange={event => setDraft(event.target.value)} rows={1} maxLength={5000} placeholder={replyTo ? "Reply to this message" : "Message"} aria-label={staff ? "Reply to the member" : "Reply to the NGABO team"} />
                   <button type="submit" disabled={sending || (!draft.trim() && !attachment)} aria-label="Send message"><Send size={18} /></button>
                 </form>

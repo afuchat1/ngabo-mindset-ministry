@@ -140,6 +140,9 @@
 .chat-attachment-file-text { display: flex; min-width: 0; flex-direction: column; }
 .chat-attachment-file-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; }
 .chat-attachment-file-text span { font-size: .72rem; opacity: .85; }
+.chat-attachment-video { display: block; margin: 5px 0 0; }
+.chat-attachment-video video { display: block; width: 100%; max-width: 320px; max-height: 320px; border-radius: 12px; background: #000; }
+.chat-attachment-video figcaption { margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .72rem; opacity: .85; }
 
 .chat-closed { display: flex; align-items: center; gap: 10px; padding: 12px max(12px, calc((100% - 760px) / 2)); padding-bottom: max(12px, env(safe-area-inset-bottom)); background: var(--background); border-top: 1px solid var(--border); color: var(--muted-foreground); font-size: .82rem; }
 .chat-room .chat-composer textarea { field-sizing: content; }

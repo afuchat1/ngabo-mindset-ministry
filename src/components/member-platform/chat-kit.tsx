@@ -466,7 +466,12 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
                 <ReplyBar reply={groupQuote(replyTo, me)} onCancel={() => setReplyTo(null)} />
               )}
               <form className="chat-composer" onSubmit={send}>
-                <AttachmentPicker scope={{ kind: "group", id: active.id }} value={attachment} onChange={setAttachment} />
+                <AttachmentPicker
+                  scope={{ kind: "group", id: active.id }}
+                  value={attachment}
+                  onChange={setAttachment}
+                  allowVideo
+                />
                 <textarea ref={inputRef} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={onKey} rows={1} maxLength={3000} placeholder={replyTo ? `Reply to ${replyTo.user_id === me ? "your message" : "this message"}` : "Message"} aria-label="Group message" />
                 <button type="submit" disabled={!draft.trim() && !attachment} aria-label="Send message"><Send size={18} /></button>
               </form>
