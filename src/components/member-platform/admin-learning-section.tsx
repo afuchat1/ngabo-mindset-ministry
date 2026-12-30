@@ -41,7 +41,7 @@ import {
 } from "./use-platform";
 import { EmptyState, ErrorState, LoadingState, SectionHeading, StatusPill } from "./shared";
 import { formatCoursePrice, type Course, type MemberProfile, type SupportTicket } from "@/lib/member-platform";
-import { courseFormatLabel } from "@/lib/course-media";
+import { courseFormatLabelFor } from "@/lib/course-media";
 import { CourseSharePanel, CourseStudio } from "./course-studio";
 import { supabase } from "@/integrations/supabase/client";
 import "./workspace.css";
@@ -403,7 +403,7 @@ function CourseManagement({
                     <StatusPill status={course.is_active ? "active" : "archived"} />
                   </div>
                   <div className="course-manage-flags">
-                    <span className={`course-format is-${course.content_format ?? "text"}`}>{courseFormatLabel(course.content_format)}</span>
+                    <span className={`course-format is-${course.content_format ?? "text"}`}>{courseFormatLabelFor(course)}</span>
                     <span className="mp-course-manage-price">{formatCoursePrice(course.price, course.currency)}</span>
                   </div>
                   <p>{course.description || "No description added yet."}</p>

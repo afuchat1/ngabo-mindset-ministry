@@ -1,7 +1,7 @@
 import { jsPDF } from "jspdf";
 import lockupImage from "@/assets/ngabo-mma-lockup.jpg";
 import { letterOrg } from "./letters";
-import { courseFormatLabel, courseExcerpt } from "./course-media";
+import { courseFormatLabelFor, courseExcerpt, isHttpsLink } from "./course-media";
 
 // The course as a file a member or a recipient can keep: the banner, the course
 // details and the lesson notes laid out on A4, with the ministry's letterhead
@@ -132,7 +132,7 @@ export async function coursePdf(course: CourseDocument) {
 
   doc.setFont(SANS, "bold").setFontSize(9).setTextColor("#DE3F20");
   doc.text(
-    `${courseFormatLabel(course.content_format).toUpperCase()} COURSE · ${priceLabel(course).toUpperCase()}`,
+    `${courseFormatLabelFor(course).toUpperCase()} COURSE · ${priceLabel(course).toUpperCase()}`,
     PAGE.margin,
     y,
   );
@@ -147,16 +147,17 @@ export async function coursePdf(course: CourseDocument) {
     y += 3;
   }
 
-  const media =
-    course.content_format === "video"
-      ? course.video_url
-      : course.content_format === "audio"
-        ? course.audio_url
-        : null;
-  if (media) {
+  // Every lesson link the course carries is printed, so a course with both an
+  // audio and a video lesson keeps both in the handout.
+  const mediaLinks = [course.audio_url, course.video_url].filter((link): link is string =>
+    isHttpsLink(link),
+  );
+  if (mediaLinks.length) {
     doc.setFont(SANS, "normal").setFontSize(9).setTextColor("#1D4ED8");
-    doc.textWithLink(`Lesson link: ${media}`, PAGE.margin, y, { url: media, maxWidth: width });
-    y += 7;
+    for (const media of mediaLinks) {
+      doc.textWithLink(`Lesson link: ${media}`, PAGE.margin, y, { url: media, maxWidth: width });
+      y += 7;
+    }
   }
 
   const notes = paragraphs(course.body_html);
