@@ -118,7 +118,7 @@ describe("Report tickets as conversations", () => {
     expect(screen.getByLabelText("Search report tickets")).toBeInTheDocument();
   });
 
-  it("narrows the conversations with the performance filter and the search field", () => {
+  it("narrows the conversations with the search field alone", () => {
     fixture.reports = [
       report({}),
       report({
@@ -134,13 +134,8 @@ describe("Report tickets as conversations", () => {
     ];
     render(<AdminReportsPage />);
 
-    fireEvent.change(screen.getByLabelText("Filter by performance"), {
-      target: { value: "Needs improvement" },
-    });
-    expect(screen.getByText("Bob Byaruhanga")).toBeInTheDocument();
-    expect(screen.queryByText("Alice Achieng")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Filter by performance")).not.toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("Filter by performance"), { target: { value: "" } });
     fireEvent.change(screen.getByLabelText("Search report tickets"), {
       target: { value: "alice" },
     });

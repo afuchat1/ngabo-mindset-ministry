@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
 import { BookOpen, Headphones, PlayCircle } from "lucide-react";
-import { courseFormatLabel, courseFormatOf, videoPlayer } from "@/lib/course-media";
+import {
+  courseFormatFromLinks,
+  courseFormatLabelFor,
+  isHttpsLink,
+  videoPlayer,
+} from "@/lib/course-media";
 import type { CourseDocument } from "@/lib/course-pdf";
 import "./course-studio.css";
 
@@ -35,8 +40,12 @@ export function CoursePreview({
   children?: ReactNode;
   compact?: boolean;
 }) {
-  const format = courseFormatOf(course.content_format);
-  const player = format === "video" ? videoPlayer(course.video_url) : null;
+  // Notes, audio and video are independent: a course shows whichever of them
+  // the administrator actually added, and nothing for the ones left empty.
+  const format = courseFormatFromLinks(course.audio_url, course.video_url);
+  const audio = isHttpsLink(course.audio_url) ? (course.audio_url as string) : null;
+  const player = videoPlayer(course.video_url);
+  const hasNotes = Boolean(course.body_html);
 
   return (
     <article className={`course-preview ${compact ? "is-compact" : ""}`}>
@@ -53,7 +62,7 @@ export function CoursePreview({
       <div className="course-preview-body">
         <div className="course-preview-meta">
           <span className={`course-format is-${format}`}>
-            <FormatIcon format={format} /> {courseFormatLabel(format)}
+            <FormatIcon format={format} /> {courseFormatLabelFor(course)}
           </span>
           <span className="course-preview-price">{priceLabel(course.price, course.currency)}</span>
         </div>
@@ -63,60 +72,54 @@ export function CoursePreview({
           <p className="course-preview-summary">{course.description}</p>
         )}
 
-        {format === "audio" &&
-          (course.audio_url ? (
-            <div className="course-player">
-              <audio controls preload="none" src={course.audio_url} className="course-audio">
-                Your browser cannot play this audio lesson.
-              </audio>
-              <a
-                href={course.audio_url}
-                target="_blank"
-                rel="noreferrer"
-                className="course-player-link"
-              >
-                Open the audio in a new tab
-              </a>
-            </div>
-          ) : (
-            <p className="course-player-empty">The audio for this lesson has not been added yet.</p>
-          ))}
+        {audio && (
+          <div className="course-player">
+            <audio controls preload="none" src={audio} className="course-audio">
+              Your browser cannot play this audio lesson.
+            </audio>
+            <a href={audio} target="_blank" rel="noreferrer" className="course-player-link">
+              Open the audio in a new tab
+            </a>
+          </div>
+        )}
 
-        {format === "video" &&
-          (player ? (
-            <div className="course-player">
-              <div className="course-player-video">
-                {player.kind === "iframe" ? (
-                  <iframe
-                    src={player.src}
-                    title={`${course.title} video lesson`}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture"
-                    allowFullScreen
-                    loading="lazy"
-                  />
-                ) : (
-                  <video controls preload="none" src={player.src} playsInline>
-                    Your browser cannot play this video lesson.
-                  </video>
-                )}
-              </div>
-              <a
-                href={course.video_url ?? player.src}
-                target="_blank"
-                rel="noreferrer"
-                className="course-player-link"
-              >
-                Open the video in a new tab
-              </a>
+        {player && (
+          <div className="course-player">
+            <div className="course-player-video">
+              {player.kind === "iframe" ? (
+                <iframe
+                  src={player.src}
+                  title={`${course.title} video lesson`}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture"
+                  allowFullScreen
+                  loading="lazy"
+                />
+              ) : (
+                <video controls preload="none" src={player.src} playsInline>
+                  Your browser cannot play this video lesson.
+                </video>
+              )}
             </div>
-          ) : (
-            <p className="course-player-empty">The video for this lesson has not been added yet.</p>
-          ))}
+            <a
+              href={course.video_url ?? player.src}
+              target="_blank"
+              rel="noreferrer"
+              className="course-player-link"
+            >
+              Open the video in a new tab
+            </a>
+          </div>
+        )}
 
-        {course.body_html ? (
-          <div className="course-notes" dangerouslySetInnerHTML={{ __html: course.body_html }} />
-        ) : (
-          <p className="course-player-empty">Lesson notes have not been written yet.</p>
+        {hasNotes && (
+          <div
+            className="course-notes"
+            dangerouslySetInnerHTML={{ __html: course.body_html ?? "" }}
+          />
+        )}
+
+        {!audio && !player && !hasNotes && (
+          <p className="course-player-empty">This lesson has no content yet.</p>
         )}
 
         {children}

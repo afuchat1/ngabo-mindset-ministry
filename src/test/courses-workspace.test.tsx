@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const fixture = vi.hoisted(() => ({
   courses: [] as Array<Record<string, unknown>>,
   admin: null as unknown,
+  saveCourse: vi.fn(),
 }));
 
 vi.mock("@/components/member-platform/use-platform", () => ({
@@ -50,7 +51,7 @@ vi.mock("@/components/member-platform/use-platform", () => ({
   useArchiveAdminQuiz: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useReplyToSupportTicketAsAdmin: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useReviewMemberApproval: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useSaveAdminCourse: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useSaveAdminCourse: () => ({ mutateAsync: fixture.saveCourse, isPending: false }),
   useSaveAdminQuiz: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
@@ -66,6 +67,8 @@ vi.mock("@/components/member-platform/shared", () => ({
 }));
 
 import { AdminLearningSection } from "@/components/member-platform/admin-learning-section";
+import { CoursePreview } from "@/components/member-platform/course-preview";
+import type { CourseInput } from "@/lib/member-platform";
 import { MemberCourses } from "@/components/member-platform/member-pages";
 
 const memberCourses = [
@@ -140,6 +143,7 @@ afterEach(() => {
   cleanup();
   fixture.courses = [];
   fixture.admin = null;
+  fixture.saveCourse.mockReset();
 });
 
 describe("Member courses page", () => {
@@ -208,5 +212,93 @@ describe("Admin course catalogue", () => {
 
     expect(await screen.findByText("Preview and share")).toBeInTheDocument();
     expect(screen.getByText("Walking in purpose")).toBeInTheDocument();
+  });
+
+  // A course is not a form that asks for all three: the administrator adds the
+  // lesson notes, an audio link, a video link — or only the ones they have.
+  it("saves a course that carries both an audio and a video lesson", async () => {
+    fixture.admin = adminData();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AdminLearningSection fixedSection="courses" />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /edit foundations/i }));
+    fireEvent.change(screen.getByLabelText("Audio lesson link (optional)"), {
+      target: { value: "https://cdn.example.com/lesson.mp3" },
+    });
+    fireEvent.change(screen.getByLabelText("Video lesson link (optional)"), {
+      target: { value: "https://cdn.example.com/lesson.mp4" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /save & preview/i }));
+
+    await screen.findByText("Preview and share");
+    const payload = fixture.saveCourse.mock.calls[0]?.[0] as CourseInput;
+    expect(payload.audio_url).toBe("https://cdn.example.com/lesson.mp3");
+    expect(payload.video_url).toBe("https://cdn.example.com/lesson.mp4");
+    expect(payload.content_format).toBe("video");
+  });
+
+  it("saves an audio-only course without asking for a video", async () => {
+    fixture.admin = adminData();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AdminLearningSection fixedSection="courses" />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /edit foundations/i }));
+    fireEvent.change(screen.getByLabelText("Audio lesson link (optional)"), {
+      target: { value: "https://cdn.example.com/lesson.mp3" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /save & preview/i }));
+
+    await screen.findByText("Preview and share");
+    const payload = fixture.saveCourse.mock.calls[0]?.[0] as CourseInput;
+    expect(payload.audio_url).toBe("https://cdn.example.com/lesson.mp3");
+    expect(payload.video_url).toBeNull();
+    expect(payload.content_format).toBe("audio");
+  });
+});
+
+describe("Course preview", () => {
+  const base = {
+    title: "Walking in purpose",
+    description: "",
+    banner_url: null,
+    price: 0,
+    currency: "UGX",
+  };
+
+  it("plays the audio and the video a course carries", () => {
+    render(
+      <CoursePreview
+        course={{
+          ...base,
+          audio_url: "https://cdn.example.com/lesson.mp3",
+          video_url: "https://cdn.example.com/lesson.mp4",
+          body_html: "<p>Read this first.</p>",
+        }}
+      />,
+    );
+
+    expect(document.querySelector("audio")).toBeTruthy();
+    expect(document.querySelector("video")).toBeTruthy();
+    expect(screen.getByText("Read this first.")).toBeInTheDocument();
+    expect(screen.getByText("Audio & video")).toBeInTheDocument();
+  });
+
+  it("shows written notes alone when a course has no media", () => {
+    render(
+      <CoursePreview
+        course={{ ...base, content_format: "text", body_html: "<p>Read this first.</p>" }}
+      />,
+    );
+
+    expect(document.querySelector("audio")).toBeNull();
+    expect(document.querySelector("video")).toBeNull();
+    expect(screen.getByText("Read this first.")).toBeInTheDocument();
+    expect(screen.queryByText(/has not been added yet/i)).not.toBeInTheDocument();
   });
 });

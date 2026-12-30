@@ -3,13 +3,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   ArrowRight,
-  BookOpen,
   Check,
   Copy,
   Download,
-  Headphones,
   Link2,
-  PlayCircle,
   Send,
   Share2,
   Upload,
@@ -28,7 +25,7 @@ import {
 } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadImageToAfuCloud } from "@/lib/afucloud";
-import { courseFormats, courseFormatOf, videoPlayer, type CourseFormat } from "@/lib/course-media";
+import { courseFormatFromLinks, isHttpsLink, videoPlayer } from "@/lib/course-media";
 import { courseShareLink, courseShareMarker } from "@/lib/course-shares";
 import { createCourseShare } from "@/lib/course-shares.functions";
 import type { CourseDocument } from "@/lib/course-pdf";
@@ -51,7 +48,6 @@ export type CourseDraft = {
   currency: string;
   is_active: boolean;
   banner_url: string;
-  content_format: CourseFormat;
   audio_url: string;
   video_url: string;
   body_html: string;
@@ -64,7 +60,6 @@ export const blankCourseDraft: CourseDraft = {
   currency: "UGX",
   is_active: true,
   banner_url: "",
-  content_format: "text",
   audio_url: "",
   video_url: "",
   body_html: "",
@@ -79,7 +74,6 @@ export function draftFromCourse(course: Course): CourseDraft {
     currency: course.currency ?? "UGX",
     is_active: course.is_active,
     banner_url: course.banner_url ?? "",
-    content_format: courseFormatOf(course.content_format),
     audio_url: course.audio_url ?? "",
     video_url: course.video_url ?? "",
     body_html: course.body_html ?? "",
@@ -91,7 +85,7 @@ function draftDocument(draft: CourseDraft): CourseDocument {
     title: draft.title,
     description: draft.description,
     banner_url: draft.banner_url.trim() || null,
-    content_format: draft.content_format,
+    content_format: courseFormatFromLinks(draft.audio_url, draft.video_url),
     audio_url: draft.audio_url.trim() || null,
     video_url: draft.video_url.trim() || null,
     body_html: draft.body_html,
@@ -115,30 +109,6 @@ function courseDocument(course: Course): CourseDocument {
 }
 
 type ShareTicket = { id: string; subject: string };
-
-function FormatButton({
-  format,
-  active,
-  onSelect,
-}: {
-  format: (typeof courseFormats)[number];
-  active: boolean;
-  onSelect: () => void;
-}) {
-  const Icon = format.key === "audio" ? Headphones : format.key === "video" ? PlayCircle : BookOpen;
-  return (
-    <button
-      type="button"
-      className={`course-format-option ${active ? "is-active" : ""}`}
-      aria-pressed={active}
-      onClick={onSelect}
-    >
-      <Icon size={16} aria-hidden="true" />
-      <strong>{format.label}</strong>
-      <span>{format.hint}</span>
-    </button>
-  );
-}
 
 // The share half of the preview step: one link for people outside the platform,
 // the PDF a recipient can keep, and the same course posted into a chat, a
@@ -484,7 +454,7 @@ export function CourseStudio({
         currency: draft.currency.trim().toUpperCase(),
         is_active: draft.is_active,
         banner_url: draft.banner_url.trim() || null,
-        content_format: draft.content_format,
+        content_format: courseFormatFromLinks(draft.audio_url, draft.video_url),
         audio_url: draft.audio_url.trim() || null,
         video_url: draft.video_url.trim() || null,
         body_html: draft.body_html,
@@ -497,8 +467,8 @@ export function CourseStudio({
   }
 
   const banner = draft.banner_url.trim();
-  const audioPreview = draft.content_format === "audio" ? draft.audio_url.trim() : "";
-  const videoPreview = draft.content_format === "video" ? videoPlayer(draft.video_url) : null;
+  const audioPreview = draft.audio_url.trim();
+  const videoPreview = videoPlayer(draft.video_url);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -556,20 +526,6 @@ export function CourseStudio({
             </div>
 
             <div className="mp-field">
-              <span className="mp-label">How is this course taught?</span>
-              <div className="course-format-grid" role="group" aria-label="Course format">
-                {courseFormats.map((format) => (
-                  <FormatButton
-                    key={format.key}
-                    format={format}
-                    active={draft.content_format === format.key}
-                    onSelect={() => setDraft({ ...draft, content_format: format.key })}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div className="mp-field">
               <Label htmlFor="course-banner">Course banner</Label>
               <div className="course-share-row">
                 <Input
@@ -609,48 +565,52 @@ export function CourseStudio({
               )}
             </div>
 
-            {draft.content_format === "audio" && (
-              <div className="mp-field">
-                <Label htmlFor="course-audio">Audio lesson link</Label>
-                <Input
-                  id="course-audio"
-                  inputMode="url"
-                  value={draft.audio_url}
-                  onChange={(event) => setDraft({ ...draft, audio_url: event.target.value })}
-                  placeholder="https://…/lesson.mp3"
-                />
-                {audioPreview && /^https:\/\/\S+$/i.test(audioPreview) ? (
-                  <audio controls preload="none" src={audioPreview} className="course-audio" />
-                ) : (
-                  <p className="mp-field-hint">
-                    A direct link to an MP3 or M4A file plays for members.
-                  </p>
-                )}
-              </div>
-            )}
-
-            {draft.content_format === "video" && (
-              <div className="mp-field">
-                <Label htmlFor="course-video">Video lesson link</Label>
-                <Input
-                  id="course-video"
-                  inputMode="url"
-                  value={draft.video_url}
-                  onChange={(event) => setDraft({ ...draft, video_url: event.target.value })}
-                  placeholder="https://youtube.com/watch?v=… or https://…/lesson.mp4"
-                />
-                {videoPreview ? (
-                  <p className="mp-field-hint">This link will play inside the course.</p>
-                ) : (
-                  <p className="mp-field-hint">
-                    A YouTube, Vimeo or video file link plays inside the course.
-                  </p>
-                )}
-              </div>
-            )}
+            <div className="mp-field">
+              <span className="mp-label">Lesson content</span>
+              <p className="mp-field-hint">
+                Add any of these: written notes, an audio link, a video link. Notes only, audio only
+                or video only is fine, and so is any combination.
+              </p>
+            </div>
 
             <div className="mp-field">
-              <span className="mp-label">Lesson notes</span>
+              <Label htmlFor="course-audio">Audio lesson link (optional)</Label>
+              <Input
+                id="course-audio"
+                inputMode="url"
+                value={draft.audio_url}
+                onChange={(event) => setDraft({ ...draft, audio_url: event.target.value })}
+                placeholder="https://…/lesson.mp3"
+              />
+              {isHttpsLink(audioPreview) ? (
+                <audio controls preload="none" src={audioPreview} className="course-audio" />
+              ) : (
+                <p className="mp-field-hint">
+                  Leave this empty when the lesson is written notes or a video.
+                </p>
+              )}
+            </div>
+
+            <div className="mp-field">
+              <Label htmlFor="course-video">Video lesson link (optional)</Label>
+              <Input
+                id="course-video"
+                inputMode="url"
+                value={draft.video_url}
+                onChange={(event) => setDraft({ ...draft, video_url: event.target.value })}
+                placeholder="https://youtube.com/watch?v=… or https://…/lesson.mp4"
+              />
+              {videoPreview ? (
+                <p className="mp-field-hint">This link will play inside the course.</p>
+              ) : (
+                <p className="mp-field-hint">
+                  Leave this empty when the lesson is written notes or audio only.
+                </p>
+              )}
+            </div>
+
+            <div className="mp-field">
+              <span className="mp-label">Lesson notes (optional)</span>
               <RichTextEditor
                 value={draft.body_html}
                 onChange={(value) => setDraft({ ...draft, body_html: value })}

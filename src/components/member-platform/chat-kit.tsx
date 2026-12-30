@@ -273,12 +273,34 @@ type NetworkMessage = {
 
 const groupsKey = ["chat-kit-groups"];
 
+type SenderNames = Record<string, string>;
+
+// Messages carry a user id rather than a name, so the sender's name is looked up
+// once per conversation. Only the profiles the viewer may read come back.
+function useSenderNames(ids: string[]) {
+  const key = [...ids].sort().join(",");
+  return useQuery({
+    queryKey: ["chat-sender-names", key],
+    enabled: ids.length > 0,
+    staleTime: 300_000,
+    queryFn: async (): Promise<SenderNames> => {
+      const { data } = await db.from("member_profiles").select("user_id,first_name,last_name").in("user_id", ids);
+      const names: SenderNames = {};
+      for (const row of data ?? []) {
+        const name = [row.first_name, row.last_name].filter(Boolean).join(" ").trim();
+        if (name) names[row.user_id] = name;
+      }
+      return names;
+    },
+  });
+}
+
 // Group messages carry a user id rather than a name, so a quote is attributed the
 // same way the bubbles are.
-export function groupQuote(message: NetworkMessage, viewer: string | null): ChatReply {
+export function groupQuote(message: NetworkMessage, viewer: string | null, names?: SenderNames): ChatReply {
   return {
     id: message.id,
-    author: message.user_id === viewer ? "You" : "Member",
+    author: message.user_id === viewer ? "You" : names?.[message.user_id] ?? "Member",
     body: message.body,
     attachmentName: message.attachment_name,
   };
@@ -289,13 +311,26 @@ export function groupReply(
   message: NetworkMessage,
   conversation: NetworkMessage[],
   viewer: string | null,
+  names?: SenderNames,
 ): ChatReply {
   const original = conversation.find(item => item.id === message.reply_to_id);
   if (!original) return { id: message.reply_to_id ?? "", author: "Member", body: "", missing: true };
-  return groupQuote(original, viewer);
+  return groupQuote(original, viewer, names);
 }
 
-export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: { heading?: string; detail?: string; manage?: ReactNode }) {
+export function GroupChatWorkspace({
+  heading = "Group chats",
+  detail,
+  actions,
+  roomActions,
+}: {
+  heading?: string;
+  detail?: string;
+  /** Buttons beside the search, such as creating a group. */
+  actions?: ReactNode;
+  /** Extra buttons in an open conversation's header. */
+  roomActions?: (group: { id: string; name: string; is_private?: boolean | undefined }) => ReactNode;
+}) {
   const client = useQueryClient();
   const [me, setMe] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -344,6 +379,12 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
       return (data ?? []).reverse();
     },
   });
+
+  const senderIds = useMemo(
+    () => [...new Set((messages.data ?? []).map(message => message.user_id))].filter(Boolean),
+    [messages.data],
+  );
+  const names = useSenderNames(senderIds).data ?? {};
 
   useEffect(() => { void supabase.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null)); }, []);
   useEffect(() => {
@@ -417,12 +458,15 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
         <div className="chat-list-head">
           <div><h2>{heading}</h2><p>{detail ?? `${groups.data?.length ?? 0} active ${groups.data?.length === 1 ? "group" : "groups"}`}</p></div>
         </div>
-        {(groups.data?.length ?? 0) > 0 && (
+        {((groups.data?.length ?? 0) > 0 || actions) && (
           <div className="chat-toolbar">
-            <label className="chat-search">
-              <Search size={16} />
-              <input aria-label="Search group chats" placeholder="Search" value={search} onChange={event => setSearch(event.target.value)} />
-            </label>
+            {(groups.data?.length ?? 0) > 0 && (
+              <label className="chat-search">
+                <Search size={16} />
+                <input aria-label="Search group chats" placeholder="Search groups" value={search} onChange={event => setSearch(event.target.value)} />
+              </label>
+            )}
+            {actions}
           </div>
         )}
         {groups.isPending ? <ul className="chat-list" aria-busy="true">{[0, 1, 2].map(index => <li key={index} className="chat-row chat-skeleton" />)}</ul>
@@ -453,17 +497,17 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
             })}
           </ul>}
       </section>
-      {manage}
       {active && (
         <ChatRoomShell
           onBack={() => { setSelected(null); setAttachment(null); setReplyTo(null); }}
           title={active.name}
           subtitle={active.description || "Community group chat"}
           avatar={<ChatAvatar icon={UsersRound} />}
+          actions={roomActions?.(active)}
           composer={
             <div className="chat-composer-stack">
               {replyTo && (
-                <ReplyBar reply={groupQuote(replyTo, me)} onCancel={() => setReplyTo(null)} />
+                <ReplyBar reply={groupQuote(replyTo, me, names)} onCancel={() => setReplyTo(null)} />
               )}
               <form className="chat-composer" onSubmit={send}>
                 <AttachmentPicker
@@ -490,13 +534,13 @@ export function GroupChatWorkspace({ heading = "Group chats", detail, manage }: 
                   {newDay && <ChatDay value={message.created_at} />}
                   <MessageBubble
                     mine={mine}
-                    sender={mine ? undefined : "Member"}
+                    sender={mine ? undefined : names[message.user_id] ?? "Member"}
                     body={message.body}
                     createdAt={message.created_at}
                     pending={message.pending}
                     attachment={message}
                     messageId={message.id}
-                    replyTo={message.reply_to_id ? groupReply(message, list, me) : null}
+                    replyTo={message.reply_to_id ? groupReply(message, list, me, names) : null}
                     onReply={() => startReply(message)}
                   />
                 </div>

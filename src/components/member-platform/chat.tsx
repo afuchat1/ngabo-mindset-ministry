@@ -23,7 +23,7 @@ import {
 import { AttachmentPicker } from "./chat-attachment";
 import { chatPreviewText, type ChatAttachment, type ChatAttachmentMeta } from "./chat-attachments";
 import { loadChatReads, markChatRead, onChatReadsChange, unreadCount } from "./chat-reads";
-import { chatGroupsQuery } from "./chat-groups.query";
+import { chatGroupsQuery, type ChatGroup } from "./chat-groups.query";
 
 const db = supabase as any;
 type Message = {
@@ -88,14 +88,77 @@ export function ChatList() {
       )
     : groups.data;
 
+  function row(g: ChatGroup) {
+    const name = (
+      <strong>
+        {g.name}
+        {g.is_private && (
+          <span className="chat-private-tag">
+            <Lock size={10} />
+            Private
+          </span>
+        )}
+      </strong>
+    );
+    if (!g.joined) {
+      return (
+        <li key={g.id}>
+          <div className="chat-row">
+            <ChatAvatar icon={UsersRound} />
+            <span className="chat-row-main">
+              <span className="chat-row-top">{name}</span>
+              <span className="chat-row-preview">{g.description || "Group chat"}</span>
+            </span>
+            <button type="button" className="chat-join" onClick={() => void join(g.id)}>
+              Join group
+            </button>
+          </div>
+        </li>
+      );
+    }
+    const unread = unreadCount(g.messages ?? [], reads[g.id], me);
+    return (
+      <li key={g.id}>
+        <Link
+          to="/dashboard/network/$groupId"
+          params={{ groupId: g.id }}
+          preload="intent"
+          className={`chat-row ${unread ? "is-unread" : ""}`}
+        >
+          <ChatAvatar icon={UsersRound} />
+          <span className="chat-row-main">
+            <span className="chat-row-top">
+              {name}
+              {g.last && <time>{chatTime(g.last.created_at)}</time>}
+            </span>
+            <span className="chat-row-preview">
+              {chatPreviewText(g.last?.body, g.last?.attachment_name) || "No messages yet"}
+            </span>
+          </span>
+          {unread > 0 && (
+            <span
+              className="chat-unread-count"
+              aria-label={`${unread} unread ${unread === 1 ? "message" : "messages"}`}
+            >
+              {unread > 99 ? "99+" : unread}
+            </span>
+          )}
+        </Link>
+      </li>
+    );
+  }
+
+  const joined = visible.filter((g) => g.joined);
+  const discover = visible.filter((g) => !g.joined);
+
   return (
     <>
       <div className="chat-toolbar">
         <label className="chat-search">
           <Search size={16} />
           <input
-            aria-label="Search chats"
-            placeholder="Search"
+            aria-label="Search groups"
+            placeholder="Search groups"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -103,68 +166,23 @@ export function ChatList() {
       </div>
       {!visible.length ? (
         <p className="py-10 text-center text-sm text-muted-foreground">
-          No chats match “{search}”.
+          No groups match “{search}”.
         </p>
       ) : (
-        <ul className="chat-list">
-          {visible.map((g) => {
-            const unread = g.joined ? unreadCount(g.messages ?? [], reads[g.id], me) : 0;
-            const name = (
-              <strong>
-                {g.name}
-                {g.is_private && (
-                  <span className="chat-private-tag">
-                    <Lock size={10} />
-                    Private
-                  </span>
-                )}
-              </strong>
-            );
-            return (
-              <li key={g.id}>
-                {g.joined ? (
-                  <Link
-                    to="/dashboard/network/$groupId"
-                    params={{ groupId: g.id }}
-                    preload="intent"
-                    className={`chat-row ${unread ? "is-unread" : ""}`}
-                  >
-                    <ChatAvatar icon={UsersRound} />
-                    <span className="chat-row-main">
-                      <span className="chat-row-top">
-                        {name}
-                        {g.last && <time>{chatTime(g.last.created_at)}</time>}
-                      </span>
-                      <span className="chat-row-preview">
-                        {chatPreviewText(g.last?.body, g.last?.attachment_name) ||
-                          "No messages yet"}
-                      </span>
-                    </span>
-                    {unread > 0 && (
-                      <span
-                        className="chat-unread-count"
-                        aria-label={`${unread} unread ${unread === 1 ? "message" : "messages"}`}
-                      >
-                        {unread > 99 ? "99+" : unread}
-                      </span>
-                    )}
-                  </Link>
-                ) : (
-                  <div className="chat-row">
-                    <ChatAvatar icon={UsersRound} />
-                    <span className="chat-row-main">
-                      <span className="chat-row-top">{name}</span>
-                      <span className="chat-row-preview">{g.description || "Group chat"}</span>
-                    </span>
-                    <button type="button" className="chat-join" onClick={() => void join(g.id)}>
-                      Join
-                    </button>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          {joined.length > 0 && (
+            <section className="chat-section">
+              <h2 className="chat-section-label">Your groups</h2>
+              <ul className="chat-list">{joined.map(row)}</ul>
+            </section>
+          )}
+          {discover.length > 0 && (
+            <section className="chat-section">
+              <h2 className="chat-section-label">Discover groups</h2>
+              <ul className="chat-list">{discover.map(row)}</ul>
+            </section>
+          )}
+        </>
       )}
     </>
   );

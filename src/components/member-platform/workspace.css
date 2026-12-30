@@ -1452,11 +1452,7 @@
 .mp-mobile-thread-back {
   display: none;
 }
-.mp-network-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
+
 @media(max-width:760px) {
   .mp-workspace,
   .mp-admin-shell,
@@ -1531,31 +1527,9 @@
     overflow-wrap: anywhere;
     white-space: normal;
   }
-  .mp-network-layout {
-    min-width: 0;
-  }
-  .mp-network-layout.has-selected-thread .mp-network-group-list {
-    display: none;
-  }
-  .mp-network-chat {
-    margin-top: 0 !important;
-    border-top: 0;
-    border-radius: 10px;
-    background: #fff;
-    padding: 14px;
-  }
-  .mp-network-chat > div:first-child,
   .mp-staff-network-chat > div:first-child {
     align-items: flex-start;
   }
-  .mp-network-back {
-    display: inline-flex;
-    min-height: 40px;
-    flex: 0 0 auto;
-    align-items: center;
-    gap: 6px;
-  }
-  .mp-network-chat form,
   .mp-staff-network-chat form {
     padding-bottom: max(2px, env(safe-area-inset-bottom));
   }

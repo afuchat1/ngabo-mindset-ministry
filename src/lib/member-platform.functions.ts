@@ -499,7 +499,10 @@ export const saveAdminCourse = createServerFn({ method: 'POST' })
     // Lesson notes are written in the editor as HTML and cleaned before they
     // are stored, so a member only ever renders the tags the editor produces.
     const { id, body_html, ...values } = data;
-    const course = { ...values, body_html: sanitizeRichText(body_html ?? '') };
+    // Notes, an audio lesson and a video lesson are independent: the stored
+    // format only files the course under the media it actually carries.
+    const content_format = values.video_url ? 'video' : values.audio_url ? 'audio' : 'text';
+    const course = { ...values, content_format, body_html: sanitizeRichText(body_html ?? '') };
     const result = id
       ? await context.supabase.from('courses').update(course).eq('id', id).select('*').single()
       : await context.supabase.from('courses').insert({ ...course, created_by: context.userId }).select('*').single();

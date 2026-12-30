@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { CoursePreview } from "./course-preview";
-import { courseFormatLabel } from "@/lib/course-media";
+import { courseFormatLabelFor } from "@/lib/course-media";
 import { sharedCourseQuery } from "@/lib/course-share.query";
 import "./course-studio.css";
 
@@ -44,7 +44,7 @@ export function CourseShareCard({ token }: { token: string }) {
           )}
           <span className="course-share-open-body">
             <strong>{course.title}</strong>
-            <span>{courseFormatLabel(course.content_format)} course</span>
+            <span>{courseFormatLabelFor(course)} course</span>
           </span>
           <Maximize2 size={14} aria-hidden="true" />
         </button>

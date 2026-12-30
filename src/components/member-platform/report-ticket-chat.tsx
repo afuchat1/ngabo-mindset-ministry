@@ -17,7 +17,6 @@ import { chatPreviewText, type ChatAttachment, type ChatAttachmentMeta } from ".
 import {
   formatRecordDate,
   memberDisplayName,
-  performanceOptions,
   type CourseReport,
   type MemberOption,
 } from "@/lib/credentials";
@@ -175,7 +174,6 @@ export function ReportTicketWorkspace({
   const [me, setMe] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [performance, setPerformance] = useState("");
   const [draft, setDraft] = useState("");
   const [attachment, setAttachment] = useState<ChatAttachment | null>(null);
   const [replyTo, setReplyTo] = useState<ReportTicketMessage | null>(null);
@@ -294,7 +292,6 @@ export function ReportTicketWorkspace({
   const term = search.trim().toLowerCase();
   const visible = tickets
     .filter((ticket) => {
-      if (staff && performance && ticket.performance !== performance) return false;
       if (!term) return true;
       return [
         ticket.title,
@@ -330,26 +327,11 @@ export function ReportTicketWorkspace({
             <Search size={16} />
             <input
               aria-label="Search report tickets"
-              placeholder="Search"
+              placeholder="Search report tickets"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
           </label>
-          {staff && (
-            <select
-              aria-label="Filter by performance"
-              className="mp-select chat-filter"
-              value={performance}
-              onChange={(event) => setPerformance(event.target.value)}
-            >
-              <option value="">All performance</option>
-              {performanceOptions.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-          )}
           {onCompose && (
             <button type="button" className="chat-new" onClick={onCompose}>
               <Plus size={17} aria-hidden="true" />

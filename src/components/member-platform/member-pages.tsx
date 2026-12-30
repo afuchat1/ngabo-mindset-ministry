@@ -21,7 +21,7 @@ import {
   Dialog,
   DialogContent,
 } from "@/components/ui/dialog";
-import { courseFormatLabel } from "@/lib/course-media";
+import { courseFormatLabelFor } from "@/lib/course-media";
 import { CoursePreview } from "./course-preview";
 import { genderOptions, formatCoursePrice, displayName } from "@/lib/member-platform";
 import type { MemberProfile, PublicQuizQuestion } from "@/lib/member-platform";
@@ -256,7 +256,7 @@ export function MemberCourses() {
                 <h3>{course.title}</h3>
                 <p>{course.description || "A practical learning experience created for the NGABO community."}</p>
                 <span className={`course-format is-${course.content_format ?? "text"}`}>
-                  {courseFormatLabel(course.content_format)}
+                  {courseFormatLabelFor(course)}
                 </span>
               </button>
               <div className="mp-card-bottom">

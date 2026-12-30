@@ -26,6 +26,34 @@ export function isHttpsLink(value?: string | null) {
   return typeof value === "string" && /^https:\/\/\S+$/i.test(value.trim());
 }
 
+/**
+ * The format a course is filed under, taken from the media it actually carries.
+ * Notes, an audio lesson and a video lesson are independent: a course may have
+ * one of them, both kinds of media, or all three.
+ */
+export function courseFormatFromLinks(
+  audioUrl?: string | null,
+  videoUrl?: string | null,
+): CourseFormat {
+  if (isHttpsLink(videoUrl)) return "video";
+  if (isHttpsLink(audioUrl)) return "audio";
+  return "text";
+}
+
+/** A readable label that names both kinds of media when a course has them. */
+export function courseFormatLabelFor(course: {
+  content_format?: string | null;
+  audio_url?: string | null;
+  video_url?: string | null;
+}) {
+  const audio = isHttpsLink(course.audio_url);
+  const video = isHttpsLink(course.video_url);
+  if (audio && video) return "Audio & video";
+  if (video) return "Video";
+  if (audio) return "Audio";
+  return courseFormatLabel(course.content_format);
+}
+
 /** YouTube and Vimeo links become a player; other links play as a file. */
 export function videoPlayer(url?: string | null) {
   const link = (url ?? "").trim();
