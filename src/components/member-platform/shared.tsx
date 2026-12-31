@@ -243,7 +243,7 @@ export function MemberWorkspace({ active, title, description, pendingAccess = fa
           <footer className="mp-footer"><span>NGABO Ministries &amp; Missions of Africa</span><DeveloperCredit /></footer>
         </div>
       </main>
-      {!pendingAccess && active !== "/dashboard/support" && <SupportFab unreadCount={unreadSupportCount} onClick={()=>void navigate({to:"/dashboard/support"})}/>}
+      {!pendingAccess && active !== "/dashboard/support" && !active.startsWith("/dashboard/network/") && <SupportFab unreadCount={unreadSupportCount} onClick={()=>void navigate({to:"/dashboard/support"})}/>}
     </div>
   );
 }

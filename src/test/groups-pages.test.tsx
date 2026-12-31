@@ -128,6 +128,18 @@ describe("group chat workspace", () => {
     expect(screen.queryByLabelText("Search group chats")).toBeNull();
     expect(screen.getByText("No active group chats yet.")).toBeInTheDocument();
   });
+
+  it("marks the page while a chat room is open so the support launcher stays hidden", () => {
+    fixture.groups = [{ id: "g1", name: "Prayer circle", description: "Daily prayer" }];
+    render(<GroupChatWorkspace />);
+
+    expect(document.documentElement.classList.contains("chat-room-open")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /Prayer circle/ }));
+    expect(document.documentElement.classList.contains("chat-room-open")).toBe(true);
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(document.documentElement.classList.contains("chat-room-open")).toBe(false);
+  });
 });
 
 describe("admin groups page", () => {
