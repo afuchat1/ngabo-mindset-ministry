@@ -317,6 +317,27 @@
   display: grid;
   gap: 10px;
 }
+.ng-sig-hint {
+  margin: 5px 0 0;
+  color: var(--mp-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.ng-sig-empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px dashed var(--mp-line);
+  border-radius: 8px;
+  background: #faf8f6;
+  padding: 14px 16px;
+  color: var(--mp-muted);
+}
+.ng-sig-empty p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
 .ng-sig-label {
   margin: 0 0 5px;
   color: var(--mp-ink);

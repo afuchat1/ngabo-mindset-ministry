@@ -158,6 +158,21 @@ describe("administration letters list", () => {
     expect(screen.getByRole("heading", { name: "Send-off for Apostle Alex" })).toBeInTheDocument();
   });
 
+  it("shows the signature prompt on a draft without signer names, then the drawing pad", () => {
+    fixture.letters = [letter({ signers: "" })];
+    render(<AdminLettersPage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByText(/draw each signature here/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Signature drawing area/)).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Signer names"), {
+      target: { value: "Ap Ngabo" },
+    });
+    expect(screen.getByLabelText("Signature drawing area for Ap Ngabo")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Draw/ })).toHaveAttribute("aria-selected", "true");
+  });
+
   it("updates the letter opened for editing", async () => {
     fixture.letters = [letter()];
     fixture.save.mockImplementation(async (input: { data: Partial<Letter> }) =>

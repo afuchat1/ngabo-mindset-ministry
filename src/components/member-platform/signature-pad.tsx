@@ -194,7 +194,7 @@ export function SignaturePad({
               />
               {!hasInk && (
                 <span className="ng-sig-placeholder" aria-hidden="true">
-                  <PenLine size={17} /> Sign here
+                  <PenLine size={17} /> Sign here — draw with your finger or mouse
                 </span>
               )}
             </>
