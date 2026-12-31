@@ -29,6 +29,19 @@ import logoImage from "@/assets/ngabo-logo.jpg";
 import { DeveloperCredit } from '@/components/developer-credit';
 import "./workspace.css";
 
+// Short tag shown beside each inbox item, keyed by member_notifications.notification_type.
+const inboxTypeLabels: Record<string, string> = {
+  member_reminder: "Reminder",
+  course_report: "Report",
+  report_reply: "Report",
+  certificate: "Certificate",
+  newsletter: "Newsletter",
+  group_message: "Group chat",
+  course_comment: "Course",
+  member_approval: "Account",
+  letter: "Letter",
+};
+
 const memberNavigation = [
   { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { to: "/dashboard/courses", label: "Courses", icon: BookOpen },
@@ -57,7 +70,7 @@ export function MemberWorkspace({ active, title, description, pendingAccess = fa
     queryKey: ["member-notifications"],
     queryFn: async () => {
       const { data, error } = await (supabase as any).from("member_notifications")
-        .select("id,title,body,created_at,read_at,entity_type,entity_id")
+        .select("id,title,body,created_at,read_at,entity_type,entity_id,notification_type")
         .order("created_at", { ascending: false }).limit(12);
       if (error) throw error;
       return data ?? [];
@@ -70,6 +83,7 @@ export function MemberWorkspace({ active, title, description, pendingAccess = fa
     ...(inboxQuery.data?.items ?? []).map(item => ({ ...item, kind: "message" as const })),
     ...unreadNotifications.map((item: any) => ({
       id: item.id, kind: "notification" as const, subject: item.title, body: item.body,
+      notification_type: item.notification_type as string | null,
       created_at: item.created_at, is_unread: !item.read_at, notification: item,
     })),
   ].sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at)).slice(0, 12);
@@ -83,8 +97,28 @@ export function MemberWorkspace({ active, title, description, pendingAccess = fa
       }
     }
     setOpenMenu(null);
-    if (item.entity_type === "member_reminder" && item.entity_id) {
-      await navigate({ to: "/dashboard/reminders/$reminderId", params: { reminderId: item.entity_id } });
+    const id = item.entity_id;
+    if (!id) return;
+    switch (item.entity_type) {
+      case "member_reminder":
+        await navigate({ to: "/dashboard/reminders/$reminderId", params: { reminderId: id } });
+        break;
+      case "network_group_message":
+        await navigate({ to: "/dashboard/network/$groupId", params: { groupId: id } });
+        break;
+      case "course_report":
+      case "certificate":
+      case "newsletter":
+        await navigate({ to: "/dashboard/records" });
+        break;
+      case "course_comment":
+        await navigate({ to: "/dashboard/courses" });
+        break;
+      case "member_approval":
+        await navigate({ to: "/dashboard" });
+        break;
+      default:
+        break;
     }
   }
 
@@ -177,7 +211,7 @@ export function MemberWorkspace({ active, title, description, pendingAccess = fa
                   : (inboxQuery.isError || notificationsQuery.isError) && !inboxItems.length ? <p className="mp-inbox-empty" role="status">Some inbox items could not be loaded. Close and retry to refresh.</p>
                   : inboxItems.length ? inboxItems.map(item => item.kind === "notification"
                     ? <button key={`notification-${item.id}`} type="button" onClick={() => void openNotification(item.notification)} className={`mp-inbox-item w-full text-left ${item.is_unread ? "is-unread" : ""}`}>
-                        <span className="mp-inbox-item-title">{item.subject}<span className="ml-2 text-[13px] font-semibold uppercase tracking-wide text-primary">Reminder</span>{item.is_unread && <span className="mp-inbox-item-unread">Unread</span>}</span>
+                        <span className="mp-inbox-item-title">{item.subject}<span className="ml-2 text-[13px] font-semibold uppercase tracking-wide text-primary">{inboxTypeLabels[item.notification_type ?? ""] ?? "Update"}</span>{item.is_unread && <span className="mp-inbox-item-unread">Unread</span>}</span>
                         <span className="mp-inbox-item-preview">{item.body}</span>
                         <span className="mp-inbox-item-date">{new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.created_at))}</span>
                       </button>
@@ -186,7 +220,7 @@ export function MemberWorkspace({ active, title, description, pendingAccess = fa
                         <span className="mp-inbox-item-preview">{item.body}</span>
                         <span className="mp-inbox-item-date">{new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.created_at))}</span>
                       </Link>)
-                  : <p className="mp-inbox-empty">You’re all caught up. New messages and reminders will appear here.</p>}
+                  : <p className="mp-inbox-empty">You’re all caught up. New messages, reminders and updates will appear here.</p>}
                 <Link to="/dashboard/support" onClick={() => setOpenMenu(null)} className="mp-inbox-footer">Open support conversations <ArrowRight size={14}/></Link>
               </div>}
             </div>
