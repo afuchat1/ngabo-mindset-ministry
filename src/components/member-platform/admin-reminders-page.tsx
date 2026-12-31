@@ -2,20 +2,29 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getTeamMembers, type DirectoryMember } from "@/lib/member-management.functions";
-import { Plus, Search, CalendarClock, BellRing } from "lucide-react";
+import { Plus, Search, CalendarClock, BellRing, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { SearchableSelect } from "@/components/searchable-select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { reminderIsOutdated, reminderNotifiesAllMembers } from "@/lib/reminders";
 import { SupportFab } from "@/components/member-platform/support-fab";
 import { ReminderCard } from "@/components/member-platform/reminder-card";
 import { reminderUrgency } from "@/components/member-platform/reminder-urgency";
-import { adminMemberRemindersQuery, adminReminderDeliveriesQuery, type Reminder } from "@/components/member-platform/dashboard-queries";
+import {
+  adminMemberRemindersQuery,
+  adminReminderDeliveriesQuery,
+  type Reminder,
+} from "@/components/member-platform/dashboard-queries";
 import { useAdminPlatformData } from "@/components/member-platform/use-platform";
 import { useNavigate } from "@tanstack/react-router";
 import "@/components/member-platform/workspace.css";
@@ -37,6 +46,36 @@ const weekDays = [
   { value: 5, label: "Fri" },
   { value: 6, label: "Sat" },
 ];
+
+const categories = [
+  { value: "birthday", label: "Birthday" },
+  { value: "anniversary", label: "Anniversary" },
+  { value: "event", label: "Event" },
+  { value: "other", label: "Other" },
+] as const;
+
+const recurrences = [
+  { value: "none", label: "One-time" },
+  { value: "yearly", label: "Every year" },
+  { value: "monthly", label: "Every month" },
+  { value: "weekly", label: "Every week" },
+  { value: "daily", label: "Every day" },
+  { value: "custom", label: "Custom interval" },
+] as const;
+
+const statuses = [
+  { value: "active", label: "Active" },
+  { value: "paused", label: "Paused" },
+  { value: "cancelled", label: "Cancelled" },
+] as const;
+
+const filters = [
+  { value: "all", label: "All" },
+  { value: "active", label: "Active" },
+  { value: "paused", label: "Paused" },
+] as const;
+
+type Filter = (typeof filters)[number]["value"];
 
 function nextReminderDate(reminder: Reminder, now = new Date()) {
   const base = new Date(`${reminder.reminder_date}T12:00:00`);
@@ -120,11 +159,14 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
     queryFn: async () => {
       const rows = (await loadTeamMembers()) as DirectoryMember[];
       return [...rows].sort((left, right) =>
-        `${left.first_name} ${left.last_name}`.localeCompare(`${right.first_name} ${right.last_name}`),
+        `${left.first_name} ${left.last_name}`.localeCompare(
+          `${right.first_name} ${right.last_name}`,
+        ),
       ) as Member[];
     },
   });
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Reminder | null>(null);
   const [busy, setBusy] = useState(false);
@@ -216,7 +258,9 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
     }
   }
   async function remove(item: Reminder) {
-    if (!window.confirm(`Delete “${item.title}”? This also removes its reminder delivery history.`))
+    if (
+      !window.confirm(`Delete “${item.title}”? This also removes its reminder delivery history.`)
+    )
       return;
     const { error } = await db.from("member_reminders").delete().eq("id", item.id);
     if (error) toast.error("Could not delete reminder");
@@ -230,9 +274,19 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
     () => (reminders.data ?? []).filter((item) => !reminderIsOutdated(item)),
     [reminders.data],
   );
+  const counts = useMemo(
+    () => ({
+      all: rows.length,
+      active: rows.filter((item) => item.status === "active").length,
+      paused: rows.filter((item) => item.status === "paused").length,
+    }),
+    [rows],
+  );
   const filtered = useMemo(
     () =>
       rows.filter((item) => {
+        if (filter === "active" && item.status !== "active") return false;
+        if (filter === "paused" && item.status !== "paused") return false;
         const member = members.data?.find((m) => m.user_id === item.member_user_id);
         const warning = reminderUrgency(nextReminderDate(item), item.recurrence);
         const haystack = [
@@ -250,9 +304,10 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
           .toLowerCase();
         return haystack.includes(query.trim().toLowerCase());
       }),
-    [rows, members.data, query],
+    [rows, filter, members.data, query],
   );
-  const activeCount = rows.filter((item) => item.status === "active").length;
+  const memberOptions = members.data ?? [];
+  const selectedMember = memberOptions.find((member) => member.user_id === memberId);
 
   return (
     <section className="ng-reminders">
@@ -260,7 +315,7 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
         <div>
           <h1>Reminders</h1>
           <p>
-            {rows.length} {rows.length === 1 ? "reminder" : "reminders"} · {activeCount} active
+            {rows.length} {rows.length === 1 ? "reminder" : "reminders"} · {counts.active} active
           </p>
         </div>
         <button type="button" className="rem-new" onClick={() => reset()}>
@@ -270,6 +325,21 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
       </header>
 
       <div className="rem-toolbar">
+        <div className="rem-filters" role="tablist" aria-label="Filter reminders">
+          {filters.map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              role="tab"
+              aria-selected={filter === item.value}
+              className={`rem-filter ${filter === item.value ? "is-active" : ""}`}
+              onClick={() => setFilter(item.value)}
+            >
+              {item.label}
+              <span>{counts[item.value]}</span>
+            </button>
+          ))}
+        </div>
         <div className="rem-search">
           <Search />
           <input
@@ -298,13 +368,13 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
       ) : filtered.length === 0 ? (
         <div className="rem-empty">
           <CalendarClock />
-          <strong>{query ? "No matching reminders" : "No reminders yet"}</strong>
+          <strong>{query || filter !== "all" ? "No matching reminders" : "No reminders yet"}</strong>
           <p>
-            {query
-              ? "Try another title, member or category."
+            {query || filter !== "all"
+              ? "Try another title, member, category or filter."
               : "Add birthdays, anniversaries and events so nobody misses a date."}
           </p>
-          {!query && (
+          {!query && filter === "all" && (
             <button type="button" className="rem-new" onClick={() => reset()}>
               <Plus />
               New reminder
@@ -387,211 +457,246 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
         />
       )}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+        <DialogContent className="rem-dialog max-h-[90dvh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit reminder" : "Create reminder"}</DialogTitle>
+            <DialogTitle>{editing ? "Edit reminder" : "New reminder"}</DialogTitle>
+            <DialogDescription>
+              Reminders appear in members’ inboxes and notify them when the date arrives.
+            </DialogDescription>
           </DialogHeader>
-          <form onSubmit={save} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="reminder-title">Title</Label>
-              <Input
-                id="reminder-title"
-                required
-                maxLength={160}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="John Doe's birthday"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="reminder-description">Description</Label>
-              <Textarea
-                id="reminder-description"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                rows={3}
-              />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label>Category</Label>
-                <SearchableSelect
-                  ariaLabel="Category"
-                  placeholder="Birthday"
-                  searchPlaceholder="Search categories"
-                  className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-sm"
+          <form onSubmit={save} className="rem-form">
+            <fieldset className="rem-group">
+              <legend>Details</legend>
+              <div className="rem-field">
+                <Label htmlFor="reminder-title">Title</Label>
+                <Input
+                  id="reminder-title"
+                  required
+                  maxLength={160}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="John Doe's birthday"
+                />
+              </div>
+              <div className="rem-field">
+                <Label htmlFor="reminder-description">Description (optional)</Label>
+                <Textarea
+                  id="reminder-description"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  rows={3}
+                  placeholder="Add any details members should know"
+                />
+              </div>
+              <div className="rem-field">
+                <Label htmlFor="reminder-category">Category</Label>
+                <select
+                  id="reminder-category"
+                  className="rem-select"
                   value={category}
-                  onChange={(v) => setCategory(v as Reminder["category"])}
-                  options={[
-                    { value: "birthday", label: "Birthday" },
-                    { value: "anniversary", label: "Anniversary" },
-                    { value: "event", label: "Event" },
-                    { value: "other", label: "Other" },
-                  ]}
-                />
+                  onChange={(e) => setCategory(e.target.value as Reminder["category"])}
+                >
+                  {categories.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
               </div>
-              <div className="space-y-2">
-                <Label>Visibility</Label>
-                <SearchableSelect
-                  ariaLabel="Visibility"
-                  placeholder="All approved members"
-                  searchPlaceholder="Search visibility options"
-                  className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-sm"
+            </fieldset>
+
+            <fieldset className="rem-group">
+              <legend>Who receives it</legend>
+              <div className="rem-field">
+                <Label htmlFor="reminder-visibility">Audience</Label>
+                <select
+                  id="reminder-visibility"
+                  className="rem-select"
                   value={visibility}
-                  onChange={(v) => setVisibility(v as Reminder["visibility"])}
-                  options={[
-                    { value: "public", label: "All approved members · inbox notification" },
-                    { value: "member", label: "Specific member" },
-                  ]}
-                />
+                  onChange={(e) => setVisibility(e.target.value as Reminder["visibility"])}
+                >
+                  <option value="public">All approved members</option>
+                  <option value="member">One specific member</option>
+                </select>
               </div>
-            </div>
-            {visibility === "member" && (
-              <div className="space-y-2">
-                <Label>Registered member</Label>
-                <SearchableSelect
-                  ariaLabel="Registered member"
-                  placeholder="Select a member"
-                  searchPlaceholder="Search members"
-                  className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-sm"
-                  value={memberId}
-                  onChange={setMemberId}
-                  options={(members.data ?? []).map((m) => ({
-                    value: m.user_id,
-                    label: `${m.first_name} ${m.last_name} · ${m.email}`,
-                    keywords: m.email,
-                  }))}
-                />
-                {members.isError && (
-                  <p className="text-xs text-destructive">Could not load member list.</p>
+              {visibility === "member" && (
+                <div className="rem-field">
+                  <Label htmlFor="reminder-member">Member</Label>
+                  {members.isPending ? (
+                    <select id="reminder-member" className="rem-select" disabled>
+                      <option>Loading members…</option>
+                    </select>
+                  ) : members.isError ? (
+                    <div className="rem-inline-error" role="alert">
+                      <span>Could not load the member list.</span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void members.refetch()}
+                      >
+                        <RefreshCw className="size-3.5" />
+                        Try again
+                      </Button>
+                    </div>
+                  ) : memberOptions.length === 0 ? (
+                    <select id="reminder-member" className="rem-select" disabled>
+                      <option>No members available</option>
+                    </select>
+                  ) : (
+                    <select
+                      id="reminder-member"
+                      className="rem-select"
+                      required
+                      value={memberId}
+                      onChange={(e) => setMemberId(e.target.value)}
+                    >
+                      <option value="">Choose a member…</option>
+                      {memberOptions.map((member) => (
+                        <option key={member.user_id} value={member.user_id}>
+                          {`${member.first_name} ${member.last_name} · ${member.email}`.trim()}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {selectedMember && (
+                    <p className="rem-hint">
+                      Only {selectedMember.first_name} {selectedMember.last_name} will receive this
+                      reminder.
+                    </p>
+                  )}
+                </div>
+              )}
+              {visibility === "public" && (
+                <p className="rem-note">
+                  <BellRing />
+                  Every approved member receives this reminder in their inbox.
+                </p>
+              )}
+            </fieldset>
+
+            <fieldset className="rem-group">
+              <legend>When</legend>
+              <div className="rem-grid-2">
+                <div className="rem-field">
+                  <Label htmlFor="reminder-date">Date</Label>
+                  <Input
+                    id="reminder-date"
+                    type="date"
+                    required
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                  />
+                </div>
+                <div className="rem-field">
+                  <Label htmlFor="reminder-time">Time (Kampala, optional)</Label>
+                  <Input
+                    id="reminder-time"
+                    type="time"
+                    value={time}
+                    onChange={(e) => setTime(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="rem-grid-2">
+                <div className="rem-field">
+                  <Label htmlFor="reminder-recurrence">Repeat</Label>
+                  <select
+                    id="reminder-recurrence"
+                    className="rem-select"
+                    value={recurrence}
+                    onChange={(e) => setRecurrence(e.target.value as Reminder["recurrence"])}
+                  >
+                    {recurrences.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {recurrence !== "none" && (
+                  <div className="rem-field">
+                    <Label htmlFor="reminder-interval">Repeat every</Label>
+                    <Input
+                      id="reminder-interval"
+                      type="number"
+                      min="1"
+                      max="365"
+                      value={interval}
+                      onChange={(e) => setInterval(e.target.value)}
+                    />
+                  </div>
                 )}
               </div>
-            )}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="reminder-date">Date</Label>
-                <Input
-                  id="reminder-date"
-                  type="date"
-                  required
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="reminder-time">Time (Kampala)</Label>
-                <Input
-                  id="reminder-time"
-                  type="time"
-                  value={time}
-                  onChange={(e) => setTime(e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label>Recurrence</Label>
-                <SearchableSelect
-                  ariaLabel="Recurrence"
-                  placeholder="One-time"
-                  searchPlaceholder="Search recurrence options"
-                  className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-sm"
-                  value={recurrence}
-                  onChange={(v) => setRecurrence(v as Reminder["recurrence"])}
-                  options={[
-                    { value: "none", label: "One-time" },
-                    { value: "yearly", label: "Every year" },
-                    { value: "monthly", label: "Every month" },
-                    { value: "weekly", label: "Every week" },
-                    { value: "daily", label: "Every day" },
-                    { value: "custom", label: "Custom interval" },
-                  ]}
-                />
-              </div>
+              {(recurrence === "weekly" || recurrence === "custom") && (
+                <div className="rem-field">
+                  <Label>Repeat on</Label>
+                  <div className="rem-days">
+                    {weekDays.map((day) => (
+                      <button
+                        key={day.value}
+                        type="button"
+                        className={`rem-day ${days.includes(day.value) ? "is-on" : ""}`}
+                        aria-pressed={days.includes(day.value)}
+                        onClick={() =>
+                          setDays((current) =>
+                            current.includes(day.value)
+                              ? current.filter((value) => value !== day.value)
+                              : [...current, day.value].sort(),
+                          )
+                        }
+                      >
+                        {day.label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="rem-hint">
+                    For weekly reminders, leave empty to use the starting weekday. Custom repeat
+                    needs at least one day.
+                  </p>
+                </div>
+              )}
               {recurrence !== "none" && (
-                <div className="space-y-2">
-                  <Label>Repeat interval (for custom/daily/weekly/monthly)</Label>
+                <div className="rem-field">
+                  <Label htmlFor="reminder-until">Repeat until (optional)</Label>
                   <Input
-                    type="number"
-                    min="1"
-                    max="365"
-                    value={interval}
-                    onChange={(e) => setInterval(e.target.value)}
+                    id="reminder-until"
+                    type="date"
+                    min={date || undefined}
+                    value={until}
+                    onChange={(e) => setUntil(e.target.value)}
                   />
                 </div>
               )}
-            </div>
-            {(recurrence === "weekly" || recurrence === "custom") && (
-              <div className="space-y-2">
-                <Label>Repeat on weekdays</Label>
-                <div className="flex flex-wrap gap-2">
-                  {weekDays.map((day) => (
-                    <Button
-                      key={day.value}
-                      type="button"
-                      size="sm"
-                      variant={days.includes(day.value) ? "default" : "outline"}
-                      aria-pressed={days.includes(day.value)}
-                      onClick={() =>
-                        setDays((current) =>
-                          current.includes(day.value)
-                            ? current.filter((value) => value !== day.value)
-                            : [...current, day.value].sort(),
-                        )
-                      }
-                    >
-                      {day.label}
-                    </Button>
+            </fieldset>
+
+            <fieldset className="rem-group">
+              <legend>Status</legend>
+              <div className="rem-field">
+                <Label htmlFor="reminder-status">Reminder status</Label>
+                <select
+                  id="reminder-status"
+                  className="rem-select"
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as Reminder["status"])}
+                >
+                  {statuses.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
                   ))}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  For weekly recurrence, leave empty to use the starting weekday. Custom recurrence
-                  requires at least one weekday.
-                </p>
+                </select>
               </div>
-            )}
-            {recurrence !== "none" && (
-              <div className="space-y-2">
-                <Label htmlFor="reminder-until">Repeat until (optional)</Label>
-                <Input
-                  id="reminder-until"
-                  type="date"
-                  min={date || undefined}
-                  value={until}
-                  onChange={(e) => setUntil(e.target.value)}
-                />
-              </div>
-            )}
-            {visibility === "public" && (
-              <p className="rounded-md border bg-muted p-3 text-sm text-muted-foreground">
-                <BellRing className="mr-2 inline size-4 text-primary" />
-                This reminder will be delivered to every approved member’s inbox as a notification.
-              </p>
-            )}
-            <div className="space-y-2">
-              <Label>Status</Label>
-              <SearchableSelect
-                ariaLabel="Status"
-                placeholder="Active"
-                searchPlaceholder="Search status options"
-                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-sm"
-                value={status}
-                onChange={(v) => setStatus(v as Reminder["status"])}
-                options={[
-                  { value: "active", label: "Active" },
-                  { value: "paused", label: "Paused" },
-                  { value: "cancelled", label: "Cancelled" },
-                ]}
-              />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
+            </fieldset>
+
+            <div className="rem-form-actions">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
               <Button
                 disabled={
                   busy ||
-                  (visibility === "member" && !memberId) ||
+                  (visibility === "member" && (!memberId || members.isError)) ||
                   (recurrence === "custom" && days.length === 0)
                 }
               >
