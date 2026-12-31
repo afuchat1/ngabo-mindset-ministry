@@ -21,8 +21,9 @@ export function courseShareLink(token: string) {
   return `${origin}/share/course/${token}`;
 }
 
-/** A course opened from a share link: only what the recipient may read. */
+/** A course opened from a share link: details always, lesson only when joined. */
 export type SharedCourse = {
+  id: string;
   title: string;
   description: string;
   banner_url: string | null;
@@ -33,4 +34,5 @@ export type SharedCourse = {
   price: number;
   currency: string;
   created_at: string;
+  can_read: boolean;
 };

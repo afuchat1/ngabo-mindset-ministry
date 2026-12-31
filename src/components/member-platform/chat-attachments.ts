@@ -6,7 +6,6 @@ import { parseCourseShareToken } from "@/lib/course-shares";
 import { videoMessageLabel } from "@/lib/video-links";
 
 export const CHAT_ATTACHMENT_BUCKET = "chat-attachments";
-export const MAX_CHAT_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
 // AfuCloud hosts every attachment type (pictures, videos, documents), so the
 // picker offers any file the browser can choose.
@@ -62,7 +61,6 @@ export async function uploadChatAttachment(
   file: File,
   _scope?: ChatAttachmentScope,
 ): Promise<ChatAttachment> {
-  if (file.size > MAX_CHAT_ATTACHMENT_BYTES) throw new Error("Files must be 10 MB or smaller.");
   if (!file.size) throw new Error("That file is empty.");
 
   // Every attachment goes straight to AfuCloud and is referenced by the public

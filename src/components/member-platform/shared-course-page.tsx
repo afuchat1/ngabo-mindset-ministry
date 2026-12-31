@@ -1,21 +1,23 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Download } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Download, Lock } from "lucide-react";
 import { CoursePreview } from "./course-preview";
+import { CourseComments } from "./course-comments";
 import { letterOrg } from "@/lib/letters";
 import { sharedCourseQuery } from "@/lib/course-share.query";
 import "./course-studio.css";
 
-// The page a shared course link opens. It needs no account: the token in the
-// address is the whole permission, and the database returns nothing once the
-// share is withdrawn or the course is archived.
+// The page a shared course link opens. Course details are visible, but the
+// lesson itself only opens for a signed-in approved member who has joined it.
 export function SharedCoursePage({ token }: { token: string }) {
   const query = useQuery(sharedCourseQuery(token));
   const [error, setError] = useState("");
   const course = query.data ?? null;
+  const canRead = Boolean(course?.can_read);
 
   async function savePdf() {
-    if (!course) return;
+    if (!course || !canRead) return;
     setError("");
     try {
       const { downloadCoursePdf } = await import("@/lib/course-pdf");
@@ -33,7 +35,7 @@ export function SharedCoursePage({ token }: { token: string }) {
             <p className="share-course-org">{letterOrg.name}</p>
             <p className="share-course-note">Shared course</p>
           </div>
-          {course && (
+          {course && canRead && (
             <button type="button" className="share-course-download" onClick={() => void savePdf()}>
               <Download size={15} aria-hidden="true" /> Download PDF
             </button>
@@ -53,9 +55,21 @@ export function SharedCoursePage({ token }: { token: string }) {
               The link may have been withdrawn, or it was never valid. Ask the sender for a new one.
             </p>
           </div>
+        ) : !canRead ? (
+          <div className="share-course-state">
+            <Lock size={20} aria-hidden="true" />
+            <h1>{course.title}</h1>
+            <p>{course.description || "This course is shared with NGABO members."}</p>
+            <p>Sign in as an approved member and join this course to read the lesson.</p>
+            <Link to="/dashboard/courses" className="course-share-join">
+              Sign in and open courses
+            </Link>
+          </div>
         ) : (
           <>
-            <CoursePreview course={course} />
+            <CoursePreview course={course}>
+              <CourseComments courseId={course.id} />
+            </CoursePreview>
             {error && (
               <p className="mp-form-error" role="alert">
                 {error}

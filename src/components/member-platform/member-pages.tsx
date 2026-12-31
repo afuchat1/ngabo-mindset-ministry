@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { courseFormatLabelFor } from "@/lib/course-media";
 import { CoursePreview } from "./course-preview";
+import { CourseComments } from "./course-comments";
 import { genderOptions, formatCoursePrice, displayName } from "@/lib/member-platform";
 import type { MemberProfile, PublicQuizQuestion } from "@/lib/member-platform";
 import {
@@ -281,7 +282,7 @@ export function MemberCourses() {
       <Dialog open={Boolean(openCourse)} onOpenChange={(value) => { if (!value) setOpenCourse(null); }}>
         <DialogContent className="mp-modal-content course-studio-dialog sm:max-w-2xl">
           {openCourse && (
-            <CoursePreview course={openCourse}>
+            <CoursePreview course={openCourse} locked={!openCourse.enrolled}>
               <div className="course-preview-actions">
                 {openCourse.enrolled ? (
                   <p className="course-preview-note"><Check size={14} /> You have joined this course.</p>
@@ -300,6 +301,7 @@ export function MemberCourses() {
                   </Button>
                 )}
               </div>
+              {openCourse.enrolled && <CourseComments courseId={openCourse.id} />}
             </CoursePreview>
           )}
         </DialogContent>

@@ -55,10 +55,22 @@ export const quizQuestionSchema = z.object({
   prompt: z.string().trim().min(1).max(1000),
   choices: z.array(z.string().trim().min(1).max(300)).min(2).max(8),
   correct_index: z.number().int().min(0).max(7),
+  bank_question_id: z.string().uuid().nullish(),
 }).refine(question => question.correct_index < question.choices.length, {
   message: 'Choose a correct answer from the options',
   path: ['correct_index'],
 });
+
+export const bankQuestionSchema = z.object({
+  id: z.string().uuid().optional(),
+  prompt: z.string().trim().min(1).max(1000),
+  choices: z.array(z.string().trim().min(1).max(300)).min(2).max(8),
+  correct_index: z.number().int().min(0).max(7),
+}).refine(question => question.correct_index < question.choices.length, {
+  message: 'Choose a correct answer from the options',
+  path: ['correct_index'],
+});
+export type BankQuestionInput = z.infer<typeof bankQuestionSchema>;
 
 export const quizSchema = z.object({
   id: z.string().uuid().optional(),
@@ -71,10 +83,10 @@ export const quizSchema = z.object({
 export type QuizInput = z.infer<typeof quizSchema>;
 
 export const chatAttachmentSchema = z.object({
-  path: z.string().trim().min(1).max(400),
+  path: z.string().trim().min(1).max(600),
   name: z.string().trim().min(1).max(160),
   mime: z.string().trim().min(1).max(160),
-  size: z.number().int().positive().max(10 * 1024 * 1024),
+  size: z.number().int().positive(),
 });
 
 export const supportTicketSchema = z.object({
@@ -109,6 +121,25 @@ export type PublicQuizQuestion = {
   prompt: string;
   choices: string[];
   position: number;
+};
+
+export type CourseComment = {
+  id: string;
+  course_id: string;
+  user_id: string;
+  author_name: string;
+  body: string;
+  created_at: string;
+  can_delete: boolean;
+};
+
+export type BankQuestion = {
+  id: string;
+  prompt: string;
+  choices: string[];
+  correct_index: number;
+  created_at?: string;
+  updated_at?: string;
 };
 
 export function displayName(profile: Pick<MemberProfile, 'first_name' | 'last_name'>) {

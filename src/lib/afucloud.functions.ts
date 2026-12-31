@@ -56,7 +56,7 @@ export const confirmFileUpload = createServerFn({ method: 'POST' })
       .object({
         imageId: z.string().min(1).max(200),
         key: z.string().min(1).max(500),
-        size: z.number().int().positive().max(10 * 1024 * 1024),
+        size: z.number().int().positive(),
       })
       .parse(input),
   )

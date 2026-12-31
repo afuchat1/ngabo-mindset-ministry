@@ -412,7 +412,7 @@ export function MemberSupportChat({ pendingAccess = false, ticketId }: { pending
             {userId && (
               <div className="chat-attach-row">
                 <AttachmentPicker scope={{ kind: "draft", id: userId }} value={attachment} onChange={setAttachment} disabled={create.isPending} />
-                <span className="chat-attach-hint">Add a screenshot or a file (up to 10 MB)</span>
+                <span className="chat-attach-hint">Add a screenshot, a video or any file</span>
               </div>
             )}
             {error && <p className="mp-form-error" role="alert">{error}</p>}

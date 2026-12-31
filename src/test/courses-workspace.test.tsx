@@ -39,6 +39,15 @@ vi.mock("@/components/member-platform/use-platform", () => ({
     refetch: () => {},
   }),
   useSubmitMemberQuiz: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useCourseComments: () => ({
+    data: [],
+    isPending: false,
+    isError: false,
+    error: null,
+    refetch: () => {},
+  }),
+  useAddCourseComment: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useDeleteCourseComment: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateMemberProfile: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useAdminPlatformData: () => ({
     data: fixture.admin,
@@ -53,6 +62,8 @@ vi.mock("@/components/member-platform/use-platform", () => ({
   useReviewMemberApproval: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useSaveAdminCourse: () => ({ mutateAsync: fixture.saveCourse, isPending: false }),
   useSaveAdminQuiz: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useSaveAdminBankQuestion: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useDeleteAdminBankQuestion: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 // The workspace shell and the shared states are not what these two pages are about.

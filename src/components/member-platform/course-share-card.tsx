@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, Maximize2 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { BookOpen, Lock, Maximize2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -9,12 +10,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { CoursePreview } from "./course-preview";
+import { CourseComments } from "./course-comments";
 import { courseFormatLabelFor } from "@/lib/course-media";
 import { sharedCourseQuery } from "@/lib/course-share.query";
 import "./course-studio.css";
 
-// A course posted in a chat or a support ticket: enough of the course to
-// recognise it, and the full lesson on demand.
+// A course posted in a chat or a support ticket: members who have joined the
+// course can read the lesson; everyone else sees it is locked until they join.
 export function CourseShareCard({ token }: { token: string }) {
   const query = useQuery(sharedCourseQuery(token));
   const [open, setOpen] = useState(false);
@@ -33,6 +35,26 @@ export function CourseShareCard({ token }: { token: string }) {
         </p>
       ) : !course ? (
         <p className="course-share-muted">This course is no longer available.</p>
+      ) : !course.can_read ? (
+        <div className="course-share-locked">
+          <div className="course-share-locked-row">
+            {course.banner_url ? (
+              <img src={course.banner_url} alt="" loading="lazy" />
+            ) : (
+              <span className="course-share-locked-fallback" aria-hidden="true">
+                <BookOpen size={16} />
+              </span>
+            )}
+            <span className="course-share-locked-body">
+              <strong>{course.title}</strong>
+              <span>Join this course to read the lesson</span>
+            </span>
+            <Lock size={14} aria-hidden="true" />
+          </div>
+          <Link to="/dashboard/courses" className="course-share-join">
+            Open courses to join
+          </Link>
+        </div>
       ) : (
         <button type="button" className="course-share-open" onClick={() => setOpen(true)}>
           {course.banner_url ? (
@@ -58,7 +80,11 @@ export function CourseShareCard({ token }: { token: string }) {
             </DialogTitle>
             <DialogDescription>Shared with you by the NGABO team.</DialogDescription>
           </DialogHeader>
-          {course && <CoursePreview course={course} />}
+          {course && course.can_read && (
+            <CoursePreview course={course}>
+              <CourseComments courseId={course.id} />
+            </CoursePreview>
+          )}
         </DialogContent>
       </Dialog>
     </div>
