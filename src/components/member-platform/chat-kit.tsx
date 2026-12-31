@@ -125,6 +125,11 @@ export function ChatRoomShell({
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
   }, [onBack]);
+  useEffect(() => {
+    // A chat room covers the workspace, so the floating support launcher must not sit over its composer.
+    document.documentElement.classList.add("chat-room-open");
+    return () => document.documentElement.classList.remove("chat-room-open");
+  }, []);
   return (
     <div className="chat-room" role="dialog" aria-modal="true" aria-label={title}>
       <header className="chat-room-head">

@@ -579,6 +579,9 @@
 .mp-support-greeting{border:1px solid #f3d3ca;border-radius:999px;background:#fff;color:#713426;padding:10px 14px;font:700 12px/1.2 "Montserrat",sans-serif;box-shadow:0 6px 20px rgba(36,35,33,.12);white-space:nowrap}
 @media(max-width:640px){.mp-support-launcher{right:16px;bottom:16px;gap:7px}.mp-support-greeting{padding:9px 11px;font-size:13px}}
 
+/* Keep the support launcher out of open chat rooms so it never covers the composer. */
+html.chat-room-open .mp-support-launcher{display:none}
+
 /* Member workspace: sidebar-free grouped header navigation. */
 .mp-sidebar,.mp-mobile-scrim,.mp-menu-trigger{display:none!important}
 .mp-main{margin-left:0!important;min-width:0}
