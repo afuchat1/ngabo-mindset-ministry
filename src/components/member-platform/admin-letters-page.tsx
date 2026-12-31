@@ -324,7 +324,7 @@ export function AdminLettersPage() {
                 />
               </div>
               <div className="mp-field">
-                <Label htmlFor="letter-signers">Signatures</Label>
+                <Label htmlFor="letter-signers">Signer names</Label>
                 <Input
                   id="letter-signers"
                   disabled={readOnly}
@@ -333,21 +333,34 @@ export function AdminLettersPage() {
                   value={draft.signers}
                   onChange={(event) => setSigners(event.target.value)}
                 />
+                <p className="ng-sig-hint">
+                  Separate names with commas — each signer gets a box below to sign by hand.
+                </p>
               </div>
             </div>
-            {!readOnly && letterSigners(draft.signers).length > 0 && (
+            {!readOnly && (
               <div className="mp-field">
-                <Label>Signatures</Label>
-                <div className="ng-sig-list">
-                  {letterSigners(draft.signers).map((name) => (
-                    <SignaturePad
-                      key={name}
-                      name={name}
-                      value={draft.signatures?.[name] ?? null}
-                      onChange={(signature) => setSignature(name, signature)}
-                    />
-                  ))}
-                </div>
+                <Label>Signatures (draw by hand or type)</Label>
+                {letterSigners(draft.signers).length > 0 ? (
+                  <div className="ng-sig-list">
+                    {letterSigners(draft.signers).map((name) => (
+                      <SignaturePad
+                        key={name}
+                        name={name}
+                        value={draft.signatures?.[name] ?? null}
+                        onChange={(signature) => setSignature(name, signature)}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="ng-sig-empty">
+                    <PenLine size={18} aria-hidden="true" />
+                    <p>
+                      Enter the signer names above, then draw each signature here with your finger
+                      or mouse.
+                    </p>
+                  </div>
+                )}
               </div>
             )}
             <div className="mp-field">
