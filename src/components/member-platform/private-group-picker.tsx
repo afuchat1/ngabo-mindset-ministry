@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 const db = supabase as any;
@@ -43,14 +45,35 @@ export function MemberPicker({
   onChange: (next: string[]) => void;
   pending?: boolean | undefined;
 }) {
+  const [term, setTerm] = useState("");
   function toggle(userId: string) {
     onChange(value.includes(userId) ? value.filter((id) => id !== userId) : [...value, userId]);
   }
   if (pending) return <p className="chat-picker-note">Loading members…</p>;
   if (!members.length) return <p className="chat-picker-note">No approved members yet.</p>;
+  const query = term.trim().toLowerCase();
+  const visible = query
+    ? members.filter((member) =>
+        `${memberLabel(member)} ${member.email ?? ""}`.toLowerCase().includes(query),
+      )
+    : members;
   return (
+    <>
+    <label className="chat-picker-search">
+      <Search size={14} aria-hidden="true" />
+      <input
+        type="search"
+        aria-label="Search members"
+        placeholder="Search members"
+        value={term}
+        onChange={(event) => setTerm(event.target.value)}
+      />
+    </label>
     <ul className="chat-picker">
-      {members.map((member) => (
+      {!visible.length && (
+        <li className="chat-picker-note">No member matches “{term.trim()}”.</li>
+      )}
+      {visible.map((member) => (
         <li key={member.user_id}>
           <label className="chat-picker-row">
             <input
@@ -66,5 +89,6 @@ export function MemberPicker({
         </li>
       ))}
     </ul>
+    </>
   );
 }

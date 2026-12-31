@@ -1,11 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const fixture = vi.hoisted(() => ({
   courses: [] as Array<Record<string, unknown>>,
   admin: null as unknown,
   saveCourse: vi.fn(),
+  deleteCourse: vi.fn(),
+  deleteQuiz: vi.fn(),
 }));
 
 vi.mock("@/components/member-platform/use-platform", () => ({
@@ -58,6 +60,8 @@ vi.mock("@/components/member-platform/use-platform", () => ({
   }),
   useArchiveAdminCourse: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useArchiveAdminQuiz: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useDeleteAdminCourse: () => ({ mutateAsync: fixture.deleteCourse, isPending: false }),
+  useDeleteAdminQuiz: () => ({ mutateAsync: fixture.deleteQuiz, isPending: false }),
   useReplyToSupportTicketAsAdmin: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useReviewMemberApproval: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useSaveAdminCourse: () => ({ mutateAsync: fixture.saveCourse, isPending: false }),
@@ -155,6 +159,8 @@ afterEach(() => {
   fixture.courses = [];
   fixture.admin = null;
   fixture.saveCourse.mockReset();
+  fixture.deleteCourse.mockReset();
+  fixture.deleteQuiz.mockReset();
 });
 
 describe("Member courses page", () => {
@@ -205,6 +211,46 @@ describe("Admin course catalogue", () => {
 
     expect(screen.getByText("Leadership")).toBeInTheDocument();
     expect(screen.queryByText("Foundations")).not.toBeInTheDocument();
+  });
+
+  // Archiving hides a course; deleting it is the permanent step, offered only
+  // once the course is archived and only after the administrator confirms.
+  it("deletes an archived course only after it is confirmed", async () => {
+    fixture.admin = adminData();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AdminLearningSection fixedSection="courses" />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.queryByRole("button", { name: /delete foundations/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /delete leadership/i }));
+
+    expect(await screen.findByText(/delete this course permanently/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^delete course$/i }));
+
+    await waitFor(() => expect(fixture.deleteCourse).toHaveBeenCalledWith("c2"));
+  });
+
+  it("deletes an archived quiz only after it is confirmed", async () => {
+    fixture.admin = {
+      ...adminData(),
+      quizzes: [
+        { id: "q1", course_id: "c1", title: "Reflection", description: "", is_active: false },
+      ],
+    };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AdminLearningSection fixedSection="quizzes" />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /delete reflection/i }));
+
+    expect(await screen.findByText(/delete this quiz permanently/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^delete quiz$/i }));
+
+    await waitFor(() => expect(fixture.deleteQuiz).toHaveBeenCalledWith("q1"));
   });
 
   it("opens the two-step studio and previews the course before sharing it", async () => {

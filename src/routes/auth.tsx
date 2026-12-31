@@ -7,7 +7,7 @@ import { AuthBrandHeader } from '@/components/auth-brand-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SearchableSelect } from '@/components/searchable-select';
 import { genderOptions, memberProfileSchema, signupSchema } from '@/lib/member-platform';
 import { humanVerificationRequired } from '@/lib/human-verification-mode';
 import { clearAccessCache, getAccess } from '@/lib/access';
@@ -359,24 +359,31 @@ function AuthPage() {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="country">Country</Label>
-                      <Select value={country} onValueChange={setCountry}>
-                        <SelectTrigger id="country" className="w-full">
-                          <SelectValue placeholder="Select your country" />
-                        </SelectTrigger>
-                        <SelectContent className="max-h-72">
-                          {countries.map(option => (
-                            <SelectItem key={option.code} value={option.name}>{option.name}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <SearchableSelect
+                        id="country"
+                        ariaLabel="Country"
+                        placeholder="Select your country"
+                        searchPlaceholder="Search countries"
+                        className="h-10 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        value={country}
+                        onChange={setCountry}
+                        options={countries.map(option => ({ value: option.name, label: option.name, keywords: option.code }))}
+                      />
                     </div>
                     <div className="space-y-2"><Label htmlFor="age">Age</Label><Input id="age" type="number" min="1" max="120" inputMode="numeric" value={age} onChange={event => setAge(event.target.value)} required /></div>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="gender">Gender</Label>
-                    <select id="gender" value={gender} onChange={event => setGender(event.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                      {genderOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-                    </select>
+                    <SearchableSelect
+                      id="gender"
+                      ariaLabel="Gender"
+                      placeholder="Choose your gender"
+                      searchPlaceholder="Search options"
+                      className="h-10 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      value={gender}
+                      onChange={setGender}
+                      options={genderOptions.map(option => ({ value: option.value, label: option.label }))}
+                    />
                   </div>
                 </>
               )}

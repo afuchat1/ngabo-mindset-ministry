@@ -5,6 +5,7 @@ import { AuthBrandHeader } from '@/components/auth-brand-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SearchableSelect } from '@/components/searchable-select';
 
 export const Route = createFileRoute('/complete-profile')({
   ssr: false,
@@ -71,7 +72,7 @@ function CompleteProfilePage() {
               <div className="space-y-2"><Label htmlFor="complete-phone">Phone number</Label><Input id="complete-phone" type="tel" autoComplete="tel" required maxLength={40} value={form.phone} onChange={e => change('phone', e.target.value)} /></div>
               <div className="space-y-2"><Label htmlFor="complete-country">Country</Label><Input id="complete-country" autoComplete="country-name" required maxLength={100} value={form.country} onChange={e => change('country', e.target.value)} /></div>
               <div className="space-y-2"><Label htmlFor="complete-age">Age</Label><Input id="complete-age" type="number" inputMode="numeric" min={1} max={120} required value={form.age} onChange={e => change('age', e.target.value)} /></div>
-              <div className="space-y-2"><Label htmlFor="complete-gender">Gender</Label><select id="complete-gender" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={form.gender} onChange={e => change('gender', e.target.value)}><option value="prefer_not_to_say">Prefer not to say</option><option value="female">Female</option><option value="male">Male</option><option value="non_binary">Non-binary</option><option value="other">Other</option></select></div>
+              <div className="space-y-2"><Label htmlFor="complete-gender">Gender</Label><SearchableSelect id="complete-gender" ariaLabel="Gender" placeholder="Choose your gender" searchPlaceholder="Search options" className="h-10 rounded-md border border-input bg-background px-3 text-sm" value={form.gender} onChange={value => change('gender', value)} options={[{ value: "prefer_not_to_say", label: "Prefer not to say" }, { value: "female", label: "Female" }, { value: "male", label: "Male" }, { value: "non_binary", label: "Non-binary" }, { value: "other", label: "Other" }]} /></div>
             </div>
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <Button type="submit" className="w-full" disabled={loading || saving}>{saving ? 'Saving your details…' : 'Save and continue'}</Button>

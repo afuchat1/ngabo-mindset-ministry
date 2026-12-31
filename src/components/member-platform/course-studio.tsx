@@ -33,6 +33,7 @@ import type { Course, MemberProfile } from "@/lib/member-platform";
 import { useReplyToSupportTicketAsAdmin, useSaveAdminCourse } from "./use-platform";
 import { chatGroupsQuery } from "./chat-groups.query";
 import { CoursePreview } from "./course-preview";
+import { SearchableSelect } from "@/components/searchable-select";
 import { RichTextEditor } from "./rich-text-editor";
 import "./course-studio.css";
 
@@ -292,19 +293,20 @@ export function CourseSharePanel({
         <div className="mp-field">
           <Label htmlFor="course-share-group">Post in a chat</Label>
           <div className="course-share-row">
-            <select
+            <SearchableSelect
               id="course-share-group"
+              ariaLabel="Chat"
+              placeholder={groups.isPending ? "Loading chats…" : "Choose a chat"}
+              searchPlaceholder="Search chats"
+              wrapperClassName="min-w-0 flex-1"
               className="mp-select"
               value={groupId}
-              onChange={(event) => setGroupId(event.target.value)}
-            >
-              <option value="">{groups.isPending ? "Loading chats…" : "Choose a chat"}</option>
-              {(groups.data ?? []).map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.name}
-                </option>
-              ))}
-            </select>
+              onChange={setGroupId}
+              options={[
+                { value: "", label: groups.isPending ? "Loading chats…" : "Choose a chat" },
+                ...(groups.data ?? []).map((group) => ({ value: group.id, label: group.name })),
+              ]}
+            />
             <Button
               type="button"
               size="sm"
@@ -320,21 +322,27 @@ export function CourseSharePanel({
         <div className="mp-field">
           <Label htmlFor="course-share-member">Send to a member</Label>
           <div className="course-share-row">
-            <select
+            <SearchableSelect
               id="course-share-member"
+              ariaLabel="Member"
+              placeholder="Choose a member"
+              searchPlaceholder="Search members"
+              wrapperClassName="min-w-0 flex-1"
               className="mp-select"
               value={memberId}
-              onChange={(event) => setMemberId(event.target.value)}
-            >
-              <option value="">Choose a member</option>
-              {members.map((member) => (
-                <option key={member.user_id} value={member.user_id}>
-                  {[member.first_name, member.last_name].filter(Boolean).join(" ") ||
+              onChange={setMemberId}
+              options={[
+                { value: "", label: "Choose a member" },
+                ...members.map((member) => ({
+                  value: member.user_id,
+                  label:
+                    [member.first_name, member.last_name].filter(Boolean).join(" ") ||
                     member.email ||
-                    "Member"}
-                </option>
-              ))}
-            </select>
+                    "Member",
+                  keywords: member.email ?? "",
+                })),
+              ]}
+            />
             <Button
               type="button"
               size="sm"
@@ -352,19 +360,20 @@ export function CourseSharePanel({
         <div className="mp-field">
           <Label htmlFor="course-share-ticket">Answer a support ticket with it</Label>
           <div className="course-share-row">
-            <select
+            <SearchableSelect
               id="course-share-ticket"
+              ariaLabel="Support ticket"
+              placeholder="Choose a ticket"
+              searchPlaceholder="Search tickets"
+              wrapperClassName="min-w-0 flex-1"
               className="mp-select"
               value={ticketId}
-              onChange={(event) => setTicketId(event.target.value)}
-            >
-              <option value="">Choose a ticket</option>
-              {tickets.map((ticket) => (
-                <option key={ticket.id} value={ticket.id}>
-                  {ticket.subject}
-                </option>
-              ))}
-            </select>
+              onChange={setTicketId}
+              options={[
+                { value: "", label: "Choose a ticket" },
+                ...tickets.map((ticket) => ({ value: ticket.id, label: ticket.subject })),
+              ]}
+            />
             <Button
               type="button"
               size="sm"

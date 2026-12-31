@@ -17,6 +17,7 @@ import {
 import { createLetterShare, revokeLetterShare } from "@/lib/letter-shares.functions";
 import { letterShareLink, letterShareMarker } from "@/lib/letter-shares";
 import { chatGroupsQuery } from "./chat-groups.query";
+import { SearchableSelect } from "@/components/searchable-select";
 import type { LetterFields } from "@/lib/letters";
 import "./letter-share.css";
 
@@ -167,19 +168,19 @@ export function LetterShareDialog({
             <Label htmlFor="letter-share-group">
               <MessagesSquare size={13} /> Post in a chat
             </Label>
-            <select
+            <SearchableSelect
               id="letter-share-group"
+              ariaLabel="Chat"
+              placeholder={groups.isPending ? "Loading chats…" : "Choose a chat"}
+              searchPlaceholder="Search chats"
               className="mp-select"
               value={groupId}
-              onChange={(event) => setGroupId(event.target.value)}
-            >
-              <option value="">{groups.isPending ? "Loading chats…" : "Choose a chat"}</option>
-              {(groups.data ?? []).map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.name}
-                </option>
-              ))}
-            </select>
+              onChange={setGroupId}
+              options={[
+                { value: "", label: groups.isPending ? "Loading chats…" : "Choose a chat" },
+                ...(groups.data ?? []).map((group) => ({ value: group.id, label: group.name })),
+              ]}
+            />
           </div>
 
           {receipt && (

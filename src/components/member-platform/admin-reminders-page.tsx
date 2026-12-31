@@ -9,13 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { SearchableSelect } from "@/components/searchable-select";
 import { supabase } from "@/integrations/supabase/client";
 import { reminderIsOutdated, reminderNotifiesAllMembers } from "@/lib/reminders";
 import { SupportFab } from "@/components/member-platform/support-fab";
@@ -421,54 +415,53 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>Category</Label>
-                <Select
+                <SearchableSelect
+                  ariaLabel="Category"
+                  placeholder="Birthday"
+                  searchPlaceholder="Search categories"
+                  className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-sm"
                   value={category}
-                  onValueChange={(v) => setCategory(v as Reminder["category"])}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="birthday">Birthday</SelectItem>
-                    <SelectItem value="anniversary">Anniversary</SelectItem>
-                    <SelectItem value="event">Event</SelectItem>
-                    <SelectItem value="other">Other</SelectItem>
-                  </SelectContent>
-                </Select>
+                  onChange={(v) => setCategory(v as Reminder["category"])}
+                  options={[
+                    { value: "birthday", label: "Birthday" },
+                    { value: "anniversary", label: "Anniversary" },
+                    { value: "event", label: "Event" },
+                    { value: "other", label: "Other" },
+                  ]}
+                />
               </div>
               <div className="space-y-2">
                 <Label>Visibility</Label>
-                <Select
+                <SearchableSelect
+                  ariaLabel="Visibility"
+                  placeholder="All approved members"
+                  searchPlaceholder="Search visibility options"
+                  className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-sm"
                   value={visibility}
-                  onValueChange={(v) => setVisibility(v as Reminder["visibility"])}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="public">
-                      All approved members · inbox notification
-                    </SelectItem>
-                    <SelectItem value="member">Specific member</SelectItem>
-                  </SelectContent>
-                </Select>
+                  onChange={(v) => setVisibility(v as Reminder["visibility"])}
+                  options={[
+                    { value: "public", label: "All approved members · inbox notification" },
+                    { value: "member", label: "Specific member" },
+                  ]}
+                />
               </div>
             </div>
             {visibility === "member" && (
               <div className="space-y-2">
                 <Label>Registered member</Label>
-                <Select value={memberId} onValueChange={setMemberId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a member" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(members.data ?? []).map((m) => (
-                      <SelectItem key={m.user_id} value={m.user_id}>
-                        {m.first_name} {m.last_name} · {m.email}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <SearchableSelect
+                  ariaLabel="Registered member"
+                  placeholder="Select a member"
+                  searchPlaceholder="Search members"
+                  className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-sm"
+                  value={memberId}
+                  onChange={setMemberId}
+                  options={(members.data ?? []).map((m) => ({
+                    value: m.user_id,
+                    label: `${m.first_name} ${m.last_name} · ${m.email}`,
+                    keywords: m.email,
+                  }))}
+                />
                 {members.isError && (
                   <p className="text-xs text-destructive">Could not load member list.</p>
                 )}
@@ -498,22 +491,22 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>Recurrence</Label>
-                <Select
+                <SearchableSelect
+                  ariaLabel="Recurrence"
+                  placeholder="One-time"
+                  searchPlaceholder="Search recurrence options"
+                  className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-sm"
                   value={recurrence}
-                  onValueChange={(v) => setRecurrence(v as Reminder["recurrence"])}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">One-time</SelectItem>
-                    <SelectItem value="yearly">Every year</SelectItem>
-                    <SelectItem value="monthly">Every month</SelectItem>
-                    <SelectItem value="weekly">Every week</SelectItem>
-                    <SelectItem value="daily">Every day</SelectItem>
-                    <SelectItem value="custom">Custom interval</SelectItem>
-                  </SelectContent>
-                </Select>
+                  onChange={(v) => setRecurrence(v as Reminder["recurrence"])}
+                  options={[
+                    { value: "none", label: "One-time" },
+                    { value: "yearly", label: "Every year" },
+                    { value: "monthly", label: "Every month" },
+                    { value: "weekly", label: "Every week" },
+                    { value: "daily", label: "Every day" },
+                    { value: "custom", label: "Custom interval" },
+                  ]}
+                />
               </div>
               {recurrence !== "none" && (
                 <div className="space-y-2">
@@ -577,16 +570,19 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
             )}
             <div className="space-y-2">
               <Label>Status</Label>
-              <Select value={status} onValueChange={(v) => setStatus(v as Reminder["status"])}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="active">Active</SelectItem>
-                  <SelectItem value="paused">Paused</SelectItem>
-                  <SelectItem value="cancelled">Cancelled</SelectItem>
-                </SelectContent>
-              </Select>
+              <SearchableSelect
+                ariaLabel="Status"
+                placeholder="Active"
+                searchPlaceholder="Search status options"
+                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-sm"
+                value={status}
+                onChange={(v) => setStatus(v as Reminder["status"])}
+                options={[
+                  { value: "active", label: "Active" },
+                  { value: "paused", label: "Paused" },
+                  { value: "cancelled", label: "Cancelled" },
+                ]}
+              />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>

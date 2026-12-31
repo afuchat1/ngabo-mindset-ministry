@@ -24,6 +24,7 @@ import {
 import { courseFormatLabelFor } from "@/lib/course-media";
 import { CoursePreview } from "./course-preview";
 import { CourseComments } from "./course-comments";
+import { SearchableSelect } from "@/components/searchable-select";
 import { genderOptions, formatCoursePrice, displayName } from "@/lib/member-platform";
 import type { MemberProfile, PublicQuizQuestion } from "@/lib/member-platform";
 import {
@@ -554,7 +555,7 @@ export function MemberProfile() {
               <div className="mp-field"><Label htmlFor="profile-phone">Phone number</Label><Input id="profile-phone" type="tel" required maxLength={40} value={form.phone} onChange={(event) => change("phone", event.target.value)} /></div>
               <div className="mp-field"><Label htmlFor="profile-country">Country</Label><Input id="profile-country" required maxLength={100} value={form.country} onChange={(event) => change("country", event.target.value)} /></div>
               <div className="mp-field"><Label htmlFor="profile-age">Age</Label><Input id="profile-age" type="number" min={1} max={120} required value={form.age} onChange={(event) => change("age", event.target.value)} /></div>
-              <div className="mp-field"><Label htmlFor="profile-gender">Gender</Label><select id="profile-gender" className="mp-select" value={form.gender} onChange={(event) => change("gender", event.target.value)}>{genderOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></div>
+              <div className="mp-field"><Label htmlFor="profile-gender">Gender</Label><SearchableSelect id="profile-gender" ariaLabel="Gender" placeholder="Choose your gender" searchPlaceholder="Search options" className="mp-select" value={form.gender} onChange={(value) => change("gender", value)} options={genderOptions.map((option) => ({ value: option.value, label: option.label }))} /></div>
             </div>
             {error && <p className="mp-form-error" role="alert">{error}</p>}
             {saved && <p className="mp-form-success" role="status">Your profile has been saved.</p>}

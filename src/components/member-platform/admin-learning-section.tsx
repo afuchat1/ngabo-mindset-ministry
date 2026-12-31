@@ -38,11 +38,14 @@ import {
   useArchiveAdminCourse,
   useArchiveAdminQuiz,
   useDeleteAdminBankQuestion,
+  useDeleteAdminCourse,
+  useDeleteAdminQuiz,
   useReplyToSupportTicketAsAdmin,
   useReviewMemberApproval,
   useSaveAdminBankQuestion,
   useSaveAdminQuiz,
 } from "./use-platform";
+import { SearchableSelect } from "@/components/searchable-select";
 import { EmptyState, ErrorState, LoadingState, SectionHeading, StatusPill } from "./shared";
 import { formatCoursePrice, type BankQuestion, type Course, type MemberProfile, type SupportTicket } from "@/lib/member-platform";
 import { courseFormatLabelFor } from "@/lib/course-media";
@@ -316,7 +319,22 @@ function MemberReview({ data, search, setSearch }: { data: AdminData; search: st
             {error && <p className="mp-form-error" role="alert">{error}</p>}
             <div className="mp-member-role-row">
               <Label htmlFor="member-role">Role</Label>
-              <select id="member-role" className="mp-select" value={active.role} disabled={roleBusy} onChange={(event) => void setRole(active.user_id, event.target.value as "admin" | "user" | "staff" | "support")}><option value="user">Member</option><option value="support">Support team</option><option value="staff">Staff</option><option value="admin">Admin</option></select>
+              <SearchableSelect
+                id="member-role"
+                ariaLabel="Role"
+                searchPlaceholder="Search roles"
+                className="mp-select"
+                wrapperClassName="mp-member-role-select"
+                value={active.role}
+                disabled={roleBusy}
+                onChange={(next) => void setRole(active.user_id, next as "admin" | "user" | "staff" | "support")}
+                options={[
+                  { value: "user", label: "Member" },
+                  { value: "support", label: "Support team" },
+                  { value: "staff", label: "Staff" },
+                  { value: "admin", label: "Admin" },
+                ]}
+              />
             </div>
             <dl className="mp-member-facts">
               <div className="mp-member-fact"><dt>Phone</dt><dd>{active.phone || "—"}</dd></div>
@@ -358,10 +376,12 @@ function CourseManagement({
   tickets: Array<{ id: string; subject: string }>;
 }) {
   const archive = useArchiveAdminCourse();
+  const remove = useDeleteAdminCourse();
   const [studioOpen, setStudioOpen] = useState(false);
   const [editing, setEditing] = useState<Course | null>(null);
   const [sharing, setSharing] = useState<Course | null>(null);
   const [confirming, setConfirming] = useState<Course | null>(null);
+  const [deleting, setDeleting] = useState<Course | null>(null);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const activeCourses = courses.filter((course) => course.is_active);
@@ -387,6 +407,17 @@ function CourseManagement({
       setConfirming(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not archive this course.");
+    }
+  }
+
+  async function confirmDelete() {
+    if (!deleting) return;
+    setError("");
+    try {
+      await remove.mutateAsync(deleting.id);
+      setDeleting(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete this course.");
     }
   }
 
@@ -435,6 +466,7 @@ function CourseManagement({
                       <button type="button" className="mp-admin-action" aria-label={`Share ${course.title}`} title={`Share ${course.title}`} onClick={() => setSharing(course)}><Share2 size={14} /></button>
                       <button type="button" className="mp-admin-action" aria-label={`Edit ${course.title}`} title={`Edit ${course.title}`} onClick={() => show(course)}><Pencil size={14} /></button>
                       {course.is_active && <button type="button" className="mp-admin-action danger" aria-label={`Archive ${course.title}`} title={`Archive ${course.title}`} onClick={() => setConfirming(course)}><Archive size={14} /></button>}
+                      {!course.is_active && <button type="button" className="mp-admin-action danger" aria-label={`Delete ${course.title}`} title={`Delete ${course.title}`} onClick={() => setDeleting(course)}><Trash2 size={14} /></button>}
                     </div>
                   </div>
                 </article>
@@ -462,6 +494,13 @@ function CourseManagement({
           <DialogHeader><DialogTitle className="mp-dialog-title">Archive this course?</DialogTitle><DialogDescription><strong>{confirming?.title}</strong> will no longer appear in the member catalogue. This does not remove existing enrollment records.</DialogDescription></DialogHeader>
           {error && <p className="mp-form-error" role="alert">{error}</p>}
           <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setConfirming(null)}>Keep course</Button><Button variant="destructive" disabled={archive.isPending} onClick={() => void confirmArchive()}>{archive.isPending ? "Archiving…" : "Archive course"}</Button></div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={Boolean(deleting)} onOpenChange={(openValue) => { if (!openValue) setDeleting(null); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle className="mp-dialog-title">Delete this course permanently?</DialogTitle><DialogDescription><strong>{deleting?.title}</strong> and its enrollments, quizzes, quiz attempts and share links will be removed. This cannot be undone.</DialogDescription></DialogHeader>
+          {error && <p className="mp-form-error" role="alert">{error}</p>}
+          <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setDeleting(null)}>Keep course</Button><Button variant="destructive" disabled={remove.isPending} onClick={() => void confirmDelete()}>{remove.isPending ? "Deleting…" : "Delete course"}</Button></div>
         </DialogContent>
       </Dialog>
     </section>
@@ -494,9 +533,11 @@ function QuizManagement({
   const archive = useArchiveAdminQuiz();
   const saveBank = useSaveAdminBankQuestion();
   const removeBank = useDeleteAdminBankQuestion();
+  const remove = useDeleteAdminQuiz();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<QuizDraft>(blankQuiz());
   const [confirming, setConfirming] = useState<AdminQuiz | null>(null);
+  const [deleting, setDeleting] = useState<AdminQuiz | null>(null);
   const [error, setError] = useState("");
   const activeCourses = courses.filter((course) => course.is_active);
   const courseName = (courseId: string) => courses.find((course) => course.id === courseId)?.title ?? "Course not found";
@@ -640,6 +681,17 @@ function QuizManagement({
     }
   }
 
+  async function confirmDelete() {
+    if (!deleting) return;
+    setError("");
+    try {
+      await remove.mutateAsync(deleting.id);
+      setDeleting(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete this quiz.");
+    }
+  }
+
   return (
     <section className="mp-admin-panel">
       <SectionHeading
@@ -661,6 +713,7 @@ function QuizManagement({
                 <td><div className="mp-admin-actions">
                   <button type="button" className="mp-admin-action" aria-label={`Edit ${quiz.title}`} title={`Edit ${quiz.title}`} onClick={() => show(quiz)}><Pencil size={14} /></button>
                   {quiz.is_active && <button type="button" className="mp-admin-action danger" aria-label={`Archive ${quiz.title}`} title={`Archive ${quiz.title}`} onClick={() => setConfirming(quiz)}><Archive size={14} /></button>}
+                  {!quiz.is_active && <button type="button" className="mp-admin-action danger" aria-label={`Delete ${quiz.title}`} title={`Delete ${quiz.title}`} onClick={() => setDeleting(quiz)}><Trash2 size={14} /></button>}
                 </div></td>
               </tr>
             ))}</tbody>
@@ -718,7 +771,7 @@ function QuizManagement({
           <form className="mp-form-stack" onSubmit={submit}>
             <div className="mp-form-grid">
               <div className="mp-field"><Label htmlFor="admin-quiz-title">Quiz title</Label><Input id="admin-quiz-title" required maxLength={160} value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} /></div>
-              <div className="mp-field"><Label htmlFor="admin-quiz-course">Course</Label><select id="admin-quiz-course" required className="mp-select" value={draft.course_id} onChange={(event) => setDraft({ ...draft, course_id: event.target.value })}><option value="">Choose a course</option>{activeCourses.map((course) => <option key={course.id} value={course.id}>{course.title}</option>)}</select></div>
+              <div className="mp-field"><Label htmlFor="admin-quiz-course">Course</Label><SearchableSelect id="admin-quiz-course" ariaLabel="Course" placeholder="Choose a course" searchPlaceholder="Search courses" className="mp-select" value={draft.course_id} onChange={(next) => setDraft({ ...draft, course_id: next })} options={[{ value: "", label: "Choose a course" }, ...activeCourses.map((course) => ({ value: course.id, label: course.title }))]} /></div>
             </div>
             <div className="mp-field"><Label htmlFor="admin-quiz-description">Description</Label><Textarea id="admin-quiz-description" maxLength={1200} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} /></div>
             <div className="flex items-center justify-between gap-3"><span className="mp-label">Questions</span><Button type="button" variant="outline" size="sm" className="mp-btn-small" onClick={() => setDraft((current) => ({ ...current, questions: [...current.questions, freshQuestion()] }))}><Plus size={13} /> Add question</Button></div>
@@ -789,6 +842,13 @@ function QuizManagement({
           <DialogHeader><DialogTitle className="mp-dialog-title">Archive this quiz?</DialogTitle><DialogDescription><strong>{confirming?.title}</strong> will no longer appear as an available quiz to members.</DialogDescription></DialogHeader>
           {error && <p className="mp-form-error" role="alert">{error}</p>}
           <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setConfirming(null)}>Keep quiz</Button><Button variant="destructive" disabled={archive.isPending} onClick={() => void confirmArchive()}>{archive.isPending ? "Archiving…" : "Archive quiz"}</Button></div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={Boolean(deleting)} onOpenChange={(openValue) => { if (!openValue) setDeleting(null); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle className="mp-dialog-title">Delete this quiz permanently?</DialogTitle><DialogDescription><strong>{deleting?.title}</strong> and its questions and member attempts will be removed. This cannot be undone.</DialogDescription></DialogHeader>
+          {error && <p className="mp-form-error" role="alert">{error}</p>}
+          <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setDeleting(null)}>Keep quiz</Button><Button variant="destructive" disabled={remove.isPending} onClick={() => void confirmDelete()}>{remove.isPending ? "Deleting…" : "Delete quiz"}</Button></div>
         </DialogContent>
       </Dialog>
     </section>

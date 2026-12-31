@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, Lock, Plus, Settings2 } from "lucide-react";
+import { Archive, Lock, Plus, Settings2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -38,6 +38,7 @@ export function AdminNetworkGroups() {
   const [isPrivate, setIsPrivate] = useState(false);
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
   const [settingsGroup, setSettingsGroup] = useState<Group | null>(null);
+  const [deleting, setDeleting] = useState<Group | null>(null);
   const [editingMembers, setEditingMembers] = useState<string[]>([]);
   const directory = useApprovedMembers();
   const groups = useQuery({
@@ -155,6 +156,23 @@ export function AdminNetworkGroups() {
     }
   }
 
+  async function deleteGroup(group: Group) {
+    try {
+      const { error } = await db.rpc("admin_delete_network_group", { p_group_id: group.id });
+      if (error) {
+        throw new Error(
+          /function|schema cache|does not exist/i.test(error.message)
+            ? "Deleting groups needs the newest database migration applied."
+            : error.message,
+        );
+      }
+      setDeleting(null);
+      await refreshGroups();
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : "Could not delete this group.");
+    }
+  }
+
   function openSettings(group: Group) {
     setEditingMembers(members.data?.[group.id] ?? []);
     setSettingsGroup(group);
@@ -207,10 +225,21 @@ export function AdminNetworkGroups() {
                       (group.is_private ? "Private group chat" : "Community discussion group")}
                   </span>
                 </div>
-                <Button size="sm" variant="outline" onClick={() => void toggle(group)}>
-                  <Archive size={14} />
-                  Restore
-                </Button>
+                <div className="flex items-center gap-2">
+                  <Button size="sm" variant="outline" onClick={() => void toggle(group)}>
+                    <Archive size={14} />
+                    Restore
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    aria-label={`Delete ${group.name}`}
+                    onClick={() => setDeleting(group)}
+                  >
+                    <Trash2 size={14} />
+                    Delete
+                  </Button>
+                </div>
               </div>
             ))}
           </div>
@@ -340,6 +369,37 @@ export function AdminNetworkGroups() {
             </Button>
             <Button variant="outline" onClick={() => setSettingsGroup(null)}>
               Close
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(deleting)}
+        onOpenChange={(value) => {
+          if (!value) setDeleting(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="mp-dialog-title">Delete this group permanently?</DialogTitle>
+            <DialogDescription>
+              <strong>{deleting?.name}</strong> and every message in it will be removed. This
+              cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setDeleting(null)}>
+              Keep group
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (deleting) void deleteGroup(deleting);
+              }}
+            >
+              <Trash2 size={14} />
+              Delete group
             </Button>
           </div>
         </DialogContent>
