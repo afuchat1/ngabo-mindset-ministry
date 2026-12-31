@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
   upload: vi.fn(),
-  uploadImage: vi.fn(),
+  uploadFile: vi.fn(),
   createSignedUrl: vi.fn(),
 }));
 
@@ -13,7 +13,7 @@ vi.mock("@tanstack/react-query", () => ({
 
 vi.mock("@/lib/afucloud", async () => {
   const actual = await vi.importActual<typeof import("@/lib/afucloud")>("@/lib/afucloud");
-  return { ...actual, uploadImageToAfuCloud: api.uploadImage };
+  return { ...actual, uploadFileToAfuCloud: api.uploadFile };
 });
 
 vi.mock("@/integrations/supabase/client", () => ({
@@ -23,43 +23,18 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 
 import { AttachmentPicker } from "@/components/member-platform/chat-attachment";
-import {
-  VIDEO_UPLOAD_COMING_SOON,
-  VIDEO_UPLOAD_UNAVAILABLE,
-} from "@/components/member-platform/chat-attachments";
 
 beforeEach(() => {
   api.upload.mockReset().mockResolvedValue({ error: null });
-  api.uploadImage.mockReset().mockResolvedValue("https://cdn.afuchat.com/cloud/images/photo.jpg");
+  api.uploadFile.mockReset().mockResolvedValue("https://cdn.afuchat.com/cloud/images/photo.jpg");
 });
 
 afterEach(cleanup);
 
-it("offers video upload as a coming-soon notice instead of uploading", async () => {
+it("uploads a member's video straight to AfuCloud", async () => {
   const onChange = vi.fn();
   render(
     <AttachmentPicker scope={{ kind: "report", id: "r1" }} value={null} onChange={onChange} />,
-  );
-
-  const input = screen.getByLabelText("Attach a file", { selector: "input" });
-  const video = new File([new Uint8Array([1, 2, 3])], "teaching.mp4", { type: "video/mp4" });
-  fireEvent.change(input, { target: { files: [video] } });
-
-  expect(await screen.findByRole("status")).toHaveTextContent(VIDEO_UPLOAD_COMING_SOON);
-  expect(api.upload).not.toHaveBeenCalled();
-  expect(api.uploadImage).not.toHaveBeenCalled();
-  expect(onChange).not.toHaveBeenCalled();
-});
-
-it("lets an administrator attach a video once the cloud takes it", async () => {
-  const onChange = vi.fn();
-  render(
-    <AttachmentPicker
-      scope={{ kind: "report", id: "r1" }}
-      value={null}
-      onChange={onChange}
-      allowVideo
-    />,
   );
 
   const video = new File([new Uint8Array([1, 2, 3])], "teaching.mp4", { type: "video/mp4" });
@@ -69,22 +44,22 @@ it("lets an administrator attach a video once the cloud takes it", async () => {
 
   await waitFor(() =>
     expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({ mime: "video/mp4", name: "teaching.mp4" }),
+      expect.objectContaining({
+        path: "https://cdn.afuchat.com/cloud/images/photo.jpg",
+        mime: "video/mp4",
+        name: "teaching.mp4",
+      }),
     ),
   );
-  expect(api.uploadImage).toHaveBeenCalledWith(video);
+  expect(api.uploadFile).toHaveBeenCalledWith(video);
+  expect(api.upload).not.toHaveBeenCalled();
 });
 
-it("tells an administrator when the cloud cannot take the video yet", async () => {
-  api.uploadImage.mockRejectedValue(new Error("AfuCloud could not accept this image."));
+it("shows the cloud error when a video cannot be uploaded", async () => {
+  api.uploadFile.mockRejectedValue(new Error("AfuCloud could not accept this file."));
   const onChange = vi.fn();
   render(
-    <AttachmentPicker
-      scope={{ kind: "report", id: "r1" }}
-      value={null}
-      onChange={onChange}
-      allowVideo
-    />,
+    <AttachmentPicker scope={{ kind: "report", id: "r1" }} value={null} onChange={onChange} />,
   );
 
   const video = new File([new Uint8Array([1, 2, 3])], "teaching.mp4", { type: "video/mp4" });
@@ -92,8 +67,11 @@ it("tells an administrator when the cloud cannot take the video yet", async () =
     target: { files: [video] },
   });
 
-  expect(await screen.findByRole("status")).toHaveTextContent(VIDEO_UPLOAD_UNAVAILABLE);
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "AfuCloud could not accept this file.",
+  );
   expect(onChange).not.toHaveBeenCalled();
+  expect(api.upload).not.toHaveBeenCalled();
 });
 
 it("still attaches a picture to a report ticket", async () => {
@@ -112,5 +90,5 @@ it("still attaches a picture to a report ticket", async () => {
       expect.objectContaining({ path: "https://cdn.afuchat.com/cloud/images/photo.jpg" }),
     ),
   );
-  expect(api.uploadImage).toHaveBeenCalledWith(photo);
+  expect(api.uploadFile).toHaveBeenCalledWith(photo);
 });

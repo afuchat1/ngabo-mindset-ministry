@@ -24,7 +24,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
-import { uploadImageToAfuCloud } from "@/lib/afucloud";
+import { uploadFileToAfuCloud } from "@/lib/afucloud";
 import { courseFormatFromLinks, isHttpsLink, videoPlayer } from "@/lib/course-media";
 import { courseShareLink, courseShareMarker } from "@/lib/course-shares";
 import { createCourseShare } from "@/lib/course-shares.functions";
@@ -430,7 +430,7 @@ export function CourseStudio({
     setUploading(true);
     setError("");
     try {
-      const url = await uploadImageToAfuCloud(file);
+      const url = await uploadFileToAfuCloud(file);
       setDraft((current) => ({ ...current, banner_url: url }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not upload that banner.");

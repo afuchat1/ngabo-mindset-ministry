@@ -14,7 +14,7 @@ import {
   Underline,
   Upload,
 } from "lucide-react";
-import { uploadImageToAfuCloud } from "@/lib/afucloud";
+import { uploadFileToAfuCloud } from "@/lib/afucloud";
 
 type Props = {
   value: string;
@@ -93,7 +93,7 @@ export function RichTextEditor({ value, onChange, id, label, placeholder, mediaT
     if (!file.type.startsWith("image/")) return;
     setUploading(true);
     try {
-      const url = await uploadImageToAfuCloud(file);
+      const url = await uploadFileToAfuCloud(file);
       insertImage(url);
     } catch {
       window.alert(

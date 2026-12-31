@@ -1,15 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Images must reach AfuCloud; other files keep going to the private bucket.
+// Every attachment type must reach AfuCloud; the private bucket is only for
+// files uploaded before AfuCloud hosted them.
 const api = vi.hoisted(() => ({
-  uploadImage: vi.fn(),
   upload: vi.fn(),
   createSignedUrl: vi.fn(),
+  uploadFile: vi.fn(),
 }));
 
 vi.mock("@/lib/afucloud", async () => {
   const actual = await vi.importActual<typeof import("@/lib/afucloud")>("@/lib/afucloud");
-  return { ...actual, uploadImageToAfuCloud: api.uploadImage };
+  return { ...actual, uploadFileToAfuCloud: api.uploadFile };
 });
 
 vi.mock("@/integrations/supabase/client", () => ({
@@ -18,16 +19,13 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
-import {
-  VIDEO_UPLOAD_COMING_SOON,
-  VIDEO_UPLOAD_UNAVAILABLE,
-  uploadChatAttachment,
-} from "@/components/member-platform/chat-attachments";
+import { uploadChatAttachment } from "@/components/member-platform/chat-attachments";
 
 const scope = { kind: "group", id: "group-1" } as const;
+const hostedUrl = "https://cdn.afuchat.com/cloud/images/photo.jpg";
 
 beforeEach(() => {
-  api.uploadImage.mockReset().mockResolvedValue("https://cdn.afuchat.com/cloud/images/photo.jpg");
+  api.uploadFile.mockReset().mockResolvedValue(hostedUrl);
   api.upload.mockReset().mockResolvedValue({ error: null });
 });
 
@@ -36,57 +34,51 @@ describe("chat attachment uploads", () => {
     const file = new File([new Uint8Array([1, 2, 3])], "photo.jpg", { type: "image/jpeg" });
     const attachment = await uploadChatAttachment(file, scope);
 
-    expect(api.uploadImage).toHaveBeenCalledWith(file);
+    expect(api.uploadFile).toHaveBeenCalledWith(file);
     expect(api.upload).not.toHaveBeenCalled();
-    expect(attachment.path).toBe("https://cdn.afuchat.com/cloud/images/photo.jpg");
+    expect(attachment.path).toBe(hostedUrl);
     expect(attachment.mime).toBe("image/jpeg");
   });
 
-  it("keeps documents in the private bucket under the conversation folder", async () => {
+  it("sends documents to AfuCloud instead of the private bucket", async () => {
     const file = new File([new Uint8Array([1, 2, 3])], "report.pdf", { type: "application/pdf" });
     const attachment = await uploadChatAttachment(file, scope);
 
-    expect(api.uploadImage).not.toHaveBeenCalled();
-    expect(api.upload).toHaveBeenCalled();
-    expect(attachment.path.startsWith("group/group-1/")).toBe(true);
-    expect(attachment.path.endsWith("report.pdf")).toBe(true);
-  });
-
-  it("keeps a report ticket file in that ticket's folder", async () => {
-    const file = new File([new Uint8Array([1, 2, 3])], "progress.pdf", { type: "application/pdf" });
-    const attachment = await uploadChatAttachment(file, { kind: "report", id: "r1" });
-
-    expect(attachment.path.startsWith("report/r1/")).toBe(true);
-  });
-
-  it("keeps a member's video as a coming-soon notice", async () => {
-    const file = new File([new Uint8Array([1, 2, 3])], "teaching.mp4", { type: "video/mp4" });
-
-    await expect(uploadChatAttachment(file, scope)).rejects.toThrow(VIDEO_UPLOAD_COMING_SOON);
-    expect(api.uploadImage).not.toHaveBeenCalled();
+    expect(api.uploadFile).toHaveBeenCalledWith(file);
     expect(api.upload).not.toHaveBeenCalled();
+    expect(attachment.path).toBe(hostedUrl);
+    expect(attachment.name).toBe("report.pdf");
+    expect(attachment.mime).toBe("application/pdf");
   });
 
-  it("uploads an administrator's video to the hosted cloud", async () => {
+  it("sends videos to AfuCloud for every member", async () => {
     const file = new File([new Uint8Array([1, 2, 3])], "teaching.mp4", { type: "video/mp4" });
-    const attachment = await uploadChatAttachment(file, scope, { allowVideo: true });
+    const attachment = await uploadChatAttachment(file, scope);
 
-    expect(api.uploadImage).toHaveBeenCalledWith(file);
+    expect(api.uploadFile).toHaveBeenCalledWith(file);
     expect(api.upload).not.toHaveBeenCalled();
     expect(attachment).toEqual({
-      path: "https://cdn.afuchat.com/cloud/images/photo.jpg",
+      path: hostedUrl,
       name: "teaching.mp4",
       mime: "video/mp4",
       size: 3,
     });
   });
 
-  it("tells an administrator when the cloud refuses the video", async () => {
-    api.uploadImage.mockRejectedValue(new Error("AfuCloud could not accept this image."));
-    const file = new File([new Uint8Array([1, 2, 3])], "teaching.mp4", { type: "video/mp4" });
+  it("reports a cloud refusal instead of falling back to the bucket", async () => {
+    api.uploadFile.mockRejectedValue(new Error("AfuCloud could not accept this file."));
+    const file = new File([new Uint8Array([1, 2, 3])], "report.pdf", { type: "application/pdf" });
 
-    await expect(uploadChatAttachment(file, scope, { allowVideo: true })).rejects.toThrow(
-      VIDEO_UPLOAD_UNAVAILABLE,
+    await expect(uploadChatAttachment(file, scope)).rejects.toThrow(
+      "AfuCloud could not accept this file.",
     );
+    expect(api.upload).not.toHaveBeenCalled();
+  });
+
+  it("rejects an empty file before asking AfuCloud", async () => {
+    const file = new File([], "empty.pdf", { type: "application/pdf" });
+
+    await expect(uploadChatAttachment(file, scope)).rejects.toThrow("That file is empty.");
+    expect(api.uploadFile).not.toHaveBeenCalled();
   });
 });

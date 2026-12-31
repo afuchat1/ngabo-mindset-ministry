@@ -27,18 +27,18 @@ Before enabling the custom domains, add this Worker secret:
 
 In Cloudflare Dashboard, open **Workers & Pages → ngabo-mindset-ministry → Settings → Variables and Secrets**, add it as a **Secret**, and redeploy. Never put the secret in source control or a `vars` block.
 
-## Image uploads (AfuCloud)
+## File uploads (AfuCloud)
 
-Chat images upload to AfuCloud (cloud.afuchat.com) and are referenced by the public
-URL it returns; other files stay in the private `chat-attachments` bucket. The API key
-is read only on the server, so add both values as Worker secrets (same place as the
-Turnstile secret) and redeploy:
+Every upload (chat pictures, videos, documents, course banners and letter images)
+goes straight to AfuCloud (cloud.afuchat.com) and is referenced by the public URL it
+returns. The API key is read only on the server, so add both values as Worker secrets
+(same place as the Turnstile secret) and redeploy:
 
 - `AFUCLOUD_API_KEY` — AfuCloud API key
-- `AFUCLOUD_PROJECT_ID` — AfuCloud project that stores the images
+- `AFUCLOUD_PROJECT_ID` — AfuCloud project that stores the files
 
-Without them the attach control reports that image uploads are not configured yet;
-nothing else in the app depends on them.
+Without them uploads report that file uploads are not configured yet; nothing else in
+the app depends on them.
 
 ## Edge protection
 

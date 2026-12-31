@@ -481,7 +481,6 @@ export function ReportTicketWorkspace({
                   value={attachment}
                   onChange={setAttachment}
                   disabled={sending}
-                  allowVideo={staff}
                 />
                 <textarea
                   ref={inputRef}
