@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -29,6 +29,7 @@ import { RichTextEditor } from "./rich-text-editor";
 import { LetterDocument } from "./letter-document";
 import { LetterShareDialog } from "./letter-share-dialog";
 import { SignaturePad } from "./signature-pad";
+import { adminProfileQuery } from "@/components/member-platform/dashboard-queries";
 import { deleteLetter, getAdminLetters, saveLetter, sendLetter } from "@/lib/letters.functions";
 import {
   blankLetter,
@@ -48,7 +49,7 @@ const letterKeys = ["admin-letters"] as const;
 
 type Draft = LetterFields & { id?: string | undefined; status?: Letter["status"] | undefined };
 
-function toDraft(letter: Letter): Draft {
+function toDraft(letter: Letter, fallbackSigner = ""): Draft {
   return {
     id: letter.id,
     status: letter.status,
@@ -56,7 +57,7 @@ function toDraft(letter: Letter): Draft {
     subject: letter.subject,
     body: letter.body,
     closing: letter.closing,
-    signers: letter.signers,
+    signers: letter.signers.trim() || fallbackSigner,
     signer_role: letter.signer_role,
     letter_date: letter.letter_date,
     signatures: letter.signatures ?? {},
@@ -84,7 +85,33 @@ export function AdminLettersPage() {
     onSuccess: invalidate,
   });
 
+  const profileQuery = useQuery(adminProfileQuery);
+  const defaultSigner = (() => {
+    const data = profileQuery.data as
+      | {
+          user?: { user_metadata?: Record<string, unknown> } | null;
+          profile?: { first_name?: string | null; last_name?: string | null } | null;
+        }
+      | undefined;
+    const profile = data?.profile;
+    const metadata = data?.user?.user_metadata ?? {};
+    return (
+      [profile?.first_name, profile?.last_name].filter(Boolean).join(" ").trim() ||
+      String(metadata['full_name'] ?? metadata['name'] ?? "").trim()
+    );
+  })();
+
   const [draft, setDraft] = useState<Draft | null>(null);
+  // If a letter was opened before the account name loaded, fill the signer so
+  // the hand-drawing signature box appears right away.
+  const filledDefaultSigner = useRef(false);
+  useEffect(() => {
+    if (!defaultSigner || filledDefaultSigner.current) return;
+    filledDefaultSigner.current = true;
+    setDraft((current) =>
+      current && !current.signers.trim() ? { ...current, signers: defaultSigner } : current,
+    );
+  }, [defaultSigner]);
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState("");
   const [sendOpen, setSendOpen] = useState(false);
@@ -110,12 +137,12 @@ export function AdminLettersPage() {
             subject: source.subject,
             body: source.body,
             closing: source.closing,
-            signers: source.signers,
+            signers: source.signers.trim() || defaultSigner,
             signer_role: source.signer_role,
             letter_date: source.letter_date,
             signatures: source.signatures ?? {},
           }
-        : { ...blankLetter, signatures: {} },
+        : { ...blankLetter, signers: defaultSigner, signatures: {} },
     );
   }
 
@@ -591,7 +618,7 @@ export function AdminLettersPage() {
                   onClick={() => {
                     setError("");
                     setReceipt("");
-                    setDraft(toDraft(letter));
+                    setDraft(toDraft(letter, defaultSigner));
                   }}
                 >
                   <PenLine size={13} /> {letter.status === "sent" ? "View" : "Edit"}

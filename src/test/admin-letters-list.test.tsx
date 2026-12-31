@@ -4,6 +4,10 @@ import type { Letter } from "@/lib/letters";
 
 const fixture = vi.hoisted(() => ({
   letters: [] as Letter[],
+  profile: {
+    user: { user_metadata: {} },
+    profile: { first_name: "Barbara", last_name: "Ntege" },
+  } as { user: { user_metadata: Record<string, unknown> }; profile: { first_name: string; last_name: string } | null },
   save: vi.fn(),
   send: vi.fn(),
   remove: vi.fn(),
@@ -14,7 +18,10 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-query")>();
   return {
     ...actual,
-    useQuery: () => ({ data: fixture.letters, isPending: false, isError: false }),
+    useQuery: (options: { queryKey?: unknown[] }) =>
+      options?.queryKey?.[0] === "admin-profile"
+        ? { data: fixture.profile, isPending: false, isError: false }
+        : { data: fixture.letters, isPending: false, isError: false },
     useQueryClient: () => ({ invalidateQueries: fixture.invalidate }),
     // Each mutation calls the handler the page declared, so the test drives the
     // real payload the page builds.
@@ -85,6 +92,10 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   fixture.letters = [];
+  fixture.profile = {
+    user: { user_metadata: {} },
+    profile: { first_name: "Barbara", last_name: "Ntege" },
+  };
 });
 
 describe("administration letters list", () => {
@@ -158,19 +169,28 @@ describe("administration letters list", () => {
     expect(screen.getByRole("heading", { name: "Send-off for Apostle Alex" })).toBeInTheDocument();
   });
 
-  it("shows the signature prompt on a draft without signer names, then the drawing pad", () => {
+  it("opens the drawing pad straight away on a draft without signer names", () => {
+    fixture.letters = [letter({ signers: "" })];
+    render(<AdminLettersPage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByLabelText("Signer names")).toHaveValue("Barbara Ntege");
+    expect(screen.getByLabelText("Signature drawing area for Barbara Ntege")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Draw/ })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("shows a prompt when no signer name is known yet", () => {
+    fixture.profile = { user: { user_metadata: {} }, profile: null };
     fixture.letters = [letter({ signers: "" })];
     render(<AdminLettersPage />);
 
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     expect(screen.getByText(/draw each signature here/i)).toBeInTheDocument();
-    expect(screen.queryByLabelText(/Signature drawing area/)).toBeNull();
 
     fireEvent.change(screen.getByLabelText("Signer names"), {
       target: { value: "Ap Ngabo" },
     });
     expect(screen.getByLabelText("Signature drawing area for Ap Ngabo")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Draw/ })).toHaveAttribute("aria-selected", "true");
   });
 
   it("updates the letter opened for editing", async () => {
