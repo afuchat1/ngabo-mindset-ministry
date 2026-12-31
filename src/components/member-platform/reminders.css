@@ -1,12 +1,17 @@
-/* Reminder list — focused, card-first layout for the administration reminders page. */
+/* Reminders — clean, native-feeling administration page. */
 
 .ng-reminders {
   display: block;
+  --rem-ink: var(--foreground);
+  --rem-muted: var(--muted-foreground);
+  --rem-line: var(--border);
+  --rem-surface: var(--card);
 }
 .ng-reminders button {
   cursor: pointer;
 }
 
+/* Header */
 .rem-head {
   display: flex;
   flex-wrap: wrap;
@@ -16,14 +21,15 @@
 }
 .rem-head h1 {
   margin: 0;
-  font-size: 1.55rem;
+  font-size: 1.5rem;
   font-weight: 800;
   letter-spacing: -0.01em;
+  color: var(--rem-ink);
 }
 .rem-head p {
   margin: 3px 0 0;
-  color: var(--muted-foreground);
-  font-size: 0.78rem;
+  color: var(--rem-muted);
+  font-size: 0.8rem;
   font-weight: 600;
 }
 .rem-new {
@@ -32,11 +38,11 @@
   flex: none;
   align-items: center;
   gap: 6px;
-  border-radius: 999px;
+  border-radius: 12px;
   background: var(--primary);
   padding: 0 16px;
   color: var(--primary-foreground);
-  font-size: 0.84rem;
+  font-size: 0.85rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -52,18 +58,69 @@
   height: 17px;
 }
 
+/* Toolbar: filter tabs + search */
 .rem-toolbar {
+  display: grid;
+  gap: 10px;
   margin: 16px 0 14px;
 }
+.rem-filters {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.rem-filter {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  border: 1px solid var(--rem-line);
+  border-radius: 10px;
+  background: var(--rem-surface);
+  padding: 0 12px;
+  color: var(--rem-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.rem-filter span {
+  display: inline-flex;
+  min-width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--muted);
+  padding: 0 6px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.rem-filter.is-active {
+  border-color: var(--primary);
+  background: color-mix(in oklab, var(--primary) 10%, transparent);
+  color: var(--primary);
+}
+.rem-filter.is-active span {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.rem-filter:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 .rem-search {
   display: flex;
   align-items: center;
   gap: 8px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--background);
-  padding: 0 14px;
-  color: var(--muted-foreground);
+  border: 1px solid var(--rem-line);
+  border-radius: 12px;
+  background: var(--rem-surface);
+  padding: 0 12px;
+  color: var(--rem-muted);
 }
 .rem-search:focus-within {
   border-color: var(--primary);
@@ -76,11 +133,11 @@
 .rem-search input {
   width: 100%;
   min-width: 0;
-  height: 44px;
+  height: 42px;
   border: 0;
   outline: 0;
   background: transparent;
-  color: var(--foreground);
+  color: var(--rem-ink);
   font-size: 0.88rem;
 }
 .rem-search input:focus,
@@ -89,29 +146,21 @@
   box-shadow: none;
 }
 
+/* Reminder list */
 .rem-list {
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 
 .rem-card {
+  --rem-soft: color-mix(in oklab, var(--rem-tone, var(--primary)) 13%, transparent);
   position: relative;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  background: var(--card);
-  box-shadow: 0 1px 2px rgba(36, 35, 33, 0.05);
-}
-.rem-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 4px;
-  background: var(--rem-tone);
+  border: 1px solid var(--rem-line);
+  border-radius: 16px;
+  background: var(--rem-surface);
 }
 .rem-card.is-birthday {
   --rem-tone: oklch(0.58 0.17 355);
@@ -125,30 +174,19 @@
 .rem-card.is-other {
   --rem-tone: oklch(0.55 0.06 255);
 }
-.rem-card {
-  --rem-soft: color-mix(in oklab, var(--rem-tone) 14%, transparent);
-}
-.rem-card.is-paused,
-.rem-card.is-cancelled {
-  box-shadow: none;
-}
 .rem-card.is-paused .rem-date,
 .rem-card.is-cancelled .rem-date {
   background: var(--muted);
-  color: var(--muted-foreground);
-}
-.rem-card.is-paused::before,
-.rem-card.is-cancelled::before {
-  background: var(--border);
+  color: var(--rem-muted);
 }
 .rem-card.is-cancelled {
-  opacity: 0.8;
+  opacity: 0.78;
 }
 
 .rem-card-body {
   display: flex;
   gap: 12px;
-  padding: 14px 14px 12px 16px;
+  padding: 14px 14px 12px;
 }
 .rem-date {
   display: flex;
@@ -158,10 +196,10 @@
   align-items: center;
   justify-content: center;
   gap: 1px;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--rem-soft);
   padding: 8px 2px;
-  color: var(--rem-tone);
+  color: var(--rem-tone, var(--primary));
   text-align: center;
 }
 .rem-date strong {
@@ -200,6 +238,7 @@
 .rem-title-row h2 {
   min-width: 0;
   margin: 0;
+  color: var(--rem-ink);
   font-size: 0.98rem;
   font-weight: 800;
   line-height: 1.28;
@@ -245,7 +284,7 @@
 }
 .rem-badge.is-muted {
   background: var(--muted);
-  color: var(--muted-foreground);
+  color: var(--rem-muted);
 }
 
 .rem-desc {
@@ -254,9 +293,9 @@
   margin: 0;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  color: var(--rem-muted);
   font-size: 0.82rem;
   line-height: 1.4;
-  color: var(--muted-foreground);
 }
 
 .rem-tags {
@@ -271,7 +310,7 @@
   border-radius: 999px;
   background: var(--muted);
   padding: 3px 8px;
-  color: var(--muted-foreground);
+  color: var(--rem-muted);
   font-size: 0.68rem;
   font-weight: 700;
   white-space: nowrap;
@@ -282,7 +321,7 @@
 }
 .rem-tag.is-tone {
   background: var(--rem-soft);
-  color: var(--rem-tone);
+  color: var(--rem-tone, var(--primary));
 }
 
 .rem-person {
@@ -290,7 +329,7 @@
   align-items: center;
   gap: 5px;
   margin: 0;
-  color: var(--foreground);
+  color: var(--rem-ink);
   font-size: 0.74rem;
   font-weight: 700;
 }
@@ -298,7 +337,7 @@
   width: 12px;
   height: 12px;
   flex: none;
-  color: var(--muted-foreground);
+  color: var(--rem-muted);
 }
 .rem-person span {
   overflow: hidden;
@@ -310,7 +349,7 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--rem-line);
   background: color-mix(in oklab, var(--muted) 45%, transparent);
   padding: 3px 6px;
 }
@@ -321,14 +360,14 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  border-radius: 12px;
-  color: var(--muted-foreground);
+  border-radius: 10px;
+  color: var(--rem-muted);
   font-size: 0.75rem;
   font-weight: 700;
 }
 .rem-actions button:hover {
   background: var(--background);
-  color: var(--foreground);
+  color: var(--rem-ink);
 }
 .rem-actions button.is-danger {
   color: var(--destructive);
@@ -342,14 +381,15 @@
   height: 14px;
 }
 
+/* Loading, empty and error states */
 .rem-skeletons {
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 .rem-skeleton {
-  height: 124px;
-  border: 1px solid var(--border);
-  border-radius: 20px;
+  height: 118px;
+  border: 1px solid var(--rem-line);
+  border-radius: 16px;
   background: linear-gradient(
     90deg,
     var(--muted) 25%,
@@ -372,11 +412,11 @@
   display: grid;
   justify-items: center;
   gap: 8px;
-  border: 1px dashed var(--border);
-  border-radius: 20px;
+  border: 1px dashed var(--rem-line);
+  border-radius: 16px;
   padding: 48px 20px;
   text-align: center;
-  color: var(--muted-foreground);
+  color: var(--rem-muted);
 }
 .rem-empty svg {
   width: 26px;
@@ -384,7 +424,7 @@
   color: var(--primary);
 }
 .rem-empty strong {
-  color: var(--foreground);
+  color: var(--rem-ink);
   font-size: 0.95rem;
 }
 .rem-empty p {
@@ -398,7 +438,7 @@
   justify-items: start;
   gap: 10px;
   border: 1px solid color-mix(in oklab, var(--destructive) 35%, transparent);
-  border-radius: 18px;
+  border-radius: 14px;
   padding: 20px;
   color: var(--destructive);
   font-size: 0.86rem;
@@ -407,12 +447,13 @@
   margin: 0;
 }
 
+/* Delivery history */
 .rem-history {
   margin-top: 22px;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: var(--card);
+  border: 1px solid var(--rem-line);
+  border-radius: 14px;
+  background: var(--rem-surface);
 }
 .rem-history summary {
   display: flex;
@@ -421,6 +462,7 @@
   gap: 8px;
   padding: 14px 16px;
   cursor: pointer;
+  color: var(--rem-ink);
   font-size: 0.84rem;
   font-weight: 800;
   list-style: none;
@@ -429,12 +471,12 @@
   display: none;
 }
 .rem-history summary span {
-  color: var(--muted-foreground);
+  color: var(--rem-muted);
   font-size: 0.72rem;
   font-weight: 700;
 }
 .rem-history-list {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--rem-line);
 }
 .rem-history-row {
   display: flex;
@@ -445,23 +487,24 @@
   font-size: 0.78rem;
 }
 .rem-history-row + .rem-history-row {
-  border-top: 1px solid color-mix(in oklab, var(--border) 55%, transparent);
+  border-top: 1px solid color-mix(in oklab, var(--rem-line) 55%, transparent);
 }
 .rem-history-row strong {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--rem-ink);
   font-weight: 700;
 }
 .rem-history-row small {
   display: block;
-  color: var(--muted-foreground);
+  color: var(--rem-muted);
   font-size: 0.7rem;
 }
 .rem-history-row > span {
   flex: none;
-  color: var(--muted-foreground);
+  color: var(--rem-muted);
   font-size: 0.7rem;
   font-weight: 700;
   text-align: right;
@@ -469,24 +512,160 @@
 .rem-history-empty {
   margin: 0;
   padding: 14px 16px;
-  color: var(--muted-foreground);
+  color: var(--rem-muted);
   font-size: 0.8rem;
+}
+
+/* Create / edit dialog */
+.rem-dialog {
+  --rem-ink: var(--foreground);
+  --rem-muted: var(--muted-foreground);
+  --rem-line: var(--border);
+}
+.rem-form {
+  display: grid;
+  gap: 16px;
+}
+.rem-group {
+  display: grid;
+  gap: 12px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.rem-group legend {
+  margin-bottom: 2px;
+  padding: 0;
+  color: var(--rem-muted);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.rem-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.rem-grid-2 {
+  display: grid;
+  gap: 12px;
+}
+.rem-select {
+  width: 100%;
+  height: 40px;
+  border: 1px solid var(--rem-line);
+  border-radius: 10px;
+  background: var(--background);
+  padding: 0 10px;
+  color: var(--rem-ink);
+  font-size: 0.88rem;
+}
+.rem-select:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.rem-select:disabled {
+  opacity: 0.65;
+}
+.rem-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rem-day {
+  min-width: 46px;
+  height: 38px;
+  border: 1px solid var(--rem-line);
+  border-radius: 10px;
+  background: var(--background);
+  color: var(--rem-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.rem-day.is-on {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.rem-day:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.rem-hint {
+  margin: 0;
+  color: var(--rem-muted);
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+.rem-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  border-radius: 10px;
+  background: var(--muted);
+  padding: 10px 12px;
+  color: var(--rem-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+.rem-note svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 1px;
+  color: var(--primary);
+}
+.rem-inline-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid color-mix(in oklab, var(--destructive) 35%, transparent);
+  border-radius: 10px;
+  padding: 8px 10px;
+  color: var(--destructive);
+  font-size: 0.8rem;
+}
+.rem-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+@media (min-width: 640px) {
+  .rem-toolbar {
+    grid-template-columns: auto minmax(200px, 1fr);
+    align-items: center;
+  }
+  .rem-grid-2 {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 @media (max-width: 640px) {
   .rem-head h1 {
-    font-size: 1.4rem;
+    font-size: 1.35rem;
   }
   .rem-card-body {
     gap: 10px;
-    padding: 12px 12px 10px 14px;
+    padding: 12px;
   }
   .rem-date {
     width: 48px;
-    border-radius: 12px;
   }
   .rem-title-row {
     flex-wrap: wrap;
+  }
+  .rem-form-actions {
+    flex-direction: column-reverse;
+  }
+  .rem-form-actions > * {
+    width: 100%;
   }
 }
 
