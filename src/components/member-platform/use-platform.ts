@@ -4,6 +4,8 @@ import {
   archiveAdminCourse,
   archiveAdminQuiz,
   createMemberSupportTicket,
+  deleteAdminCourse,
+  deleteAdminQuiz,
   enrollInFreeCourse,
   getAdminPlatformData,
   getMemberCourses,
@@ -161,6 +163,33 @@ export function useArchiveAdminCourse() {
       await Promise.all([
         client.invalidateQueries({ queryKey: platformKeys.admin }),
         client.invalidateQueries({ queryKey: platformKeys.courses }),
+      ]);
+    },
+  });
+}
+
+export function useDeleteAdminCourse() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteAdminCourse({ data: { id } }),
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: platformKeys.admin }),
+        client.invalidateQueries({ queryKey: platformKeys.courses }),
+        client.invalidateQueries({ queryKey: platformKeys.quizzes }),
+      ]);
+    },
+  });
+}
+
+export function useDeleteAdminQuiz() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteAdminQuiz({ data: { id } }),
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: platformKeys.admin }),
+        client.invalidateQueries({ queryKey: platformKeys.quizzes }),
       ]);
     },
   });

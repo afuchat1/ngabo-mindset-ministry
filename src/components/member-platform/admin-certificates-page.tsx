@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { EmptyState, ErrorState, LoadingState } from "./shared";
 import { RichTextEditor } from "./rich-text-editor";
+import { SearchableSelect } from "@/components/searchable-select";
 import {
   useAdminCredentials,
   useDeleteCertificate,
@@ -334,36 +335,39 @@ export function AdminCertificatesPage() {
           <form className="mp-form-stack" onSubmit={submit}>
             <div className="mp-field">
               <Label htmlFor="certificate-member">Member</Label>
-              <select
+              <SearchableSelect
                 id="certificate-member"
+                ariaLabel="Member"
+                placeholder="Choose a member"
+                searchPlaceholder="Search members"
                 className="mp-select"
-                required
                 value={draft.user_id}
-                onChange={(event) => chooseMember(event.target.value)}
-              >
-                <option value="">Choose a member</option>
-                {members.map((member) => (
-                  <option key={member.user_id} value={member.user_id}>
-                    {memberDisplayName(member)} · {member.email}
-                  </option>
-                ))}
-              </select>
+                onChange={chooseMember}
+                options={[
+                  { value: "", label: "Choose a member" },
+                  ...members.map((member) => ({
+                    value: member.user_id,
+                    label: `${memberDisplayName(member)} · ${member.email}`,
+                    keywords: member.email ?? "",
+                  })),
+                ]}
+              />
             </div>
             <div className="mp-field">
               <Label htmlFor="certificate-course">Course completed</Label>
-              <select
+              <SearchableSelect
                 id="certificate-course"
+                ariaLabel="Course completed"
+                placeholder="Choose a course"
+                searchPlaceholder="Search courses"
                 className="mp-select"
                 value={draft.course_id}
-                onChange={(event) => chooseCourse(event.target.value)}
-              >
-                <option value="">Choose a course</option>
-                {courses.map((course) => (
-                  <option key={course.id} value={course.id}>
-                    {course.title}
-                  </option>
-                ))}
-              </select>
+                onChange={chooseCourse}
+                options={[
+                  { value: "", label: "Choose a course" },
+                  ...courses.map((course) => ({ value: course.id, label: course.title })),
+                ]}
+              />
             </div>
             <div className="mp-form-grid">
               <div className="mp-field">
