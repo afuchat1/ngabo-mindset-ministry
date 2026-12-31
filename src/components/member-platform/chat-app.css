@@ -25,6 +25,7 @@
 .chat-row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .chat-row-top strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .95rem; }
 .chat-row-top time { flex: none; font-size: .7rem; color: var(--muted-foreground); }
+.chat-row-subtitle { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .78rem; font-weight: 600; color: var(--muted-foreground); }
 .chat-row-preview { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; color: var(--muted-foreground); }
 .chat-row-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 3px; }
 .chat-row-ref { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .72rem; font-weight: 700; color: var(--primary); }

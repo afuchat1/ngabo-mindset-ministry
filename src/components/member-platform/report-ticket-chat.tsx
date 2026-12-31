@@ -314,9 +314,7 @@ export function ReportTicketWorkspace({
       const mine = last.author_role === (staff ? "admin" : "member");
       return `${mine ? "You: " : staff ? "" : "NGABO team: "}${chatPreviewText(last.body, last.attachment_name)}`;
     }
-    return staff
-      ? [ticket.title, ticket.summary].filter(Boolean).join(" · ")
-      : ticket.summary || plainText(ticket.body) || "No replies yet";
+    return ticket.summary || plainText(ticket.body) || "No replies yet";
   }
 
   return (
@@ -398,9 +396,12 @@ export function ReportTicketWorkspace({
                     />
                     <span className="chat-row-main">
                       <span className="chat-row-top">
-                        <strong>{staff ? memberDisplayName(ticket.member) : ticket.title}</strong>
+                        <strong>{ticket.title}</strong>
                         <time>{chatTime(lastReplyAt(ticket))}</time>
                       </span>
+                      {staff && (
+                        <span className="chat-row-subtitle">{memberDisplayName(ticket.member)}</span>
+                      )}
                       <span className="chat-row-preview">{preview(ticket)}</span>
                     </span>
                     {unread > 0 && (
@@ -426,10 +427,10 @@ export function ReportTicketWorkspace({
             setDraft("");
             setError("");
           }}
-          title={staff ? memberDisplayName(active.member) : active.title}
+          title={active.title}
           subtitle={
             <>
-              {staff ? active.title : (active.course_title ?? "General progress")}
+              {staff ? memberDisplayName(active.member) : (active.course_title ?? "General progress")}
               <span className="chat-status-inline"> · {formatRecordDate(active.created_at)}</span>
             </>
           }

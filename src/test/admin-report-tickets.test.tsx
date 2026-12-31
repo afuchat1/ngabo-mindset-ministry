@@ -114,7 +114,8 @@ describe("Report tickets as conversations", () => {
 
     expect(screen.getByText("Alice Achieng")).toBeInTheDocument();
     expect(screen.getByText("Bob Byaruhanga")).toBeInTheDocument();
-    expect(screen.getByText("First ticket · Alice summary")).toBeInTheDocument();
+    expect(screen.getByText("First ticket")).toBeInTheDocument();
+    expect(screen.getByText("Alice summary")).toBeInTheDocument();
     expect(screen.getByLabelText("Search report tickets")).toBeInTheDocument();
   });
 
