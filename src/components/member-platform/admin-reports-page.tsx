@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { RichTextEditor } from "./rich-text-editor";
+import { SearchableSelect } from "@/components/searchable-select";
 import { useAdminCredentials, useDeleteCourseReport, useSaveCourseReport } from "./use-credentials";
 import { ReportTicketWorkspace, type ReportTicket } from "./report-ticket-chat";
 import { memberDisplayName, performanceOptions } from "@/lib/credentials";
@@ -161,36 +162,39 @@ export function AdminReportsPage() {
             <div className="mp-form-grid">
               <div className="mp-field">
                 <Label htmlFor="report-member">Member</Label>
-                <select
+                <SearchableSelect
                   id="report-member"
+                  ariaLabel="Member"
+                  placeholder="Choose a member"
+                  searchPlaceholder="Search members"
                   className="mp-select"
-                  required
                   value={draft.user_id}
-                  onChange={(event) => setDraft({ ...draft, user_id: event.target.value })}
-                >
-                  <option value="">Choose a member</option>
-                  {members.map((member) => (
-                    <option key={member.user_id} value={member.user_id}>
-                      {memberDisplayName(member)} · {member.email}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => setDraft({ ...draft, user_id: value })}
+                  options={[
+                    { value: "", label: "Choose a member" },
+                    ...members.map((member) => ({
+                      value: member.user_id,
+                      label: `${memberDisplayName(member)} · ${member.email}`,
+                      keywords: member.email ?? "",
+                    })),
+                  ]}
+                />
               </div>
               <div className="mp-field">
                 <Label htmlFor="report-course">Course</Label>
-                <select
+                <SearchableSelect
                   id="report-course"
+                  ariaLabel="Course"
+                  placeholder="General progress"
+                  searchPlaceholder="Search courses"
                   className="mp-select"
                   value={draft.course_id}
-                  onChange={(event) => setDraft({ ...draft, course_id: event.target.value })}
-                >
-                  <option value="">General progress</option>
-                  {courses.map((course) => (
-                    <option key={course.id} value={course.id}>
-                      {course.title}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => setDraft({ ...draft, course_id: value })}
+                  options={[
+                    { value: "", label: "General progress" },
+                    ...courses.map((course) => ({ value: course.id, label: course.title })),
+                  ]}
+                />
               </div>
             </div>
             <div className="mp-form-grid">
@@ -207,18 +211,16 @@ export function AdminReportsPage() {
               </div>
               <div className="mp-field">
                 <Label htmlFor="report-performance">Overall performance</Label>
-                <select
+                <SearchableSelect
                   id="report-performance"
+                  ariaLabel="Overall performance"
+                  placeholder="Choose performance"
+                  searchPlaceholder="Search performance levels"
                   className="mp-select"
                   value={draft.performance}
-                  onChange={(event) => setDraft({ ...draft, performance: event.target.value })}
-                >
-                  {performanceOptions.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => setDraft({ ...draft, performance: value })}
+                  options={performanceOptions.map((option) => ({ value: option, label: option }))}
+                />
               </div>
             </div>
             <div className="mp-field">

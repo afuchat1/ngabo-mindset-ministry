@@ -1,9 +1,10 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const fixture = vi.hoisted(() => ({
   groups: [] as Array<Record<string, unknown>>,
   adminGroups: [] as Array<Record<string, unknown>>,
+  deleteGroup: vi.fn((..._args: unknown[]) => Promise.resolve({ data: null, error: null })),
 }));
 
 vi.mock("@tanstack/react-router", () => ({
@@ -52,6 +53,7 @@ vi.mock("@/integrations/supabase/client", () => ({
     auth: { getUser: async () => ({ data: { user: { id: "member-1" } } }) },
     channel: () => ({ on: () => ({ subscribe: () => undefined }) }),
     removeChannel: () => undefined,
+    rpc: (...args: unknown[]) => fixture.deleteGroup(...args),
     from: () => ({ select: () => ({ in: () => Promise.resolve({ data: [] }) }) }),
   },
 }));
@@ -59,6 +61,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 import { ChatList } from "@/components/member-platform/chat";
 import { GroupChatWorkspace } from "@/components/member-platform/chat-kit";
 import { AdminNetworkGroups } from "@/components/member-platform/network-groups";
+import { MemberPicker } from "@/components/member-platform/private-group-picker";
 
 // jsdom does not implement scrolling, which an open conversation does.
 Element.prototype.scrollIntoView = () => undefined;
@@ -67,6 +70,7 @@ afterEach(() => {
   cleanup();
   fixture.groups = [];
   fixture.adminGroups = [];
+  fixture.deleteGroup.mockClear();
 });
 
 const joined = {
@@ -164,5 +168,50 @@ describe("admin groups page", () => {
 
     expect(screen.getByText("Archived groups")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Restore/ })).toBeInTheDocument();
+  });
+
+  it("deletes an archived group only after it is confirmed", async () => {
+    fixture.adminGroups = [
+      {
+        id: "g2",
+        name: "Old circle",
+        description: "Finished for now",
+        is_active: false,
+        created_at: "2026-11-01T00:00:00.000Z",
+      },
+    ];
+    render(<AdminNetworkGroups />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete Old circle" }));
+
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText(/delete this group permanently/i)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: /Delete group/i }));
+
+    await waitFor(() =>
+      expect(fixture.deleteGroup).toHaveBeenCalledWith("admin_delete_network_group", {
+        p_group_id: "g2",
+      }),
+    );
+  });
+});
+
+describe("member picker", () => {
+  it("narrows the people to tick with a search box", () => {
+    render(
+      <MemberPicker
+        members={[
+          { user_id: "u1", first_name: "Alice", last_name: "A", email: "alice@example.com" },
+          { user_id: "u2", first_name: "Bob", last_name: "B", email: "bob@example.com" },
+        ]}
+        value={[]}
+        onChange={() => undefined}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Search members"), { target: { value: "bob" } });
+
+    expect(screen.getByText("Bob B")).toBeInTheDocument();
+    expect(screen.queryByText("Alice A")).not.toBeInTheDocument();
   });
 });

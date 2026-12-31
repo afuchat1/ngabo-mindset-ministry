@@ -520,6 +520,23 @@ export const archiveAdminCourse = createServerFn({ method: 'POST' })
     return { archived: true };
   });
 
+export const deleteAdminCourse = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(input => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    // Only an archived course can be removed; the row itself is what proves it.
+    const { data: removed, error } = await context.supabase
+      .from('courses')
+      .delete()
+      .eq('id', data.id)
+      .eq('is_active', false)
+      .select('id');
+    if (error) throw new Error('Could not delete course.');
+    if (!removed?.length) throw new Error('Only archived courses can be deleted.');
+    return { deleted: true };
+  });
+
 export const saveAdminQuiz = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator(input => quizSchema.parse(input))
@@ -547,6 +564,22 @@ export const archiveAdminQuiz = createServerFn({ method: 'POST' })
     return { archived: true };
   });
 
+
+export const deleteAdminQuiz = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(input => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    const { data: removed, error } = await context.supabase
+      .from('quizzes')
+      .delete()
+      .eq('id', data.id)
+      .eq('is_active', false)
+      .select('id');
+    if (error) throw new Error('Could not delete quiz.');
+    if (!removed?.length) throw new Error('Only archived quizzes can be deleted.');
+    return { deleted: true };
+  });
 
 export const replyToSupportTicketAsAdmin = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])

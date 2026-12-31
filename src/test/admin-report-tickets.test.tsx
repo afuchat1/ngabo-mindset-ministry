@@ -155,7 +155,7 @@ describe("Report tickets as conversations", () => {
 
     fireEvent.click(within(room).getByLabelText("Edit this report ticket"));
     expect(screen.getByText("Edit report ticket")).toBeInTheDocument();
-    expect(screen.getByLabelText("Member")).toHaveValue("u1");
+    expect(screen.getByRole("combobox", { name: "Member" })).toHaveTextContent("Alice Achieng");
   });
 
   it("asks before deleting a ticket, then removes it", async () => {

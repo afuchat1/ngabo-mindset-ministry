@@ -18,6 +18,7 @@ import {
 } from "@/lib/finance.functions";
 import { formatUgx, formatEntryDate, kampalaToday } from "@/lib/finance";
 import { monthTitle, previousMonthKey } from "@/lib/finance-summary";
+import { SearchableSelect } from "@/components/searchable-select";
 
 const summaryKey = (month: string) => ["finance-summary-email", month] as const;
 
@@ -118,18 +119,16 @@ export function FinanceSummaryEmailPanel({ months }: { months: string[] }) {
             <Label htmlFor="finance-summary-month" className="text-xs">
               Month
             </Label>
-            <select
+            <SearchableSelect
               id="finance-summary-month"
+              ariaLabel="Month"
+              placeholder="Choose a month"
+              searchPlaceholder="Search months"
               className="h-10 rounded-md border border-input bg-background px-3 text-sm"
               value={month}
-              onChange={(event) => setMonth(event.target.value)}
-            >
-              {options.map((key) => (
-                <option key={key} value={key}>
-                  {monthTitle(key)}
-                </option>
-              ))}
-            </select>
+              onChange={setMonth}
+              options={options.map((key) => ({ value: key, label: monthTitle(key), keywords: key }))}
+            />
           </div>
           <Button
             type="button"
