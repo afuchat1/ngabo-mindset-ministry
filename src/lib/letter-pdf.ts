@@ -1,7 +1,15 @@
 import { jsPDF } from "jspdf";
 import lockupImage from "@/assets/ngabo-mma-lockup.jpg";
 import agencyLogo from "@/assets/mindset-media-logo.jpg";
-import { letterDateLabel, letterOrg, letterSigners, type LetterFields } from "./letters";
+import {
+  LETTER_SIGNATURE_FONT,
+  letterDateLabel,
+  letterOrg,
+  letterSignatureFor,
+  letterSigners,
+  type LetterFields,
+  type LetterSignature,
+} from "./letters";
 
 // The letter as a file a recipient can keep: the same letterhead, letter body,
 // signature block and footer as the web and emailed copies, laid out on A4.
@@ -83,6 +91,35 @@ function letterParagraphs(html: string) {
     .split(/\n{2,}/)
     .map((paragraph) => paragraph.replace(/\s+/g, " ").trim())
     .filter(Boolean);
+}
+
+// A signature as image data the PDF can place above the signer's name: a
+// drawn signature is already an image, a typed one is rendered in a script
+// face on a canvas so both print the same way.
+async function signatureImage(signature: LetterSignature) {
+  if (signature.mode === "draw") return signature.value;
+  try {
+    const scale = 3;
+    const fontSize = 56 * scale;
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    const font = `italic ${fontSize}px ${LETTER_SIGNATURE_FONT}`;
+    ctx.font = font;
+    const textWidth = Math.ceil(ctx.measureText(signature.value).width);
+    const padding = 16 * scale;
+    canvas.width = Math.max(1, textWidth + padding * 2);
+    canvas.height = Math.ceil(fontSize * 1.6);
+    const draw = canvas.getContext("2d");
+    if (!draw) return null;
+    draw.font = font;
+    draw.fillStyle = signature.color ?? "#1f1c18";
+    draw.textBaseline = "middle";
+    draw.fillText(signature.value, padding, canvas.height / 2);
+    return canvas.toDataURL("image/png");
+  } catch {
+    return null;
+  }
 }
 
 export async function letterPdf(letter: LetterFields) {
@@ -183,13 +220,29 @@ export async function letterPdf(letter: LetterFields) {
 
   const signers = letterSigners(letter.signers);
   const columnWidth = signers.length > 1 ? width / signers.length : width;
-  signers.forEach((name, index) => {
+  for (const [index, name] of signers.entries()) {
     const x = PAGE.margin + columnWidth * index;
+    const signature = letterSignatureFor(letter, name);
+    if (signature) {
+      const data = await signatureImage(signature);
+      if (data) {
+        try {
+          const ratio = await heightRatio(data);
+          const maxWidth = columnWidth - 16;
+          const maxHeight = 15;
+          const drawWidth = Math.min(maxWidth, maxHeight / ratio);
+          const drawHeight = drawWidth * ratio;
+          doc.addImage(data, imageFormat(data), x, y - drawHeight - 1.5, drawWidth, drawHeight);
+        } catch {
+          // An unreadable signature leaves the ruled line for a wet signature.
+        }
+      }
+    }
     doc.setDrawColor("#1f1c18").setLineWidth(0.3);
     doc.line(x, y, x + columnWidth - 12, y);
     doc.setFont(SERIF, "bold").setFontSize(10.5);
     doc.text(name, x, y + 4.5);
-  });
+  }
   if (signers.length) y += 10;
 
   if (letter.signer_role) {

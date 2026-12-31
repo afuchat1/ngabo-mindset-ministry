@@ -128,7 +128,7 @@
 .mp-search{position:relative;display:flex;align-items:center;gap:8px;width:min(320px,100%);border:1px solid #ded8d1;border-radius:8px;background:#fff;padding:0 10px;color:#8b837b}
 .mp-search svg{flex:none}
 .mp-search input{width:100%;min-width:0;height:38px;border:0;outline:0;color:var(--mp-ink);font:13px "Montserrat",sans-serif}
-.mp-tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--mp-line);margin-bottom:16px;scrollbar-width:thin}
+.mp-tabs{display:flex;flex-wrap:wrap;gap:2px 4px;border-bottom:1px solid var(--mp-line);margin-bottom:16px}
 .mp-tab{display:inline-flex;min-height:42px;flex:none;align-items:center;gap:6px;border:0;border-bottom:2px solid transparent;background:transparent;padding:0 13px;color:#716a63;font:650 12px "Montserrat",sans-serif;white-space:nowrap;cursor:pointer}
 .mp-tab[aria-selected=true]{border-bottom-color:var(--mp-accent);color:var(--mp-accent)}
 .mp-support-layout,.mp-ticket-admin{display:grid;grid-template-columns:minmax(210px,.76fr) minmax(0,1.45fr);gap:14px}
@@ -507,8 +507,7 @@
 .mp-members-search input{width:100%;min-width:0;border:0;background:transparent;outline:0;color:var(--mp-ink);font:500 15px/1.2 "Montserrat",sans-serif}
 .mp-members-search input::placeholder{color:#9a938c}
 .mp-members-search button{display:grid;flex:none;place-items:center;border:0;background:transparent;color:#8b837b;cursor:pointer}
-.mp-members-filters{display:flex;gap:7px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px;scrollbar-width:none}
-.mp-members-filters::-webkit-scrollbar{display:none}
+.mp-members-filters{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px;padding-bottom:2px}
 .mp-members-chip{display:inline-flex;min-height:34px;flex:none;align-items:center;gap:6px;border:1px solid #e7e2dc;border-radius:999px;background:#fff;padding:0 12px;color:#5f5a54;font:650 13px/1 "Montserrat",sans-serif;white-space:nowrap;cursor:pointer}
 .mp-members-chip>span{color:#9a938c;font-weight:700;font-variant-numeric:tabular-nums}
 .mp-members-chip[aria-selected=true]{border-color:#DE3F20;background:#DE3F20;color:#fff}

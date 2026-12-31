@@ -1,6 +1,12 @@
 import lockupImage from "@/assets/ngabo-mma-lockup.jpg";
 import agencyLogo from "@/assets/mindset-media-logo.jpg";
-import { letterDateLabel, letterOrg, letterSigners, type LetterFields } from "@/lib/letters";
+import {
+  letterDateLabel,
+  letterOrg,
+  letterSignatureFor,
+  letterSigners,
+  type LetterFields,
+} from "@/lib/letters";
 import "./letters.css";
 
 // The letter as it will be printed or emailed: branded letterhead, the letter
@@ -26,12 +32,30 @@ export function LetterDocument({ letter }: { letter: LetterFields }) {
         {letter.closing && <p className="ng-letter-closing">{letter.closing}</p>}
         {signers.length > 0 && (
           <div className="ng-letter-signatures">
-            {signers.map((name) => (
-              <div className="ng-letter-signature" key={name}>
-                <span className="ng-letter-signature-space" aria-hidden="true" />
-                <span className="ng-letter-signature-name">{name}</span>
-              </div>
-            ))}
+            {signers.map((name) => {
+              const signature = letterSignatureFor(letter, name);
+              return (
+                <div className="ng-letter-signature" key={name}>
+                  <span className="ng-letter-signature-space">
+                    {signature?.mode === "draw" ? (
+                      <img
+                        className="ng-letter-signature-image"
+                        src={signature.value}
+                        alt={`Signature of ${name}`}
+                      />
+                    ) : signature?.mode === "type" ? (
+                      <span
+                        className="ng-letter-signature-script"
+                        style={signature.color ? { color: signature.color } : undefined}
+                      >
+                        {signature.value}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="ng-letter-signature-name">{name}</span>
+                </div>
+              );
+            })}
           </div>
         )}
         {letter.signer_role && <p className="ng-letter-role">{letter.signer_role}</p>}
