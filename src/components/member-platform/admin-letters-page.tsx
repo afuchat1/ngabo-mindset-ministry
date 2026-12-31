@@ -28,13 +28,17 @@ import { EmptyState, ErrorState, LoadingState } from "./shared";
 import { RichTextEditor } from "./rich-text-editor";
 import { LetterDocument } from "./letter-document";
 import { LetterShareDialog } from "./letter-share-dialog";
+import { SignaturePad } from "./signature-pad";
 import { deleteLetter, getAdminLetters, saveLetter, sendLetter } from "@/lib/letters.functions";
 import {
   blankLetter,
   letterDateLabel,
   letterSearchText,
+  letterSigners,
   type Letter,
   type LetterFields,
+  type LetterSignature,
+  type LetterSignatures,
 } from "@/lib/letters";
 import { formatRecordDate } from "@/lib/credentials";
 import "./credentials.css";
@@ -55,6 +59,7 @@ function toDraft(letter: Letter): Draft {
     signers: letter.signers,
     signer_role: letter.signer_role,
     letter_date: letter.letter_date,
+    signatures: letter.signatures ?? {},
   };
 }
 
@@ -108,8 +113,9 @@ export function AdminLettersPage() {
             signers: source.signers,
             signer_role: source.signer_role,
             letter_date: source.letter_date,
+            signatures: source.signatures ?? {},
           }
-        : { ...blankLetter },
+        : { ...blankLetter, signatures: {} },
     );
   }
 
@@ -124,6 +130,7 @@ export function AdminLettersPage() {
       signers: source.signers,
       signer_role: source.signer_role,
       letter_date: source.letter_date,
+      signatures: source.signatures ?? {},
     });
   }
 
@@ -137,7 +144,31 @@ export function AdminLettersPage() {
       signers: source.signers,
       signer_role: source.signer_role,
       letter_date: source.letter_date,
+      signatures: source.signatures ?? {},
     };
+  }
+
+  function setSigners(value: string) {
+    setDraft((current) => {
+      if (!current) return current;
+      // Signatures belong to the signer they were drawn for, so removing a
+      // signer also removes their signature.
+      const names = new Set(letterSigners(value));
+      const signatures = Object.fromEntries(
+        Object.entries(current.signatures ?? {}).filter(([name]) => names.has(name)),
+      ) as LetterSignatures;
+      return { ...current, signers: value, signatures };
+    });
+  }
+
+  function setSignature(name: string, signature: LetterSignature | null) {
+    setDraft((current) => {
+      if (!current) return current;
+      const signatures = { ...(current.signatures ?? {}) };
+      if (signature) signatures[name] = signature;
+      else delete signatures[name];
+      return { ...current, signatures };
+    });
   }
 
   async function persist(source: Draft) {
@@ -300,10 +331,25 @@ export function AdminLettersPage() {
                   maxLength={300}
                   placeholder="Barbara Ntege, Rebecca Tekyala"
                   value={draft.signers}
-                  onChange={(event) => setDraft({ ...draft, signers: event.target.value })}
+                  onChange={(event) => setSigners(event.target.value)}
                 />
               </div>
             </div>
+            {!readOnly && letterSigners(draft.signers).length > 0 && (
+              <div className="mp-field">
+                <Label>Signatures</Label>
+                <div className="ng-sig-list">
+                  {letterSigners(draft.signers).map((name) => (
+                    <SignaturePad
+                      key={name}
+                      name={name}
+                      value={draft.signatures?.[name] ?? null}
+                      onChange={(signature) => setSignature(name, signature)}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="mp-field">
               <Label htmlFor="letter-recipient">Addressed to</Label>
               <textarea

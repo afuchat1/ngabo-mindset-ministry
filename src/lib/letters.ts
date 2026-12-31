@@ -21,6 +21,16 @@ export const letterOrg = {
 // deployed with the site.
 export const LETTER_LOGO_URL = "https://www.ngabomma.org/mindset-media-logo.jpg";
 
+// A signer's handwritten or typed signature, saved with the letter and shown
+// above their name on the printed, emailed and shared copies.
+export type LetterSignature = {
+  mode: "draw" | "type";
+  value: string;
+  color?: string | undefined;
+};
+
+export type LetterSignatures = Record<string, LetterSignature>;
+
 export type LetterFields = {
   recipient: string;
   subject: string;
@@ -29,6 +39,7 @@ export type LetterFields = {
   signers: string;
   signer_role: string;
   letter_date: string;
+  signatures?: LetterSignatures | undefined;
 };
 
 export type Letter = LetterFields & {
@@ -58,7 +69,25 @@ export const blankLetter: LetterFields = {
   signers: "",
   signer_role: "For and on behalf of NGABO (MMA) Network and Ministries",
   letter_date: todayInKampala(),
+  signatures: {},
 };
+
+export const letterSignatureSchema = z
+  .object({
+    mode: z.enum(["draw", "type"]),
+    value: z.string().trim().min(1).max(400000),
+    color: z
+      .string()
+      .regex(/^#[0-9a-fA-F]{6}$/, "Use a hex ink colour")
+      .optional(),
+  })
+  .refine(
+    (signature) =>
+      signature.mode === "type"
+        ? signature.value.length <= 120
+        : /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(signature.value),
+    "Signature could not be read",
+  );
 
 export const letterSchema = z.object({
   id: z.string().uuid().optional(),
@@ -69,6 +98,7 @@ export const letterSchema = z.object({
   signers: z.string().trim().max(300),
   signer_role: z.string().trim().max(240),
   letter_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the letter date"),
+  signatures: z.record(z.string().max(300), letterSignatureSchema).optional(),
 });
 export type LetterInput = z.infer<typeof letterSchema>;
 
@@ -90,6 +120,18 @@ export function letterSigners(value: string) {
     .map((name) => name.trim())
     .filter(Boolean);
 }
+
+// The saved signature belonging to one signer, if it has been signed.
+export function letterSignatureFor(
+  letter: LetterFields,
+  name: string,
+): LetterSignature | null {
+  const signature = letter.signatures?.[name];
+  return signature && signature.value ? signature : null;
+}
+
+export const LETTER_SIGNATURE_FONT =
+  '"Segoe Script", "Bradley Hand", "Brush Script MT", "Lucida Handwriting", cursive';
 
 // Pictures and links written into a letter need their own inline styling once
 // the letter leaves the site, because mail clients ignore the site's stylesheet.
@@ -140,13 +182,19 @@ function escapeHtml(value: string) {
 export function letterEmailHtml(letter: LetterFields) {
   const signers = letterSigners(letter.signers);
   const signatureCells = signers
-    .map(
-      (name) =>
-        `<td style="padding:26px 24px 0 0;vertical-align:bottom;font-size:14px;color:#1f1c18;">
-          <div style="height:30px;"></div>
+    .map((name) => {
+      const signature = letterSignatureFor(letter, name);
+      const ink = escapeHtml(signature?.color ?? "#1f1c18");
+      const mark = !signature
+        ? `<div style="height:30px;"></div>`
+        : signature.mode === "draw"
+          ? `<img src="${escapeHtml(signature.value)}" alt="Signature of ${escapeHtml(name)}" style="display:block;max-height:46px;max-width:190px;width:auto;height:auto;margin:0 0 2px;">`
+          : `<div style="font-family:${LETTER_SIGNATURE_FONT};font-size:24px;line-height:1.25;color:${ink};margin:0 0 2px;">${escapeHtml(signature.value)}</div>`;
+      return `<td style="padding:26px 24px 0 0;vertical-align:bottom;font-size:14px;color:#1f1c18;">
+          ${mark}
           <div style="border-top:1px solid #1f1c18;padding-top:6px;font-weight:bold;">${escapeHtml(name)}</div>
-        </td>`,
-    )
+        </td>`;
+    })
     .join("");
   return `<!doctype html>
 <html><head>

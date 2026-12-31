@@ -1,25 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { isHostedFileUrl, uploadImageToAfuCloud } from "@/lib/afucloud";
+import { isHostedFileUrl, uploadFileToAfuCloud } from "@/lib/afucloud";
 import { parseLetterShareToken } from "@/lib/letter-shares";
 import { parseCourseShareToken } from "@/lib/course-shares";
 import { videoMessageLabel } from "@/lib/video-links";
 
 export const CHAT_ATTACHMENT_BUCKET = "chat-attachments";
-export const MAX_CHAT_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
-// Only administrators upload videos, and they go to the same hosted cloud as
-// chat pictures. That cloud does not take videos yet, so a video upload stops
-// with a clear message until it does; members keep seeing the coming-soon
-// notice. Nothing else has to change once the cloud accepts videos.
-export const VIDEO_UPLOAD_COMING_SOON =
-  "Video upload is coming soon. Paste a YouTube, Vimeo or video link to share a video today.";
-export const VIDEO_UPLOAD_UNAVAILABLE =
-  "The cloud could not take this video. Paste a YouTube, Vimeo or video link to share it for now.";
-
-// Mirrors the bucket's allowed types, so the picker never offers a file storage rejects.
-export const CHAT_ATTACHMENT_ACCEPT =
-  "image/*,video/*,application/pdf,text/plain,.doc,.docx,.xls,.xlsx,.zip";
+// AfuCloud hosts every attachment type (pictures, videos, documents), so the
+// picker offers any file the browser can choose.
+export const CHAT_ATTACHMENT_ACCEPT = "*/*";
 
 export type ChatAttachment = {
   path: string;
@@ -67,80 +57,25 @@ export function formatAttachmentSize(bytes?: number | null) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-// Storage folders follow the bucket policies: group/<id>, support/<ticket id>,
-// report/<report id>, draft/<user id>.
-export function chatAttachmentFolder(scope: ChatAttachmentScope) {
-  if (scope.kind === "group") return `group/${scope.id}`;
-  if (scope.kind === "ticket") return `support/${scope.id}`;
-  if (scope.kind === "report") return `report/${scope.id}`;
-  return `draft/${scope.id}`;
-}
-
-function safeFileName(name: string) {
-  const cleaned = name
-    .normalize("NFKD")
-    .replace(/[^\w.-]+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(-80);
-  return cleaned || "file";
-}
-
 export async function uploadChatAttachment(
   file: File,
-  scope: ChatAttachmentScope,
-  options: { allowVideo?: boolean | undefined } = {},
+  _scope?: ChatAttachmentScope,
 ): Promise<ChatAttachment> {
-  if (isVideoAttachment({ mime: file.type, name: file.name })) {
-    if (!options.allowVideo) throw new Error(VIDEO_UPLOAD_COMING_SOON);
-    if (file.size > MAX_CHAT_ATTACHMENT_BYTES) throw new Error("Videos must be 10 MB or smaller.");
-    if (!file.size) throw new Error("That file is empty.");
-    // Same hosted cloud as pictures; until it accepts videos it refuses, and
-    // that refusal becomes the message the administrator reads.
-    let url: string;
-    try {
-      url = await uploadImageToAfuCloud(file);
-    } catch {
-      throw new Error(VIDEO_UPLOAD_UNAVAILABLE);
-    }
-    return {
-      path: url,
-      name: file.name.slice(0, 160),
-      mime: file.type || "video/mp4",
-      size: file.size,
-    };
-  }
-  if (file.size > MAX_CHAT_ATTACHMENT_BYTES) throw new Error("Files must be 10 MB or smaller.");
   if (!file.size) throw new Error("That file is empty.");
 
-  // Images are hosted by AfuCloud and referenced by their public URL; other
-  // files stay in the private bucket under a conversation-scoped path.
-  if (isImageAttachment({ mime: file.type, name: file.name })) {
-    const url = await uploadImageToAfuCloud(file);
-    return {
-      path: url,
-      name: file.name.slice(0, 160),
-      mime: file.type || "application/octet-stream",
-      size: file.size,
-    };
-  }
-
-  const path = `${chatAttachmentFolder(scope)}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
-  const { error } = await supabase.storage.from(CHAT_ATTACHMENT_BUCKET).upload(path, file, {
-    contentType: file.type || "application/octet-stream",
-    upsert: false,
-  });
-  if (error) throw new Error(error.message);
+  // Every attachment goes straight to AfuCloud and is referenced by the public
+  // URL it returns.
+  const url = await uploadFileToAfuCloud(file);
   return {
-    path,
+    path: url,
     name: file.name.slice(0, 160),
     mime: file.type || "application/octet-stream",
     size: file.size,
   };
 }
 
-// Hosted images already carry their public URL; bucket files are private, so
-// each view asks for a short-lived link.
+// Files hosted on AfuCloud already carry their public URL; older bucket files
+// are private, so each view asks for a short-lived link.
 export function useChatAttachmentUrl(path?: string | null) {
   return useQuery({
     queryKey: ["chat-attachment-url", path],

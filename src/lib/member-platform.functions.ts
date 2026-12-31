@@ -3,13 +3,16 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { assertAdmin } from '@/lib/events';
 import {
+  bankQuestionSchema,
   courseSchema,
   memberProfileSchema,
   quizSchema,
   chatAttachmentSchema,
   supportReplySchema,
   supportTicketSchema,
+  type BankQuestion,
   type Course,
+  type CourseComment,
   type MemberProfile,
   type SupportMessage,
   type SupportTicket,
@@ -122,14 +125,14 @@ export const getMemberDashboard = createServerFn({ method: 'GET' })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const profile = await requireApprovedMember(context);
-    const [courses, enrollments, quizzes, tickets] = await Promise.all([
-      context.supabase.from('courses').select('id').eq('is_active', true),
+    const [catalogue, enrollments, quizzes, tickets] = await Promise.all([
+      (context.supabase as any).rpc('member_course_catalogue'),
       context.supabase.from('course_enrollments').select('id').eq('user_id', context.userId),
       context.supabase.from('quizzes').select('id').eq('is_active', true),
       context.supabase.from('support_tickets').select('id,status').eq('user_id', context.userId),
     ]);
     if (
-      courses.error || !courses.data
+      catalogue.error || !Array.isArray(catalogue.data)
       || enrollments.error || !enrollments.data
       || quizzes.error || !quizzes.data
       || tickets.error || !tickets.data
@@ -137,7 +140,7 @@ export const getMemberDashboard = createServerFn({ method: 'GET' })
     return {
       profile,
       counts: {
-        courses: courses.data.length,
+        courses: catalogue.data.length,
         enrollments: enrollments.data.length,
         quizzes: quizzes.data.length,
         support: tickets.data.filter(ticket => ticket.status !== 'resolved').length,
@@ -167,15 +170,12 @@ export const getMemberCourses = createServerFn({ method: 'GET' })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await requireApprovedMember(context);
-    const [courseResult, enrollmentResult] = await Promise.all([
-      context.supabase.from('courses').select('*').eq('is_active', true).order('created_at', { ascending: false }),
-      context.supabase.from('course_enrollments').select('course_id').eq('user_id', context.userId),
-    ]);
-    if (courseResult.error || enrollmentResult.error) throw new Error('Could not load courses.');
-    const enrolledIds = new Set(enrollmentResult.data.map(row => row.course_id));
-    return (courseResult.data as Course[]).map(course => ({
+    // The catalogue returns metadata for every active course, but lesson
+    // content only for the courses this member has joined.
+    const { data, error } = await (context.supabase as any).rpc('member_course_catalogue');
+    if (error || !Array.isArray(data)) throw new Error('Could not load courses.');
+    return (data as Array<Course & { enrolled: boolean }>).map(course => ({
       ...course,
-      enrolled: enrolledIds.has(course.id),
       checkoutAvailable: false,
     }));
   });
@@ -252,6 +252,43 @@ export const submitMemberQuiz = createServerFn({ method: 'POST' })
     });
     if (error || !result?.[0]) throw new Error('Could not submit quiz answers.');
     return result[0];
+  });
+
+export const getCourseComments = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(input => z.object({ course_id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: comments, error } = await (context.supabase as any).rpc('member_course_comments', {
+      p_course_id: data.course_id,
+    });
+    if (error) throw new Error('Join this course to read its comments.');
+    return (comments ?? []) as CourseComment[];
+  });
+
+export const addCourseComment = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(input => z.object({
+    course_id: z.string().uuid(),
+    body: z.string().trim().min(1).max(2000),
+  }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: comment, error } = await (context.supabase as any).rpc('member_add_course_comment', {
+      p_course_id: data.course_id,
+      p_body: data.body,
+    });
+    if (error) throw new Error(error.message || 'Could not post your comment.');
+    return comment as CourseComment;
+  });
+
+export const deleteCourseComment = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(input => z.object({ comment_id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { error } = await (context.supabase as any).rpc('member_delete_course_comment', {
+      p_comment_id: data.comment_id,
+    });
+    if (error) throw new Error('Could not delete this comment.');
+    return { deleted: true };
   });
 
 export const getMemberSupportTickets = createServerFn({ method: 'GET' })
@@ -377,11 +414,13 @@ export const getAdminPlatformData = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await requireAdmin(context);
-    const [profileResult, approvalResult, courseResult, quizResult, ticketResult, enrollmentResult, roleResult] = await Promise.all([
+    const [profileResult, approvalResult, courseResult, quizResult, quizQuestionResult, bankResult, ticketResult, enrollmentResult, roleResult] = await Promise.all([
       context.supabase.from('member_profiles').select('*').order('created_at', { ascending: false }),
       context.supabase.from('member_approvals').select('*').order('created_at', { ascending: false }),
       context.supabase.from('courses').select('*').order('created_at', { ascending: false }),
       context.supabase.from('quizzes').select('*').order('created_at', { ascending: false }),
+      (context.supabase as any).from('quiz_questions').select('*').order('position'),
+      (context.supabase as any).from('quiz_question_bank').select('*').order('created_at', { ascending: false }),
       context.supabase.from('support_tickets').select('*').order('updated_at', { ascending: false }),
       context.supabase.from('course_enrollments').select('id'),
       context.supabase.rpc('admin_list_user_roles'),
@@ -391,6 +430,8 @@ export const getAdminPlatformData = createServerFn({ method: 'POST' })
       || approvalResult.error || !approvalResult.data
       || courseResult.error || !courseResult.data
       || quizResult.error || !quizResult.data
+      || quizQuestionResult.error || !quizQuestionResult.data
+      || bankResult.error || !bankResult.data
       || ticketResult.error || !ticketResult.data
       || enrollmentResult.error || !enrollmentResult.data
       || roleResult.error || !roleResult.data
@@ -418,6 +459,16 @@ export const getAdminPlatformData = createServerFn({ method: 'POST' })
       })),
       courses: courseResult.data as Course[],
       quizzes: quizResult.data,
+      quizQuestions: quizQuestionResult.data as Array<{
+        id: string;
+        quiz_id: string;
+        prompt: string;
+        choices: string[];
+        correct_index: number;
+        position: number;
+        bank_question_id: string | null;
+      }>,
+      questionBank: bankResult.data as BankQuestion[],
       enrollments: enrollmentResult.data.length,
       tickets: tickets.map(ticket => ({
         ...ticket,
@@ -562,6 +613,30 @@ export const archiveAdminQuiz = createServerFn({ method: 'POST' })
     const { error } = await context.supabase.from('quizzes').update({ is_active: false }).eq('id', data.id);
     if (error) throw new Error('Could not archive quiz.');
     return { archived: true };
+  });
+
+export const saveAdminBankQuestion = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(input => bankQuestionSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    const { id, ...values } = data;
+    const client = context.supabase as any;
+    const result = id
+      ? await client.from('quiz_question_bank').update(values).eq('id', id).select('*').single()
+      : await client.from('quiz_question_bank').insert({ ...values, created_by: context.userId }).select('*').single();
+    if (result.error || !result.data) throw new Error('Could not save this question.');
+    return result.data as BankQuestion;
+  });
+
+export const deleteAdminBankQuestion = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(input => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    const { error } = await (context.supabase as any).from('quiz_question_bank').delete().eq('id', data.id);
+    if (error) throw new Error('Could not delete this question.');
+    return { deleted: true };
   });
 
 

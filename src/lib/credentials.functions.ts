@@ -80,7 +80,7 @@ export const getMemberRecords = createServerFn({ method: "GET" })
         .select("*")
         .eq("status", "sent")
         .order("sent_at", { ascending: false }),
-      context.supabase.from("courses").select("id,title"),
+      client.rpc("member_course_titles"),
     ]);
     if (
       reportResult.error ||

@@ -297,7 +297,6 @@ export function SupportChatWorkspace({
                     value={attachment}
                     onChange={setAttachment}
                     disabled={sending}
-                    allowVideo={staff}
                   />
                   <textarea ref={inputRef} value={draft} onChange={event => setDraft(event.target.value)} rows={1} maxLength={5000} placeholder={replyTo ? "Reply to this message" : "Message"} aria-label={staff ? "Reply to the member" : "Reply to the NGABO team"} />
                   <button type="submit" disabled={sending || (!draft.trim() && !attachment)} aria-label="Send message"><Send size={18} /></button>
@@ -413,7 +412,7 @@ export function MemberSupportChat({ pendingAccess = false, ticketId }: { pending
             {userId && (
               <div className="chat-attach-row">
                 <AttachmentPicker scope={{ kind: "draft", id: userId }} value={attachment} onChange={setAttachment} disabled={create.isPending} />
-                <span className="chat-attach-hint">Add a screenshot or a file (up to 10 MB)</span>
+                <span className="chat-attach-hint">Add a screenshot, a video or any file</span>
               </div>
             )}
             {error && <p className="mp-form-error" role="alert">{error}</p>}

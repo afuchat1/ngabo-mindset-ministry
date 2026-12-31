@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { FileText, Loader2, Paperclip, X } from "lucide-react";
 import {
   CHAT_ATTACHMENT_ACCEPT,
-  VIDEO_UPLOAD_COMING_SOON,
-  VIDEO_UPLOAD_UNAVAILABLE,
   formatAttachmentSize,
   isImageAttachment,
   isVideoAttachment,
@@ -88,19 +86,15 @@ export function AttachmentPicker({
   value,
   onChange,
   disabled = false,
-  allowVideo = false,
 }: {
   scope: ChatAttachmentScope;
   value: ChatAttachment | null;
   onChange: (attachment: ChatAttachment | null) => void;
   disabled?: boolean | undefined;
-  /** Administrators may upload videos; members share a link until then. */
-  allowVideo?: boolean | undefined;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
 
   // The local preview of the chosen image lives only as long as the chip does.
@@ -115,19 +109,14 @@ export function AttachmentPicker({
     if (!file) return;
     setBusy(true);
     setError("");
-    setNotice("");
     const objectUrl = file.type.startsWith("image/") ? URL.createObjectURL(file) : null;
     try {
-      const uploaded = await uploadChatAttachment(file, scope, { allowVideo });
+      const uploaded = await uploadChatAttachment(file, scope);
       setPreview(objectUrl);
       onChange(uploaded);
     } catch (err) {
       if (objectUrl) URL.revokeObjectURL(objectUrl);
-      const message = err instanceof Error ? err.message : "Could not upload this file.";
-      // An unavailable video is a notice about the cloud, not a failed upload.
-      if (message === VIDEO_UPLOAD_COMING_SOON || message === VIDEO_UPLOAD_UNAVAILABLE) {
-        setNotice(message);
-      } else setError(message);
+      setError(err instanceof Error ? err.message : "Could not upload this file.");
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -137,7 +126,6 @@ export function AttachmentPicker({
   function clear() {
     setPreview(null);
     setError("");
-    setNotice("");
     onChange(null);
   }
 
@@ -160,7 +148,7 @@ export function AttachmentPicker({
         type="button"
         className="chat-attach-button"
         aria-label="Attach a file"
-        title={allowVideo ? "Attach a file or a video" : "Attach a file · video upload coming soon"}
+        title="Attach a file or a video"
         disabled={disabled || busy}
         onClick={() => inputRef.current?.click()}
       >
@@ -197,12 +185,6 @@ export function AttachmentPicker({
       {error && (
         <span role="alert" className="chat-attach-chip is-error">
           {error}
-        </span>
-      )}
-
-      {notice && (
-        <span role="status" className="chat-attach-chip is-notice">
-          {notice}
         </span>
       )}
     </div>

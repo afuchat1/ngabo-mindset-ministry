@@ -46,16 +46,10 @@
   gap: 2px;
   min-width: 0;
   margin-left: auto;
+  flex-wrap: wrap;
   border-radius: 999px;
   background: #f4f1ee;
   padding: 3px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-
-.fin-period::-webkit-scrollbar {
-  display: none;
 }
 
 .fin-period button {

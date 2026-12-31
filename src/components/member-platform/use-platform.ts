@@ -1,13 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ChatAttachment } from "./chat-attachments";
 import {
+  addCourseComment,
   archiveAdminCourse,
   archiveAdminQuiz,
   createMemberSupportTicket,
+  deleteAdminBankQuestion,
   deleteAdminCourse,
   deleteAdminQuiz,
+  deleteCourseComment,
   enrollInFreeCourse,
   getAdminPlatformData,
+  getCourseComments,
   getMemberCourses,
   getMemberDashboard,
   markMemberInboxTicketRead,
@@ -17,18 +21,21 @@ import {
   replyToMemberSupportTicket,
   replyToSupportTicketAsAdmin,
   reviewMemberApproval,
+  saveAdminBankQuestion,
   saveAdminCourse,
   saveAdminQuiz,
   submitMemberQuiz,
   updateMemberProfile,
 } from "@/lib/member-platform.functions";
-import type { CourseInput, MemberProfileInput, QuizInput } from "@/lib/member-platform";
+import type { BankQuestionInput, CourseInput, MemberProfileInput, QuizInput } from "@/lib/member-platform";
 
 export const platformKeys = {
   dashboard: ["member-platform", "dashboard"] as const,
   courses: ["member-platform", "courses"] as const,
   quizzes: ["member-platform", "quizzes"] as const,
   quiz: (id: string) => ["member-platform", "quiz", id] as const,
+  courseComments: (courseId: string) => ["member-platform", "course-comments", courseId] as const,
+  courseCommentsRoot: ["member-platform", "course-comments"] as const,
   support: ["member-platform", "support"] as const,
   admin: ["member-platform", "admin"] as const,
 };
@@ -50,6 +57,34 @@ export function useMemberQuiz(id: string, enabled = true) {
     queryKey: platformKeys.quiz(id),
     queryFn: () => getMemberQuiz({ data: { quiz_id: id } }),
     enabled: Boolean(id) && enabled,
+  });
+}
+
+export function useCourseComments(courseId: string, enabled = true) {
+  return useQuery({
+    queryKey: platformKeys.courseComments(courseId),
+    queryFn: () => getCourseComments({ data: { course_id: courseId } }),
+    enabled: Boolean(courseId) && enabled,
+  });
+}
+
+export function useAddCourseComment() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { course_id: string; body: string }) => addCourseComment({ data: input }),
+    onSuccess: async (_comment, input) => {
+      await client.invalidateQueries({ queryKey: platformKeys.courseComments(input.course_id) });
+    },
+  });
+}
+
+export function useDeleteCourseComment() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (commentId: string) => deleteCourseComment({ data: { comment_id: commentId } }),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: platformKeys.courseCommentsRoot });
+    },
   });
 }
 
@@ -218,6 +253,26 @@ export function useArchiveAdminQuiz() {
         client.invalidateQueries({ queryKey: platformKeys.admin }),
         client.invalidateQueries({ queryKey: platformKeys.quizzes }),
       ]);
+    },
+  });
+}
+
+export function useSaveAdminBankQuestion() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: BankQuestionInput) => saveAdminBankQuestion({ data: input }),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: platformKeys.admin });
+    },
+  });
+}
+
+export function useDeleteAdminBankQuestion() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteAdminBankQuestion({ data: { id } }),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: platformKeys.admin });
     },
   });
 }

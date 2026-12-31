@@ -35,10 +35,12 @@ export function CoursePreview({
   course,
   children,
   compact = false,
+  locked = false,
 }: {
   course: CourseDocument;
   children?: ReactNode;
   compact?: boolean;
+  locked?: boolean;
 }) {
   // Notes, audio and video are independent: a course shows whichever of them
   // the administrator actually added, and nothing for the ones left empty.
@@ -119,7 +121,9 @@ export function CoursePreview({
         )}
 
         {!audio && !player && !hasNotes && (
-          <p className="course-player-empty">This lesson has no content yet.</p>
+          <p className="course-player-empty">
+            {locked ? "Join this course to read the full lesson." : "This lesson has no content yet."}
+          </p>
         )}
 
         {children}

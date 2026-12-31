@@ -9,6 +9,7 @@ import {
   CircleHelp,
   ClipboardList,
   LifeBuoy,
+  Link2,
   Network,
   MailCheck,
   MessageCircle,
@@ -36,15 +37,17 @@ import {
   useAdminPlatformData,
   useArchiveAdminCourse,
   useArchiveAdminQuiz,
+  useDeleteAdminBankQuestion,
   useDeleteAdminCourse,
   useDeleteAdminQuiz,
   useReplyToSupportTicketAsAdmin,
   useReviewMemberApproval,
+  useSaveAdminBankQuestion,
   useSaveAdminQuiz,
 } from "./use-platform";
 import { SearchableSelect } from "@/components/searchable-select";
 import { EmptyState, ErrorState, LoadingState, SectionHeading, StatusPill } from "./shared";
-import { formatCoursePrice, type Course, type MemberProfile, type SupportTicket } from "@/lib/member-platform";
+import { formatCoursePrice, type BankQuestion, type Course, type MemberProfile, type SupportTicket } from "@/lib/member-platform";
 import { courseFormatLabelFor } from "@/lib/course-media";
 import { CourseSharePanel, CourseStudio } from "./course-studio";
 import { supabase } from "@/integrations/supabase/client";
@@ -65,6 +68,15 @@ type AdminQuiz = {
   description: string;
   is_active: boolean;
 };
+type AdminQuizQuestion = {
+  id: string;
+  quiz_id: string;
+  prompt: string;
+  choices: string[];
+  correct_index: number;
+  position: number;
+  bank_question_id?: string | null;
+};
 type ApprovalMember = MemberProfile & { approval: { status: string; rejection_reason: string | null } | null; role: "admin" | "user" | "staff" | "support" };
 type AdminData = {
   profiles: MemberProfile[];
@@ -72,6 +84,8 @@ type AdminData = {
   approvals: ApprovalMember[];
   courses: Course[];
   quizzes: AdminQuiz[];
+  quizQuestions: AdminQuizQuestion[];
+  questionBank: BankQuestion[];
   enrollments: number;
   tickets: AdminTicket[];
   counts: {
@@ -83,7 +97,7 @@ type AdminData = {
   };
 };
 type Section = "members" | "support" | "courses" | "quizzes" | "network";
-type QuizQuestionDraft = { prompt: string; choices: string[]; correct_index: number };
+type QuizQuestionDraft = { prompt: string; choices: string[]; correct_index: number; bank_question_id?: string | null };
 
 function formatDate(value?: string | null) {
   if (!value) return "—";
@@ -164,7 +178,14 @@ export function AdminLearningSection({ initialSection = "members", fixedSection,
                 tickets={data.tickets.map((ticket) => ({ id: ticket.id, subject: ticket.subject }))}
               />
             )}
-            {section === "quizzes" && <QuizManagement quizzes={data.quizzes} courses={data.courses} />}
+            {section === "quizzes" && (
+              <QuizManagement
+                quizzes={data.quizzes}
+                courses={data.courses}
+                questions={data.quizQuestions ?? []}
+                questionBank={data.questionBank ?? []}
+              />
+            )}
             {section === "network" && <AdminNetworkGroups />}
           </>
         ) : null}
@@ -497,9 +518,21 @@ type QuizDraft = {
 function freshQuestion(): QuizQuestionDraft { return { prompt: "", choices: ["", ""], correct_index: 0 }; }
 const blankQuiz = (): QuizDraft => ({ title: "", description: "", course_id: "", is_active: true, questions: [freshQuestion()] });
 
-function QuizManagement({ quizzes, courses }: { quizzes: AdminQuiz[]; courses: Course[] }) {
+function QuizManagement({
+  quizzes,
+  courses,
+  questions,
+  questionBank,
+}: {
+  quizzes: AdminQuiz[];
+  courses: Course[];
+  questions: AdminQuizQuestion[];
+  questionBank: BankQuestion[];
+}) {
   const save = useSaveAdminQuiz();
   const archive = useArchiveAdminQuiz();
+  const saveBank = useSaveAdminBankQuestion();
+  const removeBank = useDeleteAdminBankQuestion();
   const remove = useDeleteAdminQuiz();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<QuizDraft>(blankQuiz());
@@ -512,13 +545,22 @@ function QuizManagement({ quizzes, courses }: { quizzes: AdminQuiz[]; courses: C
   function show(quiz?: AdminQuiz) {
     setError("");
     if (quiz) {
+      const existing = questions
+        .filter((question) => question.quiz_id === quiz.id)
+        .sort((left, right) => left.position - right.position)
+        .map((question) => ({
+          prompt: question.prompt ?? "",
+          choices: Array.isArray(question.choices) ? question.choices.map(String) : [],
+          correct_index: question.correct_index ?? 0,
+          bank_question_id: question.bank_question_id ?? null,
+        }));
       setDraft({
         id: quiz.id,
         title: quiz.title ?? "",
         description: quiz.description ?? "",
         course_id: quiz.course_id,
         is_active: quiz.is_active,
-        questions: [freshQuestion()],
+        questions: existing.length ? existing : [freshQuestion()],
       });
     } else {
       setDraft({ ...blankQuiz(), course_id: activeCourses[0]?.id ?? "" });
@@ -550,6 +592,53 @@ function QuizManagement({ quizzes, courses }: { quizzes: AdminQuiz[]; courses: C
     }) }));
   }
 
+  function linkBankQuestion(bankId: string) {
+    const saved = questionBank.find((question) => question.id === bankId);
+    if (!saved) return;
+    setDraft((current) => ({
+      ...current,
+      questions: [
+        ...current.questions,
+        {
+          prompt: saved.prompt,
+          choices: Array.isArray(saved.choices) ? saved.choices.map(String) : [],
+          correct_index: saved.correct_index,
+          bank_question_id: saved.id,
+        },
+      ],
+    }));
+  }
+
+  async function saveQuestionToBank(questionIndex: number) {
+    const question = draft.questions[questionIndex];
+    if (!question) return;
+    setError("");
+    if (!question.prompt.trim() || question.choices.length < 2 || !question.choices.every((choice) => choice.trim())) {
+      setError("Complete this question and its answer choices before saving it to the bank.");
+      return;
+    }
+    try {
+      const saved = await saveBank.mutateAsync({
+        id: question.bank_question_id ?? undefined,
+        prompt: question.prompt.trim(),
+        choices: question.choices.map((choice) => choice.trim()),
+        correct_index: question.correct_index,
+      });
+      updateQuestion(questionIndex, { bank_question_id: saved.id });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save this question to the bank.");
+    }
+  }
+
+  async function deleteBankQuestion(id: string) {
+    setError("");
+    try {
+      await removeBank.mutateAsync(id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete this saved question.");
+    }
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError("");
@@ -568,7 +657,12 @@ function QuizManagement({ quizzes, courses }: { quizzes: AdminQuiz[]; courses: C
         description: draft.description.trim(),
         course_id: draft.course_id,
         is_active: draft.is_active,
-        questions: draft.questions.map((question) => ({ prompt: question.prompt.trim(), choices: question.choices.map((choice) => choice.trim()), correct_index: question.correct_index })),
+        questions: draft.questions.map((question) => ({
+          prompt: question.prompt.trim(),
+          choices: question.choices.map((choice) => choice.trim()),
+          correct_index: question.correct_index,
+          bank_question_id: question.bank_question_id ?? null,
+        })),
       });
       setOpen(false);
     } catch (err) {
@@ -626,12 +720,53 @@ function QuizManagement({ quizzes, courses }: { quizzes: AdminQuiz[]; courses: C
           </table>
         </div>
       )}
+      <section className="mp-panel mt-4" aria-label="Question bank">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <strong className="text-sm">Question bank</strong>
+            <p className="m-0 text-[13px] text-muted-foreground">
+              Save a question once and link it into any quiz.
+            </p>
+          </div>
+          <span className="mp-card-meta">{questionBank.length} saved</span>
+        </div>
+        {questionBank.length === 0 ? (
+          <p className="course-comments-muted mt-2">
+            No saved questions yet. Save a question from a quiz to reuse it here.
+          </p>
+        ) : (
+          <div className="course-bank-list">
+            {questionBank.map((question) => (
+              <div className="course-bank-item" key={question.id}>
+                <div className="course-bank-item-body">
+                  <strong>{question.prompt}</strong>
+                  <span>
+                    {Array.isArray(question.choices) ? question.choices.length : 0} choices · correct:{" "}
+                    {Array.isArray(question.choices)
+                      ? question.choices[question.correct_index] ?? "—"
+                      : "—"}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="mp-icon-button"
+                  aria-label={`Delete saved question ${question.prompt}`}
+                  title="Delete saved question"
+                  onClick={() => void deleteBankQuestion(question.id)}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
       {error && !open && <p className="mp-form-error mt-3" role="alert">{error}</p>}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="mp-modal-content sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="mp-dialog-title">{draft.id ? "Edit quiz" : "Create a quiz"}</DialogTitle>
-            <DialogDescription>{draft.id ? "Question details are not included in this overview. Add the complete question set before saving; saving replaces the quiz’s questions." : "Create a short reflection connected to one of your courses."}</DialogDescription>
+            <DialogDescription>{draft.id ? "Update the quiz and its questions. Saving replaces the quiz’s questions with the set below." : "Create a short reflection connected to one of your courses."}</DialogDescription>
           </DialogHeader>
           <form className="mp-form-stack" onSubmit={submit}>
             <div className="mp-form-grid">
@@ -640,11 +775,51 @@ function QuizManagement({ quizzes, courses }: { quizzes: AdminQuiz[]; courses: C
             </div>
             <div className="mp-field"><Label htmlFor="admin-quiz-description">Description</Label><Textarea id="admin-quiz-description" maxLength={1200} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} /></div>
             <div className="flex items-center justify-between gap-3"><span className="mp-label">Questions</span><Button type="button" variant="outline" size="sm" className="mp-btn-small" onClick={() => setDraft((current) => ({ ...current, questions: [...current.questions, freshQuestion()] }))}><Plus size={13} /> Add question</Button></div>
+            {questionBank.length > 0 && (
+              <div className="course-bank-link-row">
+                <Label htmlFor="admin-quiz-link-question" className="mp-label">
+                  <span className="inline-flex items-center gap-1"><Link2 size={13} /> Link a saved question</span>
+                </Label>
+                <select
+                  id="admin-quiz-link-question"
+                  className="mp-select"
+                  value=""
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    event.target.value = "";
+                    if (value) linkBankQuestion(value);
+                  }}
+                >
+                  <option value="">Choose from the question bank…</option>
+                  {questionBank.map((question) => (
+                    <option key={question.id} value={question.id}>
+                      {question.prompt.slice(0, 90)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className="grid gap-3">
               {draft.questions.map((question, questionIndex) => (
                 <fieldset className="mp-question-editor" key={questionIndex}>
                   <legend className="sr-only">Question {questionIndex + 1}</legend>
-                  <div className="mp-question-editor-header"><span>Question {questionIndex + 1}</span>{draft.questions.length > 1 && <button className="mp-icon-button" type="button" aria-label={`Remove question ${questionIndex + 1}`} onClick={() => setDraft((current) => ({ ...current, questions: current.questions.filter((_, index) => index !== questionIndex) }))}><X size={14} /></button>}</div>
+                  <div className="mp-question-editor-header">
+                    <span>
+                      Question {questionIndex + 1}
+                      {question.bank_question_id ? " · linked to question bank" : ""}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        className="text-[12.5px] font-bold text-primary"
+                        disabled={saveBank.isPending}
+                        onClick={() => void saveQuestionToBank(questionIndex)}
+                      >
+                        {question.bank_question_id ? "Update saved question" : "Save to bank"}
+                      </button>
+                      {draft.questions.length > 1 && <button className="mp-icon-button" type="button" aria-label={`Remove question ${questionIndex + 1}`} onClick={() => setDraft((current) => ({ ...current, questions: current.questions.filter((_, index) => index !== questionIndex) }))}><X size={14} /></button>}
+                    </div>
+                  </div>
                   <div className="mp-field"><Label htmlFor={`quiz-prompt-${questionIndex}`}>Prompt</Label><Textarea id={`quiz-prompt-${questionIndex}`} required maxLength={1000} value={question.prompt} onChange={(event) => updateQuestion(questionIndex, { prompt: event.target.value })} placeholder="What would you like members to reflect on?" /></div>
                   <div className="mt-3 flex items-center justify-between gap-3"><span className="mp-label">Answer choices <span className="font-normal text-muted-foreground">· mark the correct answer</span></span>{question.choices.length < 8 && <button type="button" className="text-[13px] font-bold text-primary" onClick={() => addChoice(questionIndex)}>Add choice</button>}</div>
                   {question.choices.map((choice, choiceIndex) => (

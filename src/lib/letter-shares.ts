@@ -10,6 +10,7 @@ export type SharedLetter = {
   signers: string;
   signer_role: string;
   letter_date: string;
+  signatures?: import("./letters").LetterSignatures | undefined;
 };
 
 const MARKER = /^\[\[letter:([A-Za-z0-9]{20,64})\]\]$/;

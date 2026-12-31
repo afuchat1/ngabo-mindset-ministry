@@ -7,6 +7,7 @@ import {
   letterPlainText,
   letterSearchText,
   letterSigners,
+  letterSchema,
   todayInKampala,
   LETTER_LOGO_URL,
   type LetterFields,
@@ -82,6 +83,46 @@ describe("letter helpers", () => {
     const html = letterEmailHtml({ ...letter, subject: "<script>alert(1)</script>" });
     expect(html).not.toContain("<script>alert(1)</script>");
     expect(html).toContain("&lt;script&gt;");
+  });
+
+  it("prints a typed signature above the signer's name in the emailed letter", () => {
+    const html = letterEmailHtml({
+      ...letter,
+      signatures: {
+        "Barbara Ntege": { mode: "type", value: "Barbara Ntege", color: "#343c6a" },
+      },
+    });
+    expect(html).toContain("Barbara Ntege");
+    expect(html).toContain('font-family:"Segoe Script"');
+    expect(html).toContain("color:#343c6a");
+  });
+
+  it("places a drawn signature image above the signer's name", () => {
+    const drawn = "data:image/png;base64,iVBORw0KGgo=";
+    const html = letterEmailHtml({
+      ...letter,
+      signatures: { "Rebecca Tekyala": { mode: "draw", value: drawn } },
+    });
+    expect(html).toContain(`src="${drawn}"`);
+    expect(html).toContain('alt="Signature of Rebecca Tekyala"');
+  });
+
+  it("rejects a signature that is not a safe image or plain typed name", () => {
+    const base = { ...letter, signatures: {} };
+    expect(
+      letterSchema.safeParse({
+        ...base,
+        signatures: { "Barbara Ntege": { mode: "type", value: "Barbara Ntege" } },
+      }).success,
+    ).toBe(true);
+    expect(
+      letterSchema.safeParse({
+        ...base,
+        signatures: {
+          "Barbara Ntege": { mode: "draw", value: "javascript:alert(1)" },
+        },
+      }).success,
+    ).toBe(false);
   });
 
   it("provides a plain-text version of the same letter", () => {

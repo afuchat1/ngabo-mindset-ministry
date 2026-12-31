@@ -40,6 +40,7 @@ export const saveLetter = createServerFn({ method: "POST" })
       signers: data.signers,
       signer_role: data.signer_role,
       letter_date: data.letter_date,
+      signatures: data.signatures ?? {},
     };
     if (!data.id) {
       const result = await client
