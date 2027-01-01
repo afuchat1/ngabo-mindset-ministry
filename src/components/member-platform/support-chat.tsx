@@ -217,8 +217,12 @@ export function SupportChatWorkspace({
     const body = draft.trim();
     const pending = attachment;
     const ticket = active;
+    // The message and its chosen file move into the bubble at once; the
+    // composer is cleared so the preview never lingers there.
+    setDraft("");
+    setAttachment(null);
+    setReplyTo(null);
     if (pending) {
-      // The chosen file appears in its bubble at once and uploads from there.
       setPendingUpload({
         ticketId: ticket.id,
         body,
@@ -244,6 +248,9 @@ export function SupportChatWorkspace({
       setAttachment(null);
       setReplyTo(null);
     } catch (err) {
+      setDraft(body);
+      setAttachment(pending);
+      setReplyTo(answered);
       setError(err instanceof Error ? err.message : "Could not send this reply.");
     } finally {
       setPendingUpload(null);
