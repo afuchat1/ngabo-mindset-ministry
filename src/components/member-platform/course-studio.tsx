@@ -56,7 +56,7 @@ export type CourseDraft = {
   is_active: boolean;
   banner_url: string;
   audio_url: string;
-  audio_station: "" | "english";
+  audio_station: "" | "english" | "luganda";
   video_url: string;
   body_html: string;
 };
@@ -84,7 +84,10 @@ export function draftFromCourse(course: Course): CourseDraft {
     is_active: course.is_active,
     banner_url: course.banner_url ?? "",
     audio_url: course.audio_url ?? "",
-    audio_station: course.audio_station === "english" ? "english" : "",
+    audio_station:
+      course.audio_station === "english" || course.audio_station === "luganda"
+        ? course.audio_station
+        : "",
     video_url: course.video_url ?? "",
     body_html: course.body_html ?? "",
   };
@@ -623,20 +626,27 @@ export function CourseStudio({
                     onChange={(event) =>
                       setDraft({
                         ...draft,
-                        audio_station: event.target.value === "english" ? "english" : "",
+                        audio_station:
+                          event.target.value === "english" || event.target.value === "luganda"
+                            ? event.target.value
+                            : "",
                       })
                     }
                   >
                     {radioStations.map((station) => (
-                      <option key={station.key} value={station.key} disabled={!station.available}>
-                        {station.available ? station.label : `${station.label} (coming soon)`}
+                      <option key={station.key} value={station.key}>
+                        {station.label} — {station.available ? "Active" : "Inactive"}
                       </option>
                     ))}
                   </select>
                   {audioPreview ? (
                     <audio controls preload="none" src={audioPreview} className="course-audio" />
                   ) : (
-                    <p className="mp-field-hint">This station is coming soon.</p>
+                    <p className="mp-field-hint">
+                      {radioStations.find((station) => station.key === draft.audio_station)?.label ??
+                        "This station"}{" "}
+                      is inactive — coming soon.
+                    </p>
                   )}
                   <p className="mp-field-hint">
                     Members play this like any audio lesson; the stream address stays private.
