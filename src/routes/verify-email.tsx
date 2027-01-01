@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { HumanVerification } from '@/components/human-verification';
 import { AuthBrandHeader } from '@/components/auth-brand-header';
-import { humanVerificationRequired } from '@/lib/human-verification-mode';
+import { useHumanVerification } from '@/lib/use-human-verification';
 
 const RESEND_COOLDOWN_MS = 60_000;
 
@@ -30,8 +30,11 @@ function VerifyEmailPage() {
   const [message, setMessage] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
-  const [humanToken, setHumanToken] = useState('');
-  const [resetSignal, setResetSignal] = useState(0);
+  const {
+    onToken: handleHumanToken,
+    resetSignal,
+    requireVerification: verifyHuman,
+  } = useHumanVerification();
 
   const refreshCountdown = useCallback(() => {
     let until = 0;
@@ -53,23 +56,6 @@ function VerifyEmailPage() {
     const timer = window.setInterval(refreshCountdown, 1000);
     return () => window.clearInterval(timer);
   }, [refreshCountdown]);
-
-  async function verifyHuman() {
-    if (!humanVerificationRequired) return;
-    if (!humanToken) throw new Error('Complete the Cloudflare human verification before requesting another email.');
-    let response: Response;
-    try {
-      response = await fetch('/api/verify-human', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ token: humanToken }),
-      });
-    } finally {
-      setHumanToken('');
-      setResetSignal(value => value + 1);
-    }
-    if (!response.ok) throw new Error('Cloudflare could not confirm the human check. Please complete it again.');
-  }
 
   async function resendVerification() {
     if (!email.trim() || remainingMs > 0 || busy) return;
@@ -137,8 +123,8 @@ function VerifyEmailPage() {
               </div>
             ) : (
               <>
-                <HumanVerification onToken={setHumanToken} resetSignal={resetSignal} />
-                <Button type="button" onClick={resendVerification} disabled={busy || !email.trim() || !humanToken} className="w-full">
+                <HumanVerification onToken={handleHumanToken} resetSignal={resetSignal} />
+                <Button type="button" onClick={resendVerification} disabled={busy || !email.trim()} className="w-full">
                   <RefreshCw className={busy ? 'animate-spin' : ''} />
                   {busy ? 'Requesting email…' : 'Resend verification email'}
                 </Button>

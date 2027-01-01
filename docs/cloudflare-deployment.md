@@ -27,6 +27,8 @@ Before enabling the custom domains, add this Worker secret:
 
 In Cloudflare Dashboard, open **Workers & Pages → ngabo-mindset-ministry → Settings → Variables and Secrets**, add it as a **Secret**, and redeploy. Never put the secret in source control or a `vars` block.
 
+A Turnstile token can only be checked once, so `POST /api/verify-human` sets a short-lived (30 minute) signed, HttpOnly cookie after the first successful check. Later sign-in, registration, resend and password-reset attempts from the same browser are accepted on that cookie without re-running the widget; the widget is only reset when a token is rejected or the session expires.
+
 ## File uploads (AfuCloud)
 
 Every upload (chat pictures, videos, documents, course banners and letter images)

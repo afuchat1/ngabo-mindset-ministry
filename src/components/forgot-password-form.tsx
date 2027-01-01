@@ -5,32 +5,18 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { HumanVerification } from '@/components/human-verification';
-import { humanVerificationRequired } from '@/lib/human-verification-mode';
+import { useHumanVerification } from '@/lib/use-human-verification';
 
 export function ForgotPasswordForm({ initialEmail = '', onBack }: { initialEmail?: string; onBack: () => void }) {
   const [email, setEmail] = useState(initialEmail);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [humanToken, setHumanToken] = useState('');
-  const [humanResetSignal, setHumanResetSignal] = useState(0);
-
-  async function requireHumanVerification() {
-    if (!humanVerificationRequired) return;
-    if (!humanToken) throw new Error('Please complete the human verification first.');
-    let response: Response;
-    try {
-      response = await fetch('/api/verify-human', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ token: humanToken }),
-      });
-    } finally {
-      setHumanToken('');
-      setHumanResetSignal(value => value + 1);
-    }
-    if (!response.ok) throw new Error('Human verification could not be confirmed. Please try again.');
-  }
+  const {
+    onToken: handleHumanToken,
+    resetSignal: humanResetSignal,
+    requireVerification: requireHumanVerification,
+  } = useHumanVerification();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -83,7 +69,7 @@ export function ForgotPasswordForm({ initialEmail = '', onBack }: { initialEmail
             required
           />
         </div>
-        <HumanVerification onToken={setHumanToken} resetSignal={humanResetSignal} />
+        <HumanVerification onToken={handleHumanToken} resetSignal={humanResetSignal} />
         {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
         {message && (
           <p role="status" className="flex gap-2 rounded-lg bg-primary/10 p-3 text-sm text-foreground">
@@ -91,7 +77,7 @@ export function ForgotPasswordForm({ initialEmail = '', onBack }: { initialEmail
             {message}
           </p>
         )}
-        <Button type="submit" className="w-full" disabled={busy || !humanToken}>
+        <Button type="submit" className="w-full" disabled={busy}>
           <Send className="size-4" />
           {busy ? 'Sending…' : 'Send reset link'}
         </Button>

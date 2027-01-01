@@ -87,7 +87,7 @@ export function HumanVerification({ onToken, resetSignal }: {
       <p className="text-sm font-semibold">Verify you're human</p>
       <div ref={container} className="min-h-[65px]" />
       <p className="text-xs text-muted-foreground">
-        Cloudflare protects this sign-in and registration form from automated abuse.
+        Protected by Cloudflare. You only need to complete this check once per sign-in session.
       </p>
     </div>
   );
