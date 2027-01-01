@@ -9,6 +9,10 @@ describe("member reminder notifications", () => {
   it("keeps member-specific reminders private instead of notifying every member", () => {
     expect(reminderNotifiesAllMembers("member")).toBe(false);
   });
+
+  it("does not notify every member for administrator-only reminders", () => {
+    expect(reminderNotifiesAllMembers("admins")).toBe(false);
+  });
 });
 
 describe("outdated reminders", () => {

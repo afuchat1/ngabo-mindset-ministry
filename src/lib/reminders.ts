@@ -1,4 +1,4 @@
-export type ReminderVisibility = "public" | "member";
+export type ReminderVisibility = "public" | "member" | "admins";
 
 export function reminderNotifiesAllMembers(visibility: ReminderVisibility) {
   return visibility === "public";

@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getTeamMembers, type DirectoryMember } from "@/lib/member-management.functions";
-import { Plus, Search, CalendarClock, BellRing, RefreshCw } from "lucide-react";
+import { Plus, Search, CalendarClock, BellRing, RefreshCw, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -302,6 +302,16 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
     }),
     [rows],
   );
+  const upcomingCount = useMemo(() => {
+    const today = new Date(new Date().toDateString());
+    const limit = new Date(today);
+    limit.setDate(limit.getDate() + 7);
+    return rows.filter((item) => {
+      if (item.status !== "active") return false;
+      const next = nextReminderDate(item);
+      return next >= today && next <= limit;
+    }).length;
+  }, [rows]);
   const filtered = useMemo(
     () =>
       rows.filter((item) => {
@@ -331,17 +341,43 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
 
   return (
     <section className="ng-reminders">
-      <header className="rem-head">
-        <div>
-          <h1>Reminders</h1>
-          <p>
-            {rows.length} {rows.length === 1 ? "reminder" : "reminders"} · {counts.active} active
-          </p>
+      <header className="rem-hero">
+        <div className="rem-hero-top">
+          <div className="rem-hero-title">
+            <span className="rem-hero-icon" aria-hidden="true">
+              <CalendarClock />
+            </span>
+            <div>
+              <h1>Reminders</h1>
+              <p>
+                {rows.length} {rows.length === 1 ? "reminder" : "reminders"} · {counts.active}{" "}
+                active
+              </p>
+            </div>
+          </div>
+          <button type="button" className="rem-new" onClick={() => reset()}>
+            <Plus />
+            New reminder
+          </button>
         </div>
-        <button type="button" className="rem-new" onClick={() => reset()}>
-          <Plus />
-          New reminder
-        </button>
+        <div className="rem-stats">
+          <div className="rem-stat">
+            <span>Total</span>
+            <strong>{rows.length}</strong>
+          </div>
+          <div className="rem-stat is-active">
+            <span>Active</span>
+            <strong>{counts.active}</strong>
+          </div>
+          <div className="rem-stat is-paused">
+            <span>Paused</span>
+            <strong>{counts.paused}</strong>
+          </div>
+          <div className="rem-stat is-soon">
+            <span>Next 7 days</span>
+            <strong>{upcomingCount}</strong>
+          </div>
+        </div>
       </header>
 
       <div className="rem-toolbar">
@@ -537,6 +573,7 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
                 >
                   <option value="public">All approved members</option>
                   <option value="member">Specific members</option>
+                  <option value="admins">Administrators only</option>
                 </select>
               </div>
               {visibility === "member" && (
@@ -585,6 +622,13 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
                   <BellRing />
                   Every approved member receives this reminder in their inbox, along with
                   administrators.
+                </p>
+              )}
+              {visibility === "admins" && (
+                <p className="rem-note is-admin">
+                  <ShieldCheck />
+                  Only administrators receive this reminder in their inbox. Members are not
+                  notified.
                 </p>
               )}
             </fieldset>
