@@ -7,6 +7,7 @@ import {
   Pencil,
   Play,
   Repeat2,
+  ShieldCheck,
   Trash2,
   UserRound,
   UsersRound,
@@ -16,7 +17,7 @@ export type ReminderCardItem = {
   title: string;
   description: string;
   category: "birthday" | "anniversary" | "event" | "other";
-  visibility: "public" | "member";
+  visibility: "public" | "member" | "admins";
   status: "active" | "paused" | "cancelled";
   reminder_time: string | null;
   recurrence: "none" | "daily" | "weekly" | "monthly" | "yearly" | "custom";
@@ -101,11 +102,16 @@ export function ReminderCard({
               <CategoryIcon />
               {Category.label}
             </span>
-            <span className="rem-tag">
+            <span className={`rem-tag${reminder.visibility === "admins" ? " is-admin" : ""}`}>
               {reminder.visibility === "public" ? (
                 <>
                   <UsersRound />
                   All members
+                </>
+              ) : reminder.visibility === "admins" ? (
+                <>
+                  <ShieldCheck />
+                  Admins only
                 </>
               ) : (
                 <>

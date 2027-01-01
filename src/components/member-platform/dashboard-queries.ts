@@ -8,7 +8,7 @@ export type Reminder = {
   title: string;
   description: string;
   category: "birthday" | "anniversary" | "event" | "other";
-  visibility: "public" | "member";
+  visibility: "public" | "member" | "admins";
   member_user_id: string | null;
   reminder_date: string;
   reminder_time: string | null;

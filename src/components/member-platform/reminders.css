@@ -12,25 +12,96 @@
 }
 
 /* Header */
-.rem-head {
+.rem-hero {
+  display: grid;
+  gap: 14px;
+  border: 1px solid var(--rem-line);
+  border-radius: 20px;
+  background:
+    radial-gradient(
+      120% 140% at 0% 0%,
+      color-mix(in oklab, var(--primary) 14%, transparent),
+      transparent 55%
+    ),
+    var(--rem-surface);
+  padding: 16px;
+}
+.rem-hero-top {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px 12px;
 }
-.rem-head h1 {
+.rem-hero-title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+.rem-hero-icon {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--primary) 14%, transparent);
+  color: var(--primary);
+}
+.rem-hero-icon svg {
+  width: 22px;
+  height: 22px;
+}
+.rem-hero h1 {
   margin: 0;
   font-size: 1.5rem;
   font-weight: 800;
   letter-spacing: -0.01em;
   color: var(--rem-ink);
 }
-.rem-head p {
+.rem-hero p {
   margin: 3px 0 0;
   color: var(--rem-muted);
   font-size: 0.8rem;
   font-weight: 600;
+}
+.rem-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.rem-stat {
+  display: grid;
+  gap: 2px;
+  border: 1px solid var(--rem-line);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--background) 70%, transparent);
+  padding: 10px 12px;
+}
+.rem-stat span {
+  color: var(--rem-muted);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.rem-stat strong {
+  color: var(--rem-ink);
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.rem-stat.is-active strong {
+  color: oklch(0.45 0.12 152);
+}
+.rem-stat.is-paused strong {
+  color: var(--rem-muted);
+}
+.rem-stat.is-soon strong {
+  color: var(--primary);
 }
 .rem-new {
   display: inline-flex;
@@ -62,7 +133,11 @@
 .rem-toolbar {
   display: grid;
   gap: 10px;
-  margin: 16px 0 14px;
+  margin: 14px 0;
+  border: 1px solid var(--rem-line);
+  border-radius: 16px;
+  background: var(--rem-surface);
+  padding: 10px;
 }
 .rem-filters {
   display: flex;
@@ -161,6 +236,21 @@
   border: 1px solid var(--rem-line);
   border-radius: 16px;
   background: var(--rem-surface);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.rem-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--rem-tone, var(--primary));
+  opacity: 0.85;
+}
+.rem-card:hover {
+  border-color: color-mix(in oklab, var(--rem-tone, var(--primary)) 35%, var(--rem-line));
+  box-shadow: 0 8px 22px -18px color-mix(in oklab, var(--rem-tone, var(--primary)) 70%, transparent);
 }
 .rem-card.is-birthday {
   --rem-tone: oklch(0.58 0.17 355);
@@ -322,6 +412,10 @@
 .rem-tag.is-tone {
   background: var(--rem-soft);
   color: var(--rem-tone, var(--primary));
+}
+.rem-tag.is-admin {
+  background: color-mix(in oklab, var(--primary) 14%, transparent);
+  color: var(--primary);
 }
 
 .rem-person {
@@ -826,6 +920,10 @@
   margin-top: 1px;
   color: var(--primary);
 }
+.rem-note.is-admin {
+  background: color-mix(in oklab, var(--primary) 10%, transparent);
+  color: var(--rem-ink);
+}
 .rem-inline-error {
   display: flex;
   flex-wrap: wrap;
@@ -846,6 +944,12 @@
 }
 
 @media (min-width: 640px) {
+  .rem-hero {
+    padding: 20px;
+  }
+  .rem-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
   .rem-toolbar {
     grid-template-columns: auto minmax(200px, 1fr);
     align-items: center;
@@ -856,8 +960,13 @@
 }
 
 @media (max-width: 640px) {
-  .rem-head h1 {
+  .rem-hero h1 {
     font-size: 1.35rem;
+  }
+  .rem-hero-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
   }
   .rem-card-body {
     gap: 10px;

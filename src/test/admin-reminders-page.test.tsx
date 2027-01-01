@@ -128,7 +128,9 @@ it("opens a searchable member dropdown and selects a member", () => {
     "aria-selected",
     "true",
   );
-  expect(screen.getByText(/Only Amina Nakato will receive this reminder/)).toBeInTheDocument();
+  expect(
+    screen.getByText(/Only Amina Nakato will receive this reminder, along with administrators/),
+  ).toBeInTheDocument();
 });
 
 it("filters the member dropdown with the search bar", () => {
@@ -151,7 +153,9 @@ it("allows selecting multiple members", () => {
   fireEvent.click(screen.getByRole("option", { name: /Amina Nakato/ }));
   fireEvent.click(screen.getByRole("option", { name: /Brian Okello/ }));
   expect(screen.getByLabelText("Member")).toHaveTextContent("2 members selected");
-  expect(screen.getByText("2 members will each receive this reminder.")).toBeInTheDocument();
+  expect(
+    screen.getByText("2 members will each receive this reminder, along with administrators."),
+  ).toBeInTheDocument();
   expect(
     screen.getByText("2 members selected", { selector: ".rem-picker-foot span" }),
   ).toBeInTheDocument();
@@ -193,6 +197,27 @@ it("shows an error with retry when the member list fails to load", () => {
   fireEvent.click(screen.getByRole("button", { name: /try again/i }));
   expect(refetch).toHaveBeenCalledOnce();
   expect(screen.getByRole("button", { name: /create reminder/i })).toBeDisabled();
+});
+
+it("creates an administrators-only reminder without selecting a member", async () => {
+  fixture.members.data = [member];
+  render(<AdminRemindersPage />);
+  fireEvent.click(screen.getAllByRole("button", { name: /new reminder/i })[0]!);
+  fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Admin briefing" } });
+  fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2027-01-10" } });
+  fireEvent.change(screen.getByLabelText("Audience"), { target: { value: "admins" } });
+  expect(
+    screen.getByText(/Only administrators receive this reminder in their inbox/),
+  ).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /create reminder/i }));
+  await waitFor(() => expect(fixture.insert).toHaveBeenCalledTimes(1));
+  expect(fixture.insert).toHaveBeenCalledWith(
+    expect.objectContaining({
+      visibility: "admins",
+      member_user_id: null,
+      notify_all_members: false,
+    }),
+  );
 });
 
 it("requires a member before saving a member-specific reminder", async () => {
