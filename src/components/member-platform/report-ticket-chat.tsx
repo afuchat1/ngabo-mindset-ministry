@@ -144,11 +144,35 @@ function useTicketPreviews(idsKey: string) {
   });
 }
 
-/** Unread replies across a member's report tickets, shown on the records tab. */
-export function useReportTicketUnreadCount(tickets: Array<{ id: string }>) {
+export type ReportTicketUnreadItem = {
+  ticketId: string;
+  title: string;
+  unread: number;
+  body: string;
+  created_at: string;
+};
+
+/** Unread replies on each report ticket, counted until the viewer replies. */
+export function useReportTicketUnreadItems(
+  tickets: Array<{ id: string; title?: string | null; created_at?: string | null }>,
+) {
   const [me, setMe] = useState<string | null>(null);
   useEffect(() => {
-    void supabase.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null));
+    let alive = true;
+    try {
+      const getUser = (supabase as any)?.auth?.getUser;
+      if (typeof getUser !== "function") return;
+      void Promise.resolve(getUser())
+        .then((result: any) => {
+          if (alive) setMe(result?.data?.user?.id ?? null);
+        })
+        .catch(() => undefined);
+    } catch {
+      // Auth can be unavailable in a test or signed-out render.
+    }
+    return () => {
+      alive = false;
+    };
   }, []);
   const idsKey = useMemo(
     () =>
@@ -159,13 +183,29 @@ export function useReportTicketUnreadCount(tickets: Array<{ id: string }>) {
     [tickets],
   );
   const previews = useTicketPreviews(idsKey);
-  if (!me) return 0;
-  return tickets.reduce(
-    (total, ticket) =>
-      total +
-      unreadUntilReply(previews.data?.all[ticket.id] ?? [], (reply) => reply.author_id === me),
-    0,
-  );
+  if (!me) return [] as ReportTicketUnreadItem[];
+  return tickets.flatMap((ticket) => {
+    const rows = previews.data?.all[ticket.id] ?? [];
+    const unread = unreadUntilReply(rows, (reply) => reply.author_id === me);
+    if (!unread) return [];
+    const latest = rows[0];
+    return [
+      {
+        ticketId: ticket.id,
+        title: ticket.title ?? "Report ticket",
+        unread,
+        body:
+          latest?.body?.trim() ||
+          (latest?.attachment_name ? `Shared a file: ${latest.attachment_name}` : ""),
+        created_at: latest?.created_at ?? ticket.created_at ?? "",
+      },
+    ];
+  });
+}
+
+/** Unread replies across a member's report tickets, shown on the records tab. */
+export function useReportTicketUnreadCount(tickets: Array<{ id: string }>) {
+  return useReportTicketUnreadItems(tickets).reduce((total, item) => total + item.unread, 0);
 }
 
 export function ReportTicketWorkspace({

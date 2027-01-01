@@ -312,7 +312,8 @@ describe("Admin course catalogue", () => {
 
     const station = screen.getByLabelText("Station") as HTMLSelectElement;
     expect(station.value).toBe("english");
-    expect(screen.getByRole("option", { name: "Luganda (coming soon)" })).toBeDisabled();
+    expect(screen.getByRole("option", { name: "English — Active" })).toBeEnabled();
+    expect(screen.getByRole("option", { name: "Luganda — Inactive" })).toBeEnabled();
     expect(document.querySelector("audio")?.getAttribute("src")).toBe(
       "/api/radio-stream?station=english",
     );

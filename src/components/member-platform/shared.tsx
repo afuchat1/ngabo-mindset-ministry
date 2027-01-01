@@ -21,9 +21,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { useMemberDashboard, useMemberSupportTickets } from "./use-platform";
 import { prefetchMemberRoute } from "./prefetch";
-import { getMemberInbox } from "@/lib/member-platform.functions";
 import { SupportFab } from "./support-fab";
-import { supportTicketUnread } from "./chat-reads";
+import { isTeamRole, supportTicketUnread } from "./chat-reads";
+import {
+  useGroupUnreadItems,
+  useMemberReportUnreadItems,
+  useRecordUnreadItems,
+} from "./inbox-unread";
 import { displayName } from "@/lib/member-platform";
 import { supabase } from "@/integrations/supabase/client";
 import logoImage from "@/assets/ngabo-logo.jpg";
@@ -38,6 +42,9 @@ const inboxTypeLabels: Record<string, string> = {
   certificate: "Certificate",
   newsletter: "Newsletter",
   group_message: "Group chat",
+  group: "Group chat",
+  support: "Support",
+  report: "Report",
   course_comment: "Course",
   member_approval: "Account",
   letter: "Letter",
@@ -66,7 +73,9 @@ export function MemberWorkspace({ active, title, description, pendingAccess = fa
   const inboxTriggerRef = useRef<HTMLButtonElement>(null);
   const [inboxTop, setInboxTop] = useState(80);
   const queryClient = useQueryClient();
-  const inboxQuery = useQuery({ queryKey: ["member-inbox"], queryFn: () => getMemberInbox(), refetchInterval: 30000 });
+  const navigate = useNavigate();
+  const profileQuery = useMemberDashboard();
+  const supportQuery = useMemberSupportTickets();
   const notificationsQuery = useQuery({
     queryKey: ["member-notifications"],
     queryFn: async () => {
@@ -78,17 +87,47 @@ export function MemberWorkspace({ active, title, description, pendingAccess = fa
     },
     refetchInterval: 30000,
   });
-  // Read items leave the inbox right away; only unread messages and reminders stay.
+  const groupUnread = useGroupUnreadItems();
+  const reportUnread = useMemberReportUnreadItems();
+  const recordUnread = useRecordUnreadItems();
+  // Support replies stay counted until the member answers the ticket.
+  const supportUnreadItems = (supportQuery.data ?? []).flatMap(ticket => {
+    const unread = supportTicketUnread(ticket, "member");
+    if (!unread) return [];
+    const latest = [...(ticket.messages ?? [])].reverse().find(message => isTeamRole(message.sender_role));
+    return [{
+      id: `support-${ticket.id}`,
+      kind: "support" as const,
+      subject: ticket.subject,
+      body: latest?.body?.trim() || (latest?.attachment_name ? `Shared a file: ${latest.attachment_name}` : ""),
+      created_at: latest?.created_at ?? ticket.updated_at,
+      count: unread,
+      ticketId: ticket.id,
+    }];
+  });
+  const unreadSupportCount = supportUnreadItems.reduce((total, item) => total + item.count, 0);
+  // Everything unread stays in the inbox until it is answered or opened.
   const unreadNotifications = (notificationsQuery.data ?? []).filter((item: any) => !item.read_at);
   const inboxItems = [
-    ...(inboxQuery.data?.items ?? []).map(item => ({ ...item, kind: "message" as const })),
+    ...supportUnreadItems,
+    ...groupUnread.items,
+    ...reportUnread.items,
+    ...recordUnread.items,
     ...unreadNotifications.map((item: any) => ({
       id: item.id, kind: "notification" as const, subject: item.title, body: item.body,
       notification_type: item.notification_type as string | null,
       created_at: item.created_at, is_unread: !item.read_at, notification: item,
     })),
   ].sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at)).slice(0, 12);
-  const unreadInboxCount = (inboxQuery.data?.unread_count ?? 0) + unreadNotifications.length;
+  const unreadInboxCount = unreadSupportCount + groupUnread.count + reportUnread.count + recordUnread.count + unreadNotifications.length;
+  const inboxPending = supportQuery.isPending || notificationsQuery.isPending || groupUnread.isPending || reportUnread.isPending || recordUnread.isPending;
+  const inboxError = notificationsQuery.isError || groupUnread.isError || reportUnread.isError || recordUnread.isError;
+  async function openInboxItem(item: { kind: string; ticketId?: string; groupId?: string }) {
+    setOpenMenu(null);
+    if (item.kind === "support" && item.ticketId) await navigate({ to: "/dashboard/support", search: { ticket: item.ticketId } });
+    else if (item.kind === "group" && item.groupId) await navigate({ to: "/dashboard/network/$groupId", params: { groupId: item.groupId } });
+    else await navigate({ to: "/dashboard/records" });
+  }
   async function openNotification(item: { id: string; read_at: string | null; entity_type: string | null; entity_id: string | null }) {
     if (!item.read_at) {
       const { error } = await (supabase as any).from("member_notifications").update({ read_at: new Date().toISOString() }).eq("id", item.id);
@@ -156,14 +195,6 @@ export function MemberWorkspace({ active, title, description, pendingAccess = fa
     window.addEventListener("scroll", updatePosition, true);
     return () => { window.removeEventListener("resize", updatePosition); window.removeEventListener("scroll", updatePosition, true); };
   }, [openMenu]);
-  const navigate = useNavigate();
-  const profileQuery = useMemberDashboard();
-  const supportQuery = useMemberSupportTickets();
-  // Support messages stay counted until the member replies to them.
-  const unreadSupportCount = (supportQuery.data ?? []).reduce(
-    (total, ticket) => total + supportTicketUnread(ticket, "member"),
-    0,
-  );
   function toggleInbox() {
     setOpenMenu(openMenu === "Inbox" ? null : "Inbox");
   }
@@ -178,7 +209,7 @@ export function MemberWorkspace({ active, title, description, pendingAccess = fa
   }
   const groups = [
     { label: "Learning", icon: BookOpen, items: [{ to: "/dashboard/courses", label: "Courses", icon: BookOpen }, { to: "/dashboard/quizzes", label: "Quizzes", icon: CircleHelp }, { to: "/dashboard/records", label: "Reports & certificates", icon: GraduationCap }] },
-    { label: "Community", icon: UsersRound, items: [{ to: "/dashboard/network", label: "Groups", icon: UsersRound }, { to: "/dashboard/support", label: "Support", icon: LifeBuoy, count: unreadSupportCount }] },
+    { label: "Community", icon: UsersRound, items: [{ to: "/dashboard/network", label: "Groups", icon: UsersRound, count: groupUnread.count }, { to: "/dashboard/support", label: "Support", icon: LifeBuoy, count: unreadSupportCount }] },
   ] as const;
   return (
     <div className="mp-workspace min-h-[100dvh]">
@@ -211,20 +242,20 @@ export function MemberWorkspace({ active, title, description, pendingAccess = fa
                 {unreadInboxCount > 0 && <span className="mp-inbox-badge">{unreadInboxCount > 99 ? "99+" : unreadInboxCount}</span>}
               </button>
               {openMenu === "Inbox" && <div className="mp-dropdown-panel mp-inbox-panel" style={{ top: inboxTop }}>
-                <div className="mp-inbox-heading"><strong>Inbox</strong><span>{unreadInboxCount} unread</span></div>{(inboxQuery.isError || notificationsQuery.isError) && inboxItems.length > 0 && <p className="mp-inbox-empty" role="status">Some inbox items could not be loaded. The available items are shown below.</p>}
-                {inboxQuery.isPending || notificationsQuery.isPending ? <p className="mp-inbox-empty">Loading inbox…</p>
-                  : (inboxQuery.isError || notificationsQuery.isError) && !inboxItems.length ? <p className="mp-inbox-empty" role="status">Some inbox items could not be loaded. Close and retry to refresh.</p>
+                <div className="mp-inbox-heading"><strong>Inbox</strong><span>{unreadInboxCount} unread</span></div>{inboxError && inboxItems.length > 0 && <p className="mp-inbox-empty" role="status">Some inbox items could not be loaded. The available items are shown below.</p>}
+                {inboxPending ? <p className="mp-inbox-empty">Loading inbox…</p>
+                  : inboxError && !inboxItems.length ? <p className="mp-inbox-empty" role="status">Some inbox items could not be loaded. Close and retry to refresh.</p>
                   : inboxItems.length ? inboxItems.map(item => item.kind === "notification"
                     ? <button key={`notification-${item.id}`} type="button" onClick={() => void openNotification(item.notification)} className={`mp-inbox-item w-full text-left ${item.is_unread ? "is-unread" : ""}`}>
                         <span className="mp-inbox-item-title">{item.subject}<span className="ml-2 text-[13px] font-semibold uppercase tracking-wide text-primary">{inboxTypeLabels[item.notification_type ?? ""] ?? "Update"}</span>{item.is_unread && <span className="mp-inbox-item-unread">Unread</span>}</span>
                         <span className="mp-inbox-item-preview">{item.body}</span>
                         <span className="mp-inbox-item-date">{new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.created_at))}</span>
                       </button>
-                    : <Link key={`message-${item.id}`} to="/dashboard/support" search={{ ticket: item.ticket_id }} onClick={() => setOpenMenu(null)} className={`mp-inbox-item ${item.is_unread ? "is-unread" : ""}`}>
-                        <span className="mp-inbox-item-title">{item.subject}{item.is_unread && <span className="mp-inbox-item-unread">Unread</span>}</span>
+                    : <button key={`item-${item.id}`} type="button" onClick={() => void openInboxItem(item)} className="mp-inbox-item w-full text-left is-unread">
+                        <span className="mp-inbox-item-title">{item.subject}<span className="ml-2 text-[13px] font-semibold uppercase tracking-wide text-primary">{inboxTypeLabels[item.kind] ?? "Update"}</span><span className="mp-inbox-item-unread">{item.count > 1 ? `${item.count} unread` : "Unread"}</span></span>
                         <span className="mp-inbox-item-preview">{item.body}</span>
                         <span className="mp-inbox-item-date">{new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.created_at))}</span>
-                      </Link>)
+                      </button>)
                   : <p className="mp-inbox-empty">You’re all caught up. New messages, reminders and updates will appear here.</p>}
                 <Link to="/dashboard/support" onClick={() => setOpenMenu(null)} className="mp-inbox-footer">Open support conversations <ArrowRight size={14}/></Link>
               </div>}
