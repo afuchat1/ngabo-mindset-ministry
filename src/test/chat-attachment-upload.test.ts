@@ -19,7 +19,10 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
-import { uploadChatAttachment } from "@/components/member-platform/chat-attachments";
+import {
+  createPendingAttachment,
+  uploadChatAttachment,
+} from "@/components/member-platform/chat-attachments";
 
 const scope = { kind: "group", id: "group-1" } as const;
 const hostedUrl = "https://cdn.afuchat.com/cloud/images/photo.jpg";
@@ -79,6 +82,25 @@ describe("chat attachment uploads", () => {
     const file = new File([], "empty.pdf", { type: "application/pdf" });
 
     await expect(uploadChatAttachment(file, scope)).rejects.toThrow("That file is empty.");
+    expect(api.uploadFile).not.toHaveBeenCalled();
+  });
+
+  it("passes upload progress through while the file is sent", async () => {
+    const file = new File([new Uint8Array([1, 2, 3])], "photo.jpg", { type: "image/jpeg" });
+    const onProgress = vi.fn();
+
+    await uploadChatAttachment(file, scope, onProgress);
+
+    expect(api.uploadFile).toHaveBeenCalledWith(file, onProgress);
+  });
+
+  it("keeps a chosen file local until it is uploaded", () => {
+    const file = new File([new Uint8Array([1, 2, 3])], "teaching.mp4", { type: "video/mp4" });
+    const pending = createPendingAttachment(file);
+
+    expect(pending.file).toBe(file);
+    expect(pending.name).toBe("teaching.mp4");
+    expect(pending.size).toBe(3);
     expect(api.uploadFile).not.toHaveBeenCalled();
   });
 });

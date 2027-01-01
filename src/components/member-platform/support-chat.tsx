@@ -13,8 +13,16 @@ import {
 } from "./use-platform";
 import { ErrorState, LoadingState, MemberWorkspace, StatusPill } from "./shared";
 import { ChatAvatar, ChatDay, ChatRoomShell, MessageBubble, ReplyBar, chatTime, type ChatReply } from "./chat-kit";
-import { AttachmentPicker } from "./chat-attachment";
-import { chatPreviewText, type ChatAttachment, type ChatAttachmentMeta } from "./chat-attachments";
+import { AttachmentPicker, UploadProgressRing, remainingUploadLabel } from "./chat-attachment";
+import {
+  chatPreviewText,
+  releasePendingAttachment,
+  uploadChatAttachment,
+  type ChatAttachment,
+  type ChatAttachmentMeta,
+  type PendingChatAttachment,
+} from "./chat-attachments";
+import type { FileUploadProgress } from "@/lib/afucloud";
 import { latestMemberMessageId, markAdminInboxRead } from "./inbox-reads";
 import { isTeamRole, loadChatReads, markChatRead, onChatReadsChange, supportTicketReadKey, supportTicketUnread } from "./chat-reads";
 import { supabase } from "@/integrations/supabase/client";
@@ -118,7 +126,16 @@ export function SupportChatWorkspace({
   const staff = viewer === "staff";
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
-  const [attachment, setAttachment] = useState<ChatAttachment | null>(null);
+  const [attachment, setAttachment] = useState<PendingChatAttachment | null>(null);
+  const [uploading, setUploading] = useState(false);
+  // The bubble shown while a reply's file is still uploading.
+  const [pendingUpload, setPendingUpload] = useState<{
+    ticketId: string;
+    body: string;
+    createdAt: string;
+    attachment: PendingChatAttachment;
+    progress: FileUploadProgress;
+  } | null>(null);
   const [replyTo, setReplyTo] = useState<SupportChatMessage | null>(null);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -194,17 +211,44 @@ export function SupportChatWorkspace({
 
   async function sendReply(event: FormEvent) {
     event.preventDefault();
-    if (!active || (!draft.trim() && !attachment)) return;
+    if (!active || uploading || (!draft.trim() && !attachment)) return;
     setError("");
     const answered = replyTo;
+    const body = draft.trim();
+    const pending = attachment;
+    const ticket = active;
+    if (pending) {
+      // The chosen file appears in its bubble at once and uploads from there.
+      setPendingUpload({
+        ticketId: ticket.id,
+        body,
+        createdAt: new Date().toISOString(),
+        attachment: pending,
+        progress: { loaded: 0, total: pending.size },
+      });
+      setUploading(true);
+    }
+    let sent = false;
     try {
-      await onSend({ ticket_id: active.id, message: draft.trim(), attachment, reply_to: answered?.id ?? null });
-      markReplied(active);
+      const uploaded = pending
+        ? await uploadChatAttachment(pending.file, { kind: "ticket", id: ticket.id }, (progress) =>
+            setPendingUpload((current) =>
+              current && current.attachment === pending ? { ...current, progress } : current,
+            ),
+          )
+        : null;
+      await onSend({ ticket_id: ticket.id, message: body, attachment: uploaded, reply_to: answered?.id ?? null });
+      markReplied(ticket);
+      sent = true;
       setDraft("");
       setAttachment(null);
       setReplyTo(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send this reply.");
+    } finally {
+      setPendingUpload(null);
+      setUploading(false);
+      if (sent) releasePendingAttachment(pending);
     }
   }
 
@@ -301,10 +345,10 @@ export function SupportChatWorkspace({
                     scope={{ kind: "ticket", id: active.id }}
                     value={attachment}
                     onChange={setAttachment}
-                    disabled={sending}
+                    disabled={sending || uploading}
                   />
                   <textarea ref={inputRef} value={draft} onChange={event => setDraft(event.target.value)} rows={1} maxLength={5000} placeholder={replyTo ? "Reply to this message" : "Message"} aria-label={staff ? "Reply to the member" : "Reply to the NGABO team"} />
-                  <button type="submit" disabled={sending || (!draft.trim() && !attachment)} aria-label="Send message"><Send size={18} /></button>
+                  <button type="submit" disabled={sending || uploading || (!draft.trim() && !attachment)} aria-label="Send message"><Send size={18} /></button>
                 </form>
               </div>
             )}
@@ -331,6 +375,21 @@ export function SupportChatWorkspace({
                 </div>
               );
             })}
+          {pendingUpload?.ticketId === active.id && (
+            <MessageBubble
+              mine
+              body={pendingUpload.body}
+              createdAt={pendingUpload.createdAt}
+              pending
+              attachment={{
+                attachment_path: pendingUpload.attachment.previewUrl,
+                attachment_name: pendingUpload.attachment.name,
+                attachment_mime: pendingUpload.attachment.mime,
+                attachment_size: pendingUpload.attachment.size,
+                uploading: pendingUpload.progress,
+              }}
+            />
+          )}
           <div ref={endRef} />
           {error && <p role="alert" className="chat-banner">{error}</p>}
         </ChatRoomShell>
@@ -364,7 +423,8 @@ export function MemberSupportChat({ pendingAccess = false, ticketId }: { pending
   const [createOpen, setCreateOpen] = useState(false);
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
-  const [attachment, setAttachment] = useState<ChatAttachment | null>(null);
+  const [attachment, setAttachment] = useState<PendingChatAttachment | null>(null);
+  const [progress, setProgress] = useState<FileUploadProgress | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const tickets = (query.data ?? []) as SupportChatTicket[];
@@ -373,15 +433,27 @@ export function MemberSupportChat({ pendingAccess = false, ticketId }: { pending
 
   async function createTicket(event: FormEvent) {
     event.preventDefault();
+    if (progress) return;
     setError("");
     try {
-      await create.mutateAsync({ subject, message, attachment });
+      // The file uploads only when the request is sent.
+      const uploaded: ChatAttachment | null = attachment
+        ? await uploadChatAttachment(
+            attachment.file,
+            { kind: "draft", id: userId ?? "" },
+            setProgress,
+          )
+        : null;
+      await create.mutateAsync({ subject, message, attachment: uploaded });
+      releasePendingAttachment(attachment);
       setSubject("");
       setMessage("");
       setAttachment(null);
       setCreateOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create your support request.");
+    } finally {
+      setProgress(null);
     }
   }
 
@@ -414,14 +486,20 @@ export function MemberSupportChat({ pendingAccess = false, ticketId }: { pending
             <div className="mp-field"><Label htmlFor="support-message">Message</Label><Textarea id="support-message" maxLength={5000} value={message} onChange={event => setMessage(event.target.value)} placeholder="Add the details our team should know…" /></div>
             {userId && (
               <div className="chat-attach-row">
-                <AttachmentPicker scope={{ kind: "draft", id: userId }} value={attachment} onChange={setAttachment} disabled={create.isPending} />
+                <AttachmentPicker scope={{ kind: "draft", id: userId }} value={attachment} onChange={setAttachment} disabled={create.isPending || Boolean(progress)} />
                 <span className="chat-attach-hint">Add a screenshot, a video or any file</span>
               </div>
             )}
             {error && <p className="mp-form-error" role="alert">{error}</p>}
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
-              <Button className="mp-btn-primary" disabled={create.isPending || (!message.trim() && !attachment)}>{create.isPending ? "Sending…" : "Send request"} <Send size={14} /></Button>
+            <div className="flex items-center justify-end gap-2">
+              {progress && (
+                <span className="chat-upload-inline" role="status" aria-live="polite">
+                  <UploadProgressRing progress={progress} />
+                  <span>{remainingUploadLabel(progress)}</span>
+                </span>
+              )}
+              <Button type="button" variant="outline" disabled={Boolean(progress)} onClick={() => setCreateOpen(false)}>Cancel</Button>
+              <Button className="mp-btn-primary" disabled={create.isPending || Boolean(progress) || (!message.trim() && !attachment)}>{progress ? "Uploading…" : create.isPending ? "Sending…" : "Send request"} <Send size={14} /></Button>
             </div>
           </form>
         </DialogContent>

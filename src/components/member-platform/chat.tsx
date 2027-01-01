@@ -21,7 +21,14 @@ import {
   groupReply,
 } from "./chat-kit";
 import { AttachmentPicker } from "./chat-attachment";
-import { chatPreviewText, type ChatAttachment, type ChatAttachmentMeta } from "./chat-attachments";
+import {
+  chatPreviewText,
+  releasePendingAttachment,
+  uploadChatAttachment,
+  type ChatAttachment,
+  type ChatAttachmentMeta,
+  type PendingChatAttachment,
+} from "./chat-attachments";
 import { unreadUntilReply } from "./chat-reads";
 import { chatGroupsQuery, type ChatGroup } from "./chat-groups.query";
 
@@ -194,7 +201,8 @@ export function ChatRoom({ groupId }: { groupId: string }) {
   const navigate = useNavigate();
   const [me, setMe] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
-  const [attachment, setAttachment] = useState<ChatAttachment | null>(null);
+  const [attachment, setAttachment] = useState<PendingChatAttachment | null>(null);
+  const [sending, setSending] = useState(false);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -246,53 +254,84 @@ export function ChatRoom({ groupId }: { groupId: string }) {
   async function send(e?: FormEvent) {
     e?.preventDefault();
     const body = draft.trim();
-    if (!me || (!body && !attachment)) return;
-    const files = attachment;
+    if (!me || sending || (!body && !attachment)) return;
+    const pending = attachment;
     const answered = replyTo;
+    const tempId = "tmp-" + Date.now();
     setDraft("");
     setAttachment(null);
     setReplyTo(null);
+    setSending(true);
+    // The chosen file shows in its bubble straight away and only uploads now.
     const temp: Message = {
-      id: "tmp-" + Date.now(),
+      id: tempId,
       user_id: me,
       body,
       created_at: new Date().toISOString(),
       pending: true,
       reply_to_id: answered?.id ?? null,
-      ...(files
+      ...(pending
         ? {
-            attachment_path: files.path,
-            attachment_name: files.name,
-            attachment_mime: files.mime,
-            attachment_size: files.size,
+            attachment_path: pending.previewUrl,
+            attachment_name: pending.name,
+            attachment_mime: pending.mime,
+            attachment_size: pending.size,
+            uploading: { loaded: 0, total: pending.size },
           }
         : {}),
     };
     client.setQueryData<Message[]>(key, (old) => [...(old ?? []), temp]);
-    const { error } = await db.from("network_group_messages").insert({
-      group_id: groupId,
-      user_id: me,
-      body,
-      reply_to_id: answered?.id ?? null,
-      ...(files
-        ? {
-            attachment_path: files.path,
-            attachment_name: files.name,
-            attachment_mime: files.mime,
-            attachment_size: files.size,
-          }
-        : {}),
-    });
-    if (error) {
-      client.setQueryData<Message[]>(key, (old) => (old ?? []).filter((m) => m.id !== temp.id));
+    function fail(message: string) {
+      client.setQueryData<Message[]>(key, (old) => (old ?? []).filter((m) => m.id !== tempId));
       setDraft(body);
-      setAttachment(files);
+      setAttachment(pending);
       setReplyTo(answered);
-      window.alert(error.message);
-      return;
+      window.alert(message);
     }
-    void client.invalidateQueries({ queryKey: key });
-    void client.invalidateQueries({ queryKey: ["chat-groups"] });
+    try {
+      let uploaded: ChatAttachment | null = null;
+      if (pending) {
+        uploaded = await uploadChatAttachment(
+          pending.file,
+          { kind: "group", id: groupId },
+          (progress) => {
+            client.setQueryData<Message[]>(key, (old) =>
+              (old ?? []).map((m) => (m.id === tempId ? { ...m, uploading: progress } : m)),
+            );
+          },
+        );
+        client.setQueryData<Message[]>(key, (old) =>
+          (old ?? []).map((m) =>
+            m.id === tempId ? { ...m, uploading: null, attachment_path: uploaded!.path } : m,
+          ),
+        );
+      }
+      const { error } = await db.from("network_group_messages").insert({
+        group_id: groupId,
+        user_id: me,
+        body,
+        reply_to_id: answered?.id ?? null,
+        ...(uploaded
+          ? {
+              attachment_path: uploaded.path,
+              attachment_name: uploaded.name,
+              attachment_mime: uploaded.mime,
+              attachment_size: uploaded.size,
+            }
+          : {}),
+      });
+      if (error) {
+        fail(error.message);
+        return;
+      }
+      releasePendingAttachment(pending);
+      void client.invalidateQueries({ queryKey: key });
+      void client.invalidateQueries({ queryKey: ["chat-groups"] });
+    } catch (err) {
+      fail(err instanceof Error ? err.message : "Could not upload this file.");
+    } finally {
+      setSending(false);
+    }
   }
   function onKey(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -324,6 +363,7 @@ export function ChatRoom({ groupId }: { groupId: string }) {
               scope={{ kind: "group", id: groupId }}
               value={attachment}
               onChange={setAttachment}
+              disabled={sending}
             />
             <textarea
               ref={inputRef}
@@ -335,7 +375,7 @@ export function ChatRoom({ groupId }: { groupId: string }) {
               placeholder={replyTo ? "Reply to this message" : "Message"}
               aria-label="Message"
             />
-            <button type="submit" disabled={!draft.trim() && !attachment} aria-label="Send message">
+            <button type="submit" disabled={sending || (!draft.trim() && !attachment)} aria-label="Send message">
               <Send size={18} />
             </button>
           </form>
