@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SearchableSelect } from '@/components/searchable-select';
 import { genderOptions, memberProfileSchema, signupSchema } from '@/lib/member-platform';
-import { humanVerificationRequired } from '@/lib/human-verification-mode';
+import { useHumanVerification } from '@/lib/use-human-verification';
 import { clearAccessCache, getAccess } from '@/lib/access';
 import { DeveloperCredit } from '@/components/developer-credit';
 import { ForgotPasswordForm } from '@/components/forgot-password-form';
@@ -54,25 +54,11 @@ function AuthPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [canResend, setCanResend] = useState(false);
-  const [humanToken, setHumanToken] = useState('');
-  const [humanResetSignal, setHumanResetSignal] = useState(0);
-
-  async function requireHumanVerification() {
-    if (!humanVerificationRequired) return;
-    if (!humanToken) throw new Error('Please complete the human verification first.');
-    let response: Response;
-    try {
-      response = await fetch('/api/verify-human', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ token: humanToken }),
-      });
-    } finally {
-      setHumanToken('');
-      setHumanResetSignal(value => value + 1);
-    }
-    if (!response.ok) throw new Error('Human verification could not be confirmed. Please try again.');
-  }
+  const {
+    onToken: handleHumanToken,
+    resetSignal: humanResetSignal,
+    requireVerification: requireHumanVerification,
+  } = useHumanVerification();
 
   useEffect(() => {
     let active = true;
@@ -438,7 +424,7 @@ function AuthPage() {
                   )}
                 </>
               )}
-              {(!signup || signupStep === 2) && <HumanVerification onToken={setHumanToken} resetSignal={humanResetSignal} />}
+              {(!signup || signupStep === 2) && <HumanVerification onToken={handleHumanToken} resetSignal={humanResetSignal} />}
               {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
               {message && <p role="status" className="flex gap-2 rounded-lg bg-primary/10 p-3 text-sm text-foreground"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />{message}</p>}
               {canResend && <Button type="button" variant="outline" className="w-full" disabled={busy || !email.trim()} onClick={resendVerification}>Resend verification email</Button>}
@@ -447,7 +433,7 @@ function AuthPage() {
                   Continue <ArrowRight className="size-4" />
                 </Button>
               ) : (
-                <Button type="submit" disabled={busy || !humanToken} className="w-full">
+                <Button type="submit" disabled={busy} className="w-full">
                   {signup ? <UserPlus /> : <LogIn />}
                   {busy ? 'Please wait…' : signup ? 'Create account' : 'Sign in'}
                 </Button>
