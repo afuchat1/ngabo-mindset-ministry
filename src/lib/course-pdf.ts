@@ -1,7 +1,7 @@
 import { jsPDF } from "jspdf";
 import lockupImage from "@/assets/ngabo-mma-lockup.jpg";
 import { letterOrg } from "./letters";
-import { courseFormatLabelFor, courseExcerpt, isHttpsLink } from "./course-media";
+import { courseFormatLabelFor, courseExcerpt, isHttpsLink, radioStations } from "./course-media";
 
 // The course as a file a member or a recipient can keep: the banner, the course
 // details and the lesson notes laid out on A4, with the ministry's letterhead
@@ -16,6 +16,7 @@ export type CourseDocument = {
   banner_url?: string | null;
   content_format?: string | null;
   audio_url?: string | null;
+  audio_station?: string | null;
   video_url?: string | null;
   body_html?: string | null;
   price: number;
@@ -152,8 +153,15 @@ export async function coursePdf(course: CourseDocument) {
   const mediaLinks = [course.audio_url, course.video_url].filter((link): link is string =>
     isHttpsLink(link),
   );
-  if (mediaLinks.length) {
+  const radio = radioStations.find(
+    (station) => station.key === course.audio_station && station.available,
+  );
+  if (mediaLinks.length || radio) {
     doc.setFont(SANS, "normal").setFontSize(9).setTextColor("#1D4ED8");
+    if (radio) {
+      doc.text(`Audio lesson: MMRadio UG · ${radio.label} (streams inside the course)`, PAGE.margin, y, { maxWidth: width });
+      y += 7;
+    }
     for (const media of mediaLinks) {
       doc.textWithLink(`Lesson link: ${media}`, PAGE.margin, y, { url: media, maxWidth: width });
       y += 7;

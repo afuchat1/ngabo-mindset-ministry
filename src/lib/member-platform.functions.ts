@@ -549,10 +549,16 @@ export const saveAdminCourse = createServerFn({ method: 'POST' })
     await requireAdmin(context);
     // Lesson notes are written in the editor as HTML and cleaned before they
     // are stored, so a member only ever renders the tags the editor produces.
-    const { id, body_html, ...values } = data;
+    const { id, body_html, audio_station, ...rest } = data;
+    // A station replaces any pasted audio link, so the stream address is never stored.
+    const values = {
+      ...rest,
+      audio_url: audio_station ? null : rest.audio_url ?? null,
+      audio_station: audio_station ?? null,
+    };
     // Notes, an audio lesson and a video lesson are independent: the stored
     // format only files the course under the media it actually carries.
-    const content_format = values.video_url ? 'video' : values.audio_url ? 'audio' : 'text';
+    const content_format = values.video_url ? 'video' : values.audio_url || values.audio_station ? 'audio' : 'text';
     const course = { ...values, content_format, body_html: sanitizeRichText(body_html ?? '') };
     const result = id
       ? await context.supabase.from('courses').update(course).eq('id', id).select('*').single()

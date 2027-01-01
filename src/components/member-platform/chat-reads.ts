@@ -1,6 +1,7 @@
-// Unread tracking for community group chats. Team support reads live in
-// inbox-reads.ts; this store covers the chat surfaces that have no server-side
-// read marker, so unread counts work without a schema change.
+// Unread tracking helpers for every member chat surface: community group chats,
+// support tickets and report tickets. A conversation keeps counting messages
+// from other people until you reply to it yourself — opening it is not enough.
+// chat-reads.ts also keeps the browser read markers used by earlier surfaces.
 export type ChatReads = Record<string, string>;
 
 const STORAGE_KEY = "ngabo:chat-reads";
@@ -47,4 +48,37 @@ export function unreadCount(
   return messages.filter(
     (message) => (meId ? message.user_id !== meId : true) && Date.parse(message.created_at) > floor,
   ).length;
+}
+
+// Reply-gated unread count: every message from someone else after your own
+// latest message stays counted. Replying moves your latest message to now,
+// which clears the count until a new message arrives from someone else.
+export function unreadUntilReply<T extends { created_at: string }>(
+  messages: T[],
+  mine: (message: T) => boolean,
+) {
+  let floor = 0;
+  for (const message of messages) {
+    if (mine(message)) floor = Math.max(floor, Date.parse(message.created_at) || 0);
+  }
+  return messages.filter((message) => !mine(message) && (Date.parse(message.created_at) || 0) > floor).length;
+}
+
+const TEAM_ROLES = new Set(["admin", "staff", "support"]);
+
+export function isTeamRole(role: string) {
+  return TEAM_ROLES.has(role);
+}
+
+type SupportTicketLike = {
+  messages: Array<{ sender_role: string; created_at: string }>;
+};
+
+// Support tickets use the same reply-gated rule: a member sees unread replies
+// from the team until they answer, and the team sees unread member messages
+// until they answer.
+export function supportTicketUnread(ticket: SupportTicketLike, viewer: "member" | "staff") {
+  return viewer === "staff"
+    ? unreadUntilReply(ticket.messages, (message) => isTeamRole(message.sender_role))
+    : unreadUntilReply(ticket.messages, (message) => !isTeamRole(message.sender_role));
 }

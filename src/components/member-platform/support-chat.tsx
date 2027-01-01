@@ -1,12 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, Headphones, LifeBuoy, Plus, Search, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { getMemberInbox } from "@/lib/member-platform.functions";
 import {
   useCreateMemberSupportTicket,
   useMarkMemberInboxTicketRead,
@@ -18,6 +16,7 @@ import { ChatAvatar, ChatDay, ChatRoomShell, MessageBubble, ReplyBar, chatTime, 
 import { AttachmentPicker } from "./chat-attachment";
 import { chatPreviewText, type ChatAttachment, type ChatAttachmentMeta } from "./chat-attachments";
 import { latestMemberMessageId, markAdminInboxRead } from "./inbox-reads";
+import { isTeamRole, supportTicketUnread } from "./chat-reads";
 import { supabase } from "@/integrations/supabase/client";
 import "./workspace.css";
 
@@ -58,24 +57,7 @@ function memberName(ticket: SupportChatTicket) {
 }
 
 function isTeamMessage(role: string) {
-  return role === "admin" || role === "staff" || role === "support";
-}
-
-function latestTime(messages: SupportChatMessage[], predicate: (message: SupportChatMessage) => boolean) {
-  return messages.reduce((latest, message) => (predicate(message) ? Math.max(latest, Date.parse(message.created_at)) : latest), 0);
-}
-
-// The team has unread messages when the member wrote after the team's last reply.
-// Opening a conversation does not clear them; only replying does.
-function teamUnreadCount(ticket: SupportChatTicket) {
-  const floor = latestTime(ticket.messages, message => isTeamMessage(message.sender_role));
-  return ticket.messages.filter(message => !isTeamMessage(message.sender_role) && Date.parse(message.created_at) > floor).length;
-}
-
-// A member has unread messages when the team replied after the member's own last message.
-function memberUnreadCount(ticket: SupportChatTicket) {
-  const floor = latestTime(ticket.messages, message => !isTeamMessage(message.sender_role));
-  return ticket.messages.filter(message => isTeamMessage(message.sender_role) && Date.parse(message.created_at) > floor).length;
+  return isTeamRole(role);
 }
 
 // The quoted message is attributed the same way its own bubble is.
@@ -116,7 +98,6 @@ export function SupportChatWorkspace({
   onRetry,
   onSend,
   sending = false,
-  unreadIds = [],
   initialTicketId,
   onOpenTicket,
   onNewRequest,
@@ -129,7 +110,6 @@ export function SupportChatWorkspace({
   onRetry?: (() => void) | undefined;
   onSend: (input: ReplyInput) => Promise<unknown>;
   sending?: boolean | undefined;
-  unreadIds?: string[] | undefined;
   initialTicketId?: string | undefined;
   onOpenTicket?: ((ticket: SupportChatTicket) => void) | undefined;
   onNewRequest?: (() => void) | undefined;
@@ -242,9 +222,8 @@ export function SupportChatWorkspace({
             <ul className="chat-list">
               {filtered.map(ticket => {
                 const last = ticket.messages.at(-1);
-                const unread = staff
-                  ? teamUnreadCount(ticket)
-                  : unreadIds.includes(ticket.id) ? memberUnreadCount(ticket) : 0;
+                // Unread messages stay counted until this viewer replies.
+                const unread = supportTicketUnread(ticket, staff ? "staff" : "member");
                 return (
                   <li key={ticket.id}>
                     <button type="button" className={`chat-row w-full text-left ${unread ? "is-unread" : ""}`} onClick={() => openTicket(ticket)}>
@@ -356,7 +335,6 @@ export function MemberSupportChat({ pendingAccess = false, ticketId }: { pending
   const create = useCreateMemberSupportTicket();
   const reply = useReplyToMemberSupportTicket();
   const markInboxTicketRead = useMarkMemberInboxTicketRead();
-  const inbox = useQuery({ queryKey: ["member-inbox"], queryFn: () => getMemberInbox(), refetchInterval: 30_000 });
   const [createOpen, setCreateOpen] = useState(false);
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
@@ -394,7 +372,6 @@ export function MemberSupportChat({ pendingAccess = false, ticketId }: { pending
         errorMessage={query.isError ? (query.error instanceof Error ? query.error.message : "Your conversations could not be loaded.") : undefined}
         onRetry={() => void query.refetch()}
         sending={reply.isPending}
-        unreadIds={inbox.data?.unread_ticket_ids ?? []}
         initialTicketId={ticketId}
         onOpenTicket={ticket => { void markInboxTicketRead.mutateAsync(ticket.id).catch(() => undefined); }}
         onNewRequest={() => { setError(""); setCreateOpen(true); }}

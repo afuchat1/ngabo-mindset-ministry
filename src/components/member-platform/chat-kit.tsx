@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink, Lock, Search, Send, UsersRound, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { loadChatReads, markChatRead, onChatReadsChange, unreadCount } from "./chat-reads";
+import { unreadUntilReply } from "./chat-reads";
 import { AttachmentPicker, MessageAttachment } from "./chat-attachment";
 import { ChatVideoPreview } from "./chat-video";
 import { videoLink } from "@/lib/video-links";
@@ -343,11 +343,8 @@ export function GroupChatWorkspace({
   const [draft, setDraft] = useState("");
   const [attachment, setAttachment] = useState<ChatAttachment | null>(null);
   const [replyTo, setReplyTo] = useState<NetworkMessage | null>(null);
-  const [reads, setReads] = useState(() => loadChatReads());
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-
-  useEffect(() => onChatReadsChange(() => setReads(loadChatReads())), []);
 
   const groups = useQuery({
     queryKey: groupsKey,
@@ -400,14 +397,6 @@ export function GroupChatWorkspace({
     return () => { void supabase.removeChannel(channel); };
   }, [selected, client, messagesKey]);
   useLayoutEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [messages.data?.length, selected]);
-
-  // Reading the room clears its unread count for this browser.
-  const openMessages = messages.data ?? [];
-  const latestOpenMessage = openMessages[openMessages.length - 1]?.created_at;
-  useEffect(() => {
-    if (!selected || !latestOpenMessage) return;
-    markChatRead(selected, latestOpenMessage);
-  }, [selected, latestOpenMessage]);
 
   async function send(event?: FormEvent) {
     event?.preventDefault();
@@ -480,7 +469,10 @@ export function GroupChatWorkspace({
           : !visibleGroups.length ? <p className="py-10 text-center text-sm text-muted-foreground">No group chats match “{search}”.</p>
           : <ul className="chat-list">
             {visibleGroups.map(group => {
-              const unread = unreadCount(group.messages ?? [], reads[group.id], me);
+              // Messages from others stay counted until the member replies in the group.
+              const unread = me
+                ? unreadUntilReply(group.messages ?? [], message => message.user_id === me)
+                : 0;
               return (
                 <li key={group.id}>
                   <button type="button" className={`chat-row w-full text-left ${unread ? "is-unread" : ""}`} onClick={() => { setSelected(group.id); setDraft(""); setAttachment(null); setReplyTo(null); }}>

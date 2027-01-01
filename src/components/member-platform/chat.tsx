@@ -22,7 +22,7 @@ import {
 } from "./chat-kit";
 import { AttachmentPicker } from "./chat-attachment";
 import { chatPreviewText, type ChatAttachment, type ChatAttachmentMeta } from "./chat-attachments";
-import { loadChatReads, markChatRead, onChatReadsChange, unreadCount } from "./chat-reads";
+import { unreadUntilReply } from "./chat-reads";
 import { chatGroupsQuery, type ChatGroup } from "./chat-groups.query";
 
 const db = supabase as any;
@@ -39,9 +39,7 @@ export function ChatList() {
   const client = useQueryClient();
   const groups = useQuery(chatGroupsQuery);
   const [me, setMe] = useState<string | null>(null);
-  const [reads, setReads] = useState(() => loadChatReads());
   const [search, setSearch] = useState("");
-  useEffect(() => onChatReadsChange(() => setReads(loadChatReads())), []);
   useEffect(() => {
     void supabase.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null));
   }, []);
@@ -116,7 +114,10 @@ export function ChatList() {
         </li>
       );
     }
-    const unread = unreadCount(g.messages ?? [], reads[g.id], me);
+    // Messages from others stay counted until the member replies in the group.
+    const unread = me
+      ? unreadUntilReply(g.messages ?? [], (message) => message.user_id === me)
+      : 0;
     return (
       <li key={g.id}>
         <Link
@@ -241,12 +242,6 @@ export function ChatRoom({ groupId }: { groupId: string }) {
   useLayoutEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [messages.data?.length]);
-
-  // Reading the room clears its unread count for this browser.
-  const latestMessageAt = messages.data?.[messages.data.length - 1]?.created_at;
-  useEffect(() => {
-    if (latestMessageAt) markChatRead(groupId, latestMessageAt);
-  }, [groupId, latestMessageAt]);
 
   async function send(e?: FormEvent) {
     e?.preventDefault();

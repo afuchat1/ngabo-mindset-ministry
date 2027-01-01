@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { BookOpen, Headphones, PlayCircle } from "lucide-react";
 import {
+  courseAudioSource,
   courseFormatFromLinks,
   courseFormatLabelFor,
-  isHttpsLink,
   videoPlayer,
 } from "@/lib/course-media";
 import type { CourseDocument } from "@/lib/course-pdf";
@@ -44,8 +44,8 @@ export function CoursePreview({
 }) {
   // Notes, audio and video are independent: a course shows whichever of them
   // the administrator actually added, and nothing for the ones left empty.
-  const format = courseFormatFromLinks(course.audio_url, course.video_url);
-  const audio = isHttpsLink(course.audio_url) ? (course.audio_url as string) : null;
+  const format = courseFormatFromLinks(course.audio_url, course.video_url, course.audio_station);
+  const audio = courseAudioSource(course);
   const player = videoPlayer(course.video_url);
   const hasNotes = Boolean(course.body_html);
 
@@ -76,10 +76,11 @@ export function CoursePreview({
 
         {audio && (
           <div className="course-player">
-            <audio controls preload="none" src={audio} className="course-audio">
+            {audio.kind === "radio" && <p className="course-player-station">{audio.label}</p>}
+            <audio controls preload="none" src={audio.src} className="course-audio">
               Your browser cannot play this audio lesson.
             </audio>
-            <a href={audio} target="_blank" rel="noreferrer" className="course-player-link">
+            <a href={audio.src} target="_blank" rel="noreferrer" className="course-player-link">
               Open the audio in a new tab
             </a>
           </div>

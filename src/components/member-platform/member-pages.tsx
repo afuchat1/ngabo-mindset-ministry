@@ -58,6 +58,7 @@ type CourseListing = {
   banner_url?: string | null;
   content_format?: string | null;
   audio_url?: string | null;
+  audio_station?: string | null;
   video_url?: string | null;
   body_html?: string | null;
 };

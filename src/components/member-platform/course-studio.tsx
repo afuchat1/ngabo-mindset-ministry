@@ -25,7 +25,13 @@ import {
 } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadFileToAfuCloud } from "@/lib/afucloud";
-import { courseFormatFromLinks, isHttpsLink, videoPlayer } from "@/lib/course-media";
+import {
+  courseFormatFromLinks,
+  isHttpsLink,
+  radioStations,
+  radioStreamSrc,
+  videoPlayer,
+} from "@/lib/course-media";
 import { courseShareLink, courseShareMarker } from "@/lib/course-shares";
 import { createCourseShare } from "@/lib/course-shares.functions";
 import type { CourseDocument } from "@/lib/course-pdf";
@@ -50,6 +56,7 @@ export type CourseDraft = {
   is_active: boolean;
   banner_url: string;
   audio_url: string;
+  audio_station: "" | "english";
   video_url: string;
   body_html: string;
 };
@@ -62,6 +69,7 @@ export const blankCourseDraft: CourseDraft = {
   is_active: true,
   banner_url: "",
   audio_url: "",
+  audio_station: "",
   video_url: "",
   body_html: "",
 };
@@ -76,18 +84,21 @@ export function draftFromCourse(course: Course): CourseDraft {
     is_active: course.is_active,
     banner_url: course.banner_url ?? "",
     audio_url: course.audio_url ?? "",
+    audio_station: course.audio_station === "english" ? "english" : "",
     video_url: course.video_url ?? "",
     body_html: course.body_html ?? "",
   };
 }
 
 function draftDocument(draft: CourseDraft): CourseDocument {
+  const station = draft.audio_station || null;
   return {
     title: draft.title,
     description: draft.description,
     banner_url: draft.banner_url.trim() || null,
-    content_format: courseFormatFromLinks(draft.audio_url, draft.video_url),
-    audio_url: draft.audio_url.trim() || null,
+    content_format: courseFormatFromLinks(draft.audio_url, draft.video_url, station),
+    audio_url: station ? null : draft.audio_url.trim() || null,
+    audio_station: station,
     video_url: draft.video_url.trim() || null,
     body_html: draft.body_html,
     price: Number(draft.price) || 0,
@@ -102,6 +113,7 @@ function courseDocument(course: Course): CourseDocument {
     banner_url: course.banner_url ?? null,
     content_format: course.content_format ?? "text",
     audio_url: course.audio_url ?? null,
+    audio_station: course.audio_station ?? null,
     video_url: course.video_url ?? null,
     body_html: course.body_html ?? "",
     price: course.price ?? 0,
@@ -463,8 +475,9 @@ export function CourseStudio({
         currency: draft.currency.trim().toUpperCase(),
         is_active: draft.is_active,
         banner_url: draft.banner_url.trim() || null,
-        content_format: courseFormatFromLinks(draft.audio_url, draft.video_url),
-        audio_url: draft.audio_url.trim() || null,
+        content_format: courseFormatFromLinks(draft.audio_url, draft.video_url, draft.audio_station || null),
+        audio_url: draft.audio_station ? null : draft.audio_url.trim() || null,
+        audio_station: draft.audio_station || null,
         video_url: draft.video_url.trim() || null,
         body_html: draft.body_html,
       })) as Course;
@@ -476,7 +489,9 @@ export function CourseStudio({
   }
 
   const banner = draft.banner_url.trim();
-  const audioPreview = draft.audio_url.trim();
+  const audioPreview = draft.audio_station
+    ? (radioStreamSrc(draft.audio_station) ?? "")
+    : draft.audio_url.trim();
   const videoPreview = videoPlayer(draft.video_url);
 
   return (
@@ -583,20 +598,68 @@ export function CourseStudio({
             </div>
 
             <div className="mp-field">
-              <Label htmlFor="course-audio">Audio lesson link (optional)</Label>
-              <Input
-                id="course-audio"
-                inputMode="url"
-                value={draft.audio_url}
-                onChange={(event) => setDraft({ ...draft, audio_url: event.target.value })}
-                placeholder="https://…/lesson.mp3"
-              />
-              {isHttpsLink(audioPreview) ? (
-                <audio controls preload="none" src={audioPreview} className="course-audio" />
+              <Label htmlFor="course-audio-source">Audio lesson (optional)</Label>
+              <select
+                id="course-audio-source"
+                className="mp-select"
+                value={draft.audio_station ? "mmradio" : "link"}
+                onChange={(event) =>
+                  setDraft({
+                    ...draft,
+                    audio_station: event.target.value === "mmradio" ? "english" : "",
+                  })
+                }
+              >
+                <option value="link">Paste an audio link</option>
+                <option value="mmradio">MMRadio UG stream</option>
+              </select>
+              {draft.audio_station ? (
+                <>
+                  <Label htmlFor="course-audio-station">Station</Label>
+                  <select
+                    id="course-audio-station"
+                    className="mp-select"
+                    value={draft.audio_station}
+                    onChange={(event) =>
+                      setDraft({
+                        ...draft,
+                        audio_station: event.target.value === "english" ? "english" : "",
+                      })
+                    }
+                  >
+                    {radioStations.map((station) => (
+                      <option key={station.key} value={station.key} disabled={!station.available}>
+                        {station.available ? station.label : `${station.label} (coming soon)`}
+                      </option>
+                    ))}
+                  </select>
+                  {audioPreview ? (
+                    <audio controls preload="none" src={audioPreview} className="course-audio" />
+                  ) : (
+                    <p className="mp-field-hint">This station is coming soon.</p>
+                  )}
+                  <p className="mp-field-hint">
+                    Members play this like any audio lesson; the stream address stays private.
+                  </p>
+                </>
               ) : (
-                <p className="mp-field-hint">
-                  Leave this empty when the lesson is written notes or a video.
-                </p>
+                <>
+                  <Label htmlFor="course-audio">Audio lesson link (optional)</Label>
+                  <Input
+                    id="course-audio"
+                    inputMode="url"
+                    value={draft.audio_url}
+                    onChange={(event) => setDraft({ ...draft, audio_url: event.target.value })}
+                    placeholder="https://…/lesson.mp3"
+                  />
+                  {isHttpsLink(audioPreview) ? (
+                    <audio controls preload="none" src={audioPreview} className="course-audio" />
+                  ) : (
+                    <p className="mp-field-hint">
+                      Leave this empty when the lesson is written notes or a video.
+                    </p>
+                  )}
+                </>
               )}
             </div>
 

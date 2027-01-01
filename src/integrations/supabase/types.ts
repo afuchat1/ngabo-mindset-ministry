@@ -116,6 +116,7 @@ export type Database = {
       }
       courses: {
         Row: {
+          audio_station: string | null
           audio_url: string | null
           banner_url: string | null
           body_html: string
@@ -133,6 +134,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          audio_station?: string | null
           audio_url?: string | null
           banner_url?: string | null
           body_html?: string
@@ -149,6 +151,7 @@ export type Database = {
           video_url?: string | null
         }
         Update: {
+          audio_station?: string | null
           audio_url?: string | null
           banner_url?: string | null
           body_html?: string
