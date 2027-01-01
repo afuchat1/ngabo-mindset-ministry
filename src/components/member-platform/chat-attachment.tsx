@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FileText, Loader2, Paperclip } from "lucide-react";
+import { FileText, Loader2, Paperclip, X } from "lucide-react";
 import {
   CHAT_ATTACHMENT_ACCEPT,
   createPendingAttachment,
@@ -169,7 +169,7 @@ export function AttachmentPicker({
   const current = useRef(value);
   current.current = value;
 
-  // Free the local preview when the composer closes.
+  // Free the local preview when the chip is removed or the composer closes.
   useEffect(
     () => () => {
       releasePendingAttachment(current.current);
@@ -188,6 +188,14 @@ export function AttachmentPicker({
     onChange(createPendingAttachment(file));
     if (inputRef.current) inputRef.current.value = "";
   }
+
+  function clear() {
+    setError("");
+    releasePendingAttachment(value);
+    onChange(null);
+  }
+
+  const meta = value ? { mime: value.mime, name: value.name } : null;
 
   return (
     <div className="chat-attach">
@@ -210,6 +218,43 @@ export function AttachmentPicker({
       >
         <Paperclip size={18} />
       </button>
+
+      {value && meta && (
+        <span className="chat-attach-chip">
+          {value.previewUrl && isImageAttachment(meta) ? (
+            <img
+              src={value.previewUrl}
+              alt=""
+              className="chat-attach-chip-thumb"
+              aria-hidden="true"
+            />
+          ) : value.previewUrl && isVideoAttachment(meta) ? (
+            <video
+              src={value.previewUrl}
+              className="chat-attach-chip-thumb"
+              muted
+              playsInline
+              preload="metadata"
+              aria-hidden="true"
+            />
+          ) : (
+            <FileText size={16} className="chat-attach-chip-icon" aria-hidden="true" />
+          )}
+          <span className="chat-attach-chip-text">
+            <strong>{value.name}</strong>
+            <span>{formatAttachmentSize(value.size)}</span>
+          </span>
+          <button
+            type="button"
+            className="chat-attach-remove"
+            aria-label="Remove attachment"
+            disabled={disabled}
+            onClick={clear}
+          >
+            <X size={14} />
+          </button>
+        </span>
+      )}
 
       {error && (
         <span role="alert" className="chat-attach-chip is-error">
