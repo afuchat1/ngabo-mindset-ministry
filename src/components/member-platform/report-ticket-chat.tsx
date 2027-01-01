@@ -11,7 +11,7 @@ import {
   chatTime,
   type ChatReply,
 } from "./chat-kit";
-import { loadChatReads, markChatRead, onChatReadsChange, unreadCount } from "./chat-reads";
+import { unreadUntilReply } from "./chat-reads";
 import { AttachmentPicker } from "./chat-attachment";
 import { chatPreviewText, type ChatAttachment, type ChatAttachmentMeta } from "./chat-attachments";
 import {
@@ -61,10 +61,6 @@ const performanceTone: Record<string, string> = {
 function performanceTagClass(performance: string) {
   const tone = performanceTone[performance];
   return tone ? `ng-cred-tag ${tone}` : "ng-cred-tag";
-}
-
-function readKey(ticketId: string) {
-  return `report:${ticketId}`;
 }
 
 function plainText(html?: string | null) {
@@ -148,6 +144,30 @@ function useTicketPreviews(idsKey: string) {
   });
 }
 
+/** Unread replies across a member's report tickets, shown on the records tab. */
+export function useReportTicketUnreadCount(tickets: Array<{ id: string }>) {
+  const [me, setMe] = useState<string | null>(null);
+  useEffect(() => {
+    void supabase.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null));
+  }, []);
+  const idsKey = useMemo(
+    () =>
+      tickets
+        .map((ticket) => ticket.id)
+        .sort()
+        .join(","),
+    [tickets],
+  );
+  const previews = useTicketPreviews(idsKey);
+  if (!me) return 0;
+  return tickets.reduce(
+    (total, ticket) =>
+      total +
+      unreadUntilReply(previews.data?.all[ticket.id] ?? [], (reply) => reply.author_id === me),
+    0,
+  );
+}
+
 export function ReportTicketWorkspace({
   viewer,
   tickets,
@@ -179,11 +199,9 @@ export function ReportTicketWorkspace({
   const [replyTo, setReplyTo] = useState<ReportTicketMessage | null>(null);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
-  const [reads, setReads] = useState(() => loadChatReads());
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => onChatReadsChange(() => setReads(loadChatReads())), []);
   useEffect(() => {
     void supabase.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null));
   }, []);
@@ -204,14 +222,7 @@ export function ReportTicketWorkspace({
   const lastReplyAt = (ticket: ReportTicket) =>
     previews.data?.last[ticket.id]?.created_at ?? ticket.updated_at;
 
-  // Reading a thread clears its unread count for this browser.
   const openTicketId = active?.id ?? null;
-  const openTicketUpdatedAt = active?.updated_at ?? "";
-  const latestOpenMessage = messages.data?.[messages.data.length - 1]?.created_at;
-  useEffect(() => {
-    if (!openTicketId) return;
-    markChatRead(readKey(openTicketId), latestOpenMessage ?? openTicketUpdatedAt);
-  }, [openTicketId, openTicketUpdatedAt, latestOpenMessage]);
 
   useEffect(() => {
     if (openTicketId) endRef.current?.scrollIntoView({ block: "end" });
@@ -375,14 +386,10 @@ export function ReportTicketWorkspace({
           <ul className="chat-list">
             {visible.map((ticket) => {
               const replies = previews.data?.all[ticket.id] ?? [];
-              const unread = unreadCount(
-                replies.map((reply) => ({
-                  created_at: reply.created_at,
-                  ...(reply.author_id ? { user_id: reply.author_id } : {}),
-                })),
-                reads[readKey(ticket.id)],
-                me,
-              );
+              // Replies stay counted until the viewer answers in this ticket.
+              const unread = me
+                ? unreadUntilReply(replies, (reply) => reply.author_id === me)
+                : 0;
               return (
                 <li key={ticket.id}>
                   <button

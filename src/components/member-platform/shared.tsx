@@ -23,6 +23,7 @@ import { useMemberDashboard, useMemberSupportTickets } from "./use-platform";
 import { prefetchMemberRoute } from "./prefetch";
 import { getMemberInbox } from "@/lib/member-platform.functions";
 import { SupportFab } from "./support-fab";
+import { supportTicketUnread } from "./chat-reads";
 import { displayName } from "@/lib/member-platform";
 import { supabase } from "@/integrations/supabase/client";
 import logoImage from "@/assets/ngabo-logo.jpg";
@@ -158,7 +159,11 @@ export function MemberWorkspace({ active, title, description, pendingAccess = fa
   const navigate = useNavigate();
   const profileQuery = useMemberDashboard();
   const supportQuery = useMemberSupportTickets();
-  const unreadSupportCount = (supportQuery.data ?? []).filter((ticket) => ticket.status === "awaiting_member").length;
+  // Support messages stay counted until the member replies to them.
+  const unreadSupportCount = (supportQuery.data ?? []).reduce(
+    (total, ticket) => total + supportTicketUnread(ticket, "member"),
+    0,
+  );
   function toggleInbox() {
     setOpenMenu(openMenu === "Inbox" ? null : "Inbox");
   }

@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { loadChatReads, markChatRead, onChatReadsChange, unreadCount } from "@/components/member-platform/chat-reads";
+import {
+  loadChatReads,
+  markChatRead,
+  onChatReadsChange,
+  supportTicketUnread,
+  unreadCount,
+  unreadUntilReply,
+} from "@/components/member-platform/chat-reads";
 
 const messages = [
   { id: "1", user_id: "member-a", created_at: "2026-12-17T09:00:00.000Z" },
@@ -29,5 +36,51 @@ describe("chat unread counts", () => {
     stop();
     expect(loadChatReads()["group-1"]).toBe("2026-12-17T09:10:00.000Z");
     expect(notifications).toBe(1);
+  });
+});
+
+describe("unread until reply", () => {
+  const mine = (message: { user_id: string }) => message.user_id === "me";
+
+  it("counts other people's messages after my last reply", () => {
+    expect(unreadUntilReply(messages, mine)).toBe(2);
+  });
+
+  it("clears once I reply, and counts again when a new message arrives", () => {
+    const replied = [
+      ...messages,
+      { id: "5", user_id: "me", created_at: "2026-12-17T09:20:00.000Z" },
+    ];
+    expect(unreadUntilReply(replied, mine)).toBe(0);
+    const next = [
+      ...replied,
+      { id: "6", user_id: "member-b", created_at: "2026-12-17T09:25:00.000Z" },
+    ];
+    expect(unreadUntilReply(next, mine)).toBe(1);
+  });
+
+  it("counts every message from others when I have never replied", () => {
+    expect(unreadUntilReply(messages.filter((message) => message.user_id !== "me"), mine)).toBe(3);
+  });
+
+  it("applies the same rule to support tickets on both sides", () => {
+    const ticket = {
+      messages: [
+        { sender_role: "member", created_at: "2026-12-20T09:00:00.000Z" },
+        { sender_role: "support", created_at: "2026-12-20T09:05:00.000Z" },
+        { sender_role: "support", created_at: "2026-12-20T09:06:00.000Z" },
+      ],
+    };
+    expect(supportTicketUnread(ticket, "member")).toBe(2);
+    expect(supportTicketUnread(ticket, "staff")).toBe(0);
+
+    const answered = {
+      messages: [
+        ...ticket.messages,
+        { sender_role: "member", created_at: "2026-12-20T09:10:00.000Z" },
+      ],
+    };
+    expect(supportTicketUnread(answered, "member")).toBe(0);
+    expect(supportTicketUnread(answered, "staff")).toBe(1);
   });
 });

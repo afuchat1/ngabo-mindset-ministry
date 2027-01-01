@@ -1,9 +1,24 @@
-import { useState } from "react";
-import { Award, Download, Mail, Newspaper, ClipboardList, Search, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  Award,
+  ChevronDown,
+  Download,
+  Mail,
+  Newspaper,
+  ClipboardList,
+  Search,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, LoadingState, MemberWorkspace } from "./shared";
 import { useMemberRecords } from "./use-credentials";
-import { ReportTicketWorkspace } from "./report-ticket-chat";
+import { ReportTicketWorkspace, useReportTicketUnreadCount } from "./report-ticket-chat";
+import {
+  loadRecordReads,
+  markRecordRead,
+  onRecordReadsChange,
+  unreadRecords,
+} from "./record-reads";
 import {
   downloadCertificate,
   formatRecordDate,
@@ -21,9 +36,22 @@ export function MemberRecords() {
   const query = useMemberRecords();
   const [tab, setTab] = useState<Tab>("reports");
   const [search, setSearch] = useState("");
+  const [openCertificate, setOpenCertificate] = useState<string | null>(null);
+  const [openNewsletter, setOpenNewsletter] = useState<string | null>(null);
+  const [certificateReads, setCertificateReads] = useState(() => loadRecordReads("certificate"));
+  const [newsletterReads, setNewsletterReads] = useState(() => loadRecordReads("newsletter"));
   const reports = (query.data?.reports ?? []) as MemberReport[];
   const certificates = query.data?.certificates ?? [];
   const newsletters = query.data?.newsletters ?? [];
+
+  useEffect(
+    () =>
+      onRecordReadsChange(() => {
+        setCertificateReads(loadRecordReads("certificate"));
+        setNewsletterReads(loadRecordReads("newsletter"));
+      }),
+    [],
+  );
 
   // A member with many records searches the list they are looking at.
   const term = search.trim().toLowerCase();
@@ -48,11 +76,34 @@ export function MemberRecords() {
         matches([newsletter.subject, plain(newsletter.body ?? "")]),
       );
 
-  const tabs: Array<{ key: Tab; label: string; icon: typeof ClipboardList; count: number }> = [
-    { key: "reports", label: "Report tickets", icon: ClipboardList, count: reports.length },
-    { key: "certificates", label: "Certificates", icon: Award, count: certificates.length },
-    { key: "newsletters", label: "Newsletters", icon: Newspaper, count: newsletters.length },
+  // Tab indicators show unread items only, not totals. Report tickets count
+  // unread replies until the member answers; certificates and newsletters count
+  // until the member opens them.
+  const reportUnread = useReportTicketUnreadCount(reports);
+  const certificateUnread = unreadRecords(certificateList, certificateReads);
+  const newsletterUnread = unreadRecords(newsletterList, newsletterReads);
+
+  const tabs: Array<{ key: Tab; label: string; icon: typeof ClipboardList; unread: number }> = [
+    { key: "reports", label: "Report tickets", icon: ClipboardList, unread: reportUnread },
+    { key: "certificates", label: "Certificates", icon: Award, unread: certificateUnread },
+    { key: "newsletters", label: "Newsletters", icon: Newspaper, unread: newsletterUnread },
   ];
+
+  function toggleCertificate(id: string) {
+    setOpenCertificate((current) => {
+      if (current === id) return null;
+      markRecordRead("certificate", id);
+      return id;
+    });
+  }
+
+  function toggleNewsletter(id: string) {
+    setOpenNewsletter((current) => {
+      if (current === id) return null;
+      markRecordRead("newsletter", id);
+      return id;
+    });
+  }
 
   return (
     <MemberWorkspace
@@ -61,7 +112,7 @@ export function MemberRecords() {
       description="Your progress reports, earned certificates and ministry newsletters."
     >
       <nav className="mp-tabs" role="tablist" aria-label="Records">
-        {tabs.map(({ key, label, icon: Icon, count }) => (
+        {tabs.map(({ key, label, icon: Icon, unread }) => (
           <button
             key={key}
             type="button"
@@ -73,10 +124,14 @@ export function MemberRecords() {
               setSearch("");
             }}
           >
-            <Icon className="mr-1 inline-block align-[-3px]" size={14} /> {label}
-            {count > 0 && (
-              <span className="ml-1 rounded-full bg-brand-soft px-1.5 py-0.5 text-[13px] text-primary">
-                {count}
+            <Icon className="mp-tab-icon" size={16} aria-hidden="true" />
+            <span className="mp-tab-label">{label}</span>
+            {unread > 0 && (
+              <span
+                className="mp-tab-badge"
+                aria-label={`${unread} unread ${unread === 1 ? "item" : "items"}`}
+              >
+                {unread > 99 ? "99+" : unread}
               </span>
             )}
           </button>
@@ -121,47 +176,70 @@ export function MemberRecords() {
           <p className="ng-cred-empty">No certificates match “{search}”.</p>
         ) : (
           <div className="ng-cred-list">
-            {visibleCertificates.map((certificate) => (
-              <article className="ng-cred-card" key={certificate.id}>
-                <div className="ng-cred-top">
-                  <div>
-                    <h3 className="ng-cred-title" style={{ marginTop: 0 }}>
-                      {certificate.course_title}
-                    </h3>
-                    <p className="ng-cred-sub">
-                      Issued {formatRecordDate(certificate.issued_on)} · Certificate no.{" "}
-                      {certificate.certificate_number}
-                    </p>
-                  </div>
-                  <span className="ng-cred-tag ok">Certificate</span>
-                </div>
-                {certificate.achievement && (
-                  <p className="ng-cred-note">{certificate.achievement}</p>
-                )}
-                <div className="ng-cred-actions">
-                  <Button
-                    size="sm"
-                    className="mp-btn-primary mp-btn-small"
-                    onClick={() =>
-                      downloadCertificate({
-                        recipientName: certificate.recipient_name,
-                        courseTitle: certificate.course_title,
-                        achievement: certificate.achievement,
-                        certificateNumber: certificate.certificate_number,
-                        issuedOn: certificate.issued_on,
-                      })
-                    }
+            {visibleCertificates.map((certificate) => {
+              const open = openCertificate === certificate.id;
+              const unread = !certificateReads[certificate.id];
+              return (
+                <article
+                  className={`ng-cred-card${unread ? " is-unread" : ""}`}
+                  key={certificate.id}
+                >
+                  <button
+                    type="button"
+                    className="ng-cred-open"
+                    aria-expanded={open}
+                    onClick={() => toggleCertificate(certificate.id)}
                   >
-                    <Download size={13} /> Download PDF
-                  </Button>
-                  {certificate.emailed_at && (
-                    <span className="ng-cred-tag">
-                      Emailed to you {formatRecordDate(certificate.emailed_at)}
+                    <span className="ng-cred-open-main">
+                      <span className="ng-cred-title">{certificate.course_title}</span>
+                      <span className="ng-cred-sub">
+                        Issued {formatRecordDate(certificate.issued_on)} · Certificate no.{" "}
+                        {certificate.certificate_number}
+                      </span>
                     </span>
+                    <span className="ng-cred-open-side">
+                      {unread && <span className="ng-cred-new">New</span>}
+                      <span className="ng-cred-tag ok">Certificate</span>
+                      <ChevronDown
+                        size={16}
+                        className={`ng-cred-chevron${open ? " is-open" : ""}`}
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </button>
+                  {open && (
+                    <div className="ng-cred-detail">
+                      {certificate.achievement && (
+                        <p className="ng-cred-note">{certificate.achievement}</p>
+                      )}
+                      <div className="ng-cred-actions">
+                        <Button
+                          size="sm"
+                          className="mp-btn-primary mp-btn-small"
+                          onClick={() => {
+                            markRecordRead("certificate", certificate.id);
+                            downloadCertificate({
+                              recipientName: certificate.recipient_name,
+                              courseTitle: certificate.course_title,
+                              achievement: certificate.achievement,
+                              certificateNumber: certificate.certificate_number,
+                              issuedOn: certificate.issued_on,
+                            });
+                          }}
+                        >
+                          <Download size={13} /> Download PDF
+                        </Button>
+                        {certificate.emailed_at && (
+                          <span className="ng-cred-tag">
+                            Emailed to you {formatRecordDate(certificate.emailed_at)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   )}
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         )
       ) : !newsletters.length ? (
@@ -174,20 +252,43 @@ export function MemberRecords() {
         <p className="ng-cred-empty">No newsletters match “{search}”.</p>
       ) : (
         <div className="ng-cred-list">
-          {visibleNewsletters.map((newsletter) => (
-            <article className="ng-cred-card is-sent" key={newsletter.id}>
-              <div className="ng-cred-top">
-                <div>
-                  <h3 className="ng-cred-title" style={{ marginTop: 0 }}>
-                    {newsletter.subject}
-                  </h3>
-                  <p className="ng-cred-sub">Sent {formatRecordDate(newsletter.sent_at)}</p>
-                </div>
-                <span className="ng-cred-tag">Newsletter</span>
-              </div>
-              <div className="ng-cred-text" dangerouslySetInnerHTML={{ __html: newsletter.body }} />
-            </article>
-          ))}
+          {visibleNewsletters.map((newsletter) => {
+            const open = openNewsletter === newsletter.id;
+            const unread = !newsletterReads[newsletter.id];
+            return (
+              <article
+                className={`ng-cred-card is-sent${unread ? " is-unread" : ""}`}
+                key={newsletter.id}
+              >
+                <button
+                  type="button"
+                  className="ng-cred-open"
+                  aria-expanded={open}
+                  onClick={() => toggleNewsletter(newsletter.id)}
+                >
+                  <span className="ng-cred-open-main">
+                    <span className="ng-cred-title">{newsletter.subject}</span>
+                    <span className="ng-cred-sub">Sent {formatRecordDate(newsletter.sent_at)}</span>
+                  </span>
+                  <span className="ng-cred-open-side">
+                    {unread && <span className="ng-cred-new">New</span>}
+                    <span className="ng-cred-tag">Newsletter</span>
+                    <ChevronDown
+                      size={16}
+                      className={`ng-cred-chevron${open ? " is-open" : ""}`}
+                      aria-hidden="true"
+                    />
+                  </span>
+                </button>
+                {open && (
+                  <div
+                    className="ng-cred-text"
+                    dangerouslySetInnerHTML={{ __html: newsletter.body }}
+                  />
+                )}
+              </article>
+            );
+          })}
         </div>
       )}
     </MemberWorkspace>
