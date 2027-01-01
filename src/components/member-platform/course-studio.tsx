@@ -480,7 +480,7 @@ export function CourseStudio({
         banner_url: draft.banner_url.trim() || null,
         content_format: courseFormatFromLinks(draft.audio_url, draft.video_url, draft.audio_station || null),
         audio_url: draft.audio_station ? null : draft.audio_url.trim() || null,
-        audio_station: draft.audio_station || null,
+        audio_station: (draft.audio_station || null) as "english" | null,
         video_url: draft.video_url.trim() || null,
         body_html: draft.body_html,
       })) as Course;
