@@ -61,7 +61,10 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 vi.mock("@/integrations/supabase/client", () => {
   const chain = {
-    insert: () => chain,
+    insert: (payload: unknown) => {
+      fixture.insert(payload);
+      return chain;
+    },
     update: () => chain,
     delete: () => chain,
     eq: () => chain,
@@ -86,6 +89,14 @@ const member = {
   approval_status: "approved",
 };
 
+const secondMember = {
+  user_id: "member-2",
+  first_name: "Brian",
+  last_name: "Okello",
+  email: "brian@example.com",
+  approval_status: "approved",
+};
+
 afterEach(() => {
   cleanup();
   fixture.members = {
@@ -98,20 +109,69 @@ afterEach(() => {
 });
 
 function openMemberPicker() {
-  fireEvent.click(screen.getAllByRole("button", { name: /new reminder/i })[0]);
+  fireEvent.click(screen.getAllByRole("button", { name: /new reminder/i })[0]!);
   fireEvent.change(screen.getByLabelText("Audience"), { target: { value: "member" } });
 }
 
-it("lists members in a native picker when choosing a specific member", () => {
-  fixture.members.data = [member];
+it("opens a searchable member dropdown and selects a member", () => {
+  fixture.members.data = [member, secondMember];
   render(<AdminRemindersPage />);
   openMemberPicker();
-  const select = screen.getByLabelText("Member");
-  expect(select).toHaveDisplayValue("Choose a member…");
+  const toggle = screen.getByLabelText("Member");
+  expect(toggle).toHaveTextContent("Choose members…");
+  fireEvent.click(toggle);
+  expect(screen.getByLabelText("Search members")).toBeInTheDocument();
   expect(screen.getByRole("option", { name: /Amina Nakato/ })).toBeInTheDocument();
-  fireEvent.change(select, { target: { value: "member-1" } });
-  expect(select).toHaveValue("member-1");
+  expect(screen.getByRole("option", { name: /Brian Okello/ })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("option", { name: /Amina Nakato/ }));
+  expect(screen.getByRole("option", { name: /Amina Nakato/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
   expect(screen.getByText(/Only Amina Nakato will receive this reminder/)).toBeInTheDocument();
+});
+
+it("filters the member dropdown with the search bar", () => {
+  fixture.members.data = [member, secondMember];
+  render(<AdminRemindersPage />);
+  openMemberPicker();
+  fireEvent.click(screen.getByLabelText("Member"));
+  fireEvent.change(screen.getByLabelText("Search members"), { target: { value: "brian" } });
+  expect(screen.queryByRole("option", { name: /Amina Nakato/ })).not.toBeInTheDocument();
+  expect(screen.getByRole("option", { name: /Brian Okello/ })).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Search members"), { target: { value: "nobody" } });
+  expect(screen.getByText("No members match your search.")).toBeInTheDocument();
+});
+
+it("allows selecting multiple members", () => {
+  fixture.members.data = [member, secondMember];
+  render(<AdminRemindersPage />);
+  openMemberPicker();
+  fireEvent.click(screen.getByLabelText("Member"));
+  fireEvent.click(screen.getByRole("option", { name: /Amina Nakato/ }));
+  fireEvent.click(screen.getByRole("option", { name: /Brian Okello/ }));
+  expect(screen.getByLabelText("Member")).toHaveTextContent("2 members selected");
+  expect(screen.getByText("2 members will each receive this reminder.")).toBeInTheDocument();
+  expect(
+    screen.getByText("2 members selected", { selector: ".rem-picker-foot span" }),
+  ).toBeInTheDocument();
+});
+
+it("creates one reminder per selected member", async () => {
+  fixture.members.data = [member, secondMember];
+  render(<AdminRemindersPage />);
+  openMemberPicker();
+  fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Team retreat" } });
+  fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2027-01-10" } });
+  fireEvent.click(screen.getByLabelText("Member"));
+  fireEvent.click(screen.getByRole("option", { name: /Amina Nakato/ }));
+  fireEvent.click(screen.getByRole("option", { name: /Brian Okello/ }));
+  fireEvent.click(screen.getByRole("button", { name: /create reminder/i }));
+  await waitFor(() => expect(fixture.insert).toHaveBeenCalledTimes(2));
+  const recipients = fixture.insert.mock.calls.map(
+    ([payload]) => (payload as { member_user_id: string | null }).member_user_id,
+  );
+  expect(recipients).toEqual(["member-1", "member-2"]);
 });
 
 it("shows a loading picker while members are loading", () => {
@@ -141,7 +201,9 @@ it("requires a member before saving a member-specific reminder", async () => {
   openMemberPicker();
   fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Amina's birthday" } });
   fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2027-01-10" } });
-  fireEvent.change(screen.getByLabelText("Member"), { target: { value: "member-1" } });
+  expect(screen.getByRole("button", { name: /create reminder/i })).toBeDisabled();
+  fireEvent.click(screen.getByLabelText("Member"));
+  fireEvent.click(screen.getByRole("option", { name: /Amina Nakato/ }));
   await waitFor(() =>
     expect(screen.getByRole("button", { name: /create reminder/i })).not.toBeDisabled(),
   );

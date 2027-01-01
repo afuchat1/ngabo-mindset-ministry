@@ -569,6 +569,214 @@
 .rem-select:disabled {
   opacity: 0.65;
 }
+/* Searchable multi-select member picker */
+.rem-picker {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.rem-picker-toggle {
+  display: flex;
+  width: 100%;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid var(--rem-line);
+  border-radius: 10px;
+  background: var(--background);
+  padding: 0 10px;
+  color: var(--rem-ink);
+  font-size: 0.88rem;
+  text-align: left;
+}
+.rem-picker-toggle > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rem-picker-placeholder {
+  color: var(--rem-muted);
+}
+.rem-picker-toggle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.rem-picker-chevron {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--rem-muted);
+  transition: transform 0.15s ease;
+}
+.rem-picker-chevron.is-open {
+  transform: rotate(180deg);
+}
+.rem-picker-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rem-chip {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  background: var(--muted);
+  padding: 4px 4px 4px 10px;
+  color: var(--rem-ink);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+.rem-chip button {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--rem-muted);
+}
+.rem-chip button:hover {
+  background: var(--background);
+  color: var(--rem-ink);
+}
+.rem-chip svg {
+  width: 12px;
+  height: 12px;
+}
+.rem-picker-panel {
+  display: grid;
+  gap: 6px;
+  border: 1px solid var(--rem-line);
+  border-radius: 12px;
+  background: var(--background);
+  padding: 8px;
+}
+.rem-picker-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--rem-line);
+  border-radius: 10px;
+  background: var(--rem-surface, var(--background));
+  padding: 0 10px;
+  color: var(--rem-muted);
+}
+.rem-picker-search:focus-within {
+  border-color: var(--primary);
+}
+.rem-picker-search svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.rem-picker-search input {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--rem-ink);
+  font-size: 0.85rem;
+}
+.rem-picker-search input:focus,
+.rem-picker-search input:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+.rem-picker-list {
+  display: grid;
+  max-height: 220px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.rem-picker-option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 9px;
+  border-radius: 8px;
+  padding: 7px 8px;
+  color: var(--rem-ink);
+  text-align: left;
+}
+.rem-picker-option:hover {
+  background: var(--muted);
+}
+.rem-picker-option.is-selected {
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
+}
+.rem-picker-check {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--rem-line);
+  border-radius: 5px;
+  color: var(--primary-foreground);
+}
+.rem-picker-option.is-selected .rem-picker-check {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+.rem-picker-check svg {
+  width: 12px;
+  height: 12px;
+}
+.rem-picker-option-text {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+.rem-picker-option-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+.rem-picker-option-text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--rem-muted);
+  font-size: 0.72rem;
+}
+.rem-picker-empty {
+  padding: 12px 8px;
+  color: var(--rem-muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+.rem-picker-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid var(--rem-line);
+  padding-top: 6px;
+  color: var(--rem-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.rem-picker-done {
+  border-radius: 8px;
+  background: var(--primary);
+  padding: 6px 12px;
+  color: var(--primary-foreground);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
 .rem-days {
   display: flex;
   flex-wrap: wrap;

@@ -19,6 +19,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { reminderIsOutdated, reminderNotifiesAllMembers } from "@/lib/reminders";
 import { SupportFab } from "@/components/member-platform/support-fab";
 import { ReminderCard } from "@/components/member-platform/reminder-card";
+import { ReminderMemberPicker } from "@/components/member-platform/reminder-member-picker";
 import { reminderUrgency } from "@/components/member-platform/reminder-urgency";
 import {
   adminMemberRemindersQuery,
@@ -174,7 +175,7 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<Reminder["category"]>("event");
   const [visibility, setVisibility] = useState<Reminder["visibility"]>("public");
-  const [memberId, setMemberId] = useState("");
+  const [memberIds, setMemberIds] = useState<string[]>([]);
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [recurrence, setRecurrence] = useState<Reminder["recurrence"]>("none");
@@ -189,7 +190,7 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
     setDescription(item?.description ?? "");
     setCategory(item?.category ?? "event");
     setVisibility(item?.visibility ?? "public");
-    setMemberId(item?.member_user_id ?? "");
+    setMemberIds(item?.member_user_id ? [item.member_user_id] : []);
     setDate(item?.reminder_date ?? "");
     setTime(item?.reminder_time?.slice(0, 5) ?? "");
     setRecurrence(item?.recurrence ?? "none");
@@ -204,17 +205,16 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
   }
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!date || (visibility === "member" && !memberId)) {
-      toast.error("Choose a date and a member for a member-specific reminder.");
+    if (!date || (visibility === "member" && memberIds.length === 0)) {
+      toast.error("Choose a date and at least one member for a member-specific reminder.");
       return;
     }
     setBusy(true);
-    const payload = {
+    const base = {
       title: title.trim(),
       description: description.trim(),
       category,
       visibility,
-      member_user_id: visibility === "member" ? memberId : null,
       reminder_date: date,
       reminder_time: time || null,
       timezone: "Africa/Kampala",
@@ -225,20 +225,40 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
       notify_all_members: reminderNotifiesAllMembers(visibility),
       status,
     };
+    // One row per recipient keeps every existing per-member reminder query and
+    // delivery rule working unchanged.
+    const recipients: (string | null)[] = visibility === "member" ? memberIds : [null];
     try {
-      const result = editing
-        ? await db
+      if (editing) {
+        // Keep the existing reminder for the first recipient and add the rest.
+        const [first, ...rest] = recipients;
+        const result = await db
+          .from("member_reminders")
+          .update({ ...base, member_user_id: first })
+          .eq("id", editing.id)
+          .select("id")
+          .single();
+        if (result.error) throw result.error;
+        const createdBy = (await supabase.auth.getUser()).data.user?.id;
+        for (const memberUserId of rest) {
+          const extra = await db
             .from("member_reminders")
-            .update(payload)
-            .eq("id", editing.id)
-            .select("id")
-            .single()
-        : await db
-            .from("member_reminders")
-            .insert({ ...payload, created_by: (await supabase.auth.getUser()).data.user?.id })
+            .insert({ ...base, member_user_id: memberUserId, created_by: createdBy })
             .select("id")
             .single();
-      if (result.error) throw result.error;
+          if (extra.error) throw extra.error;
+        }
+      } else {
+        const createdBy = (await supabase.auth.getUser()).data.user?.id;
+        for (const memberUserId of recipients) {
+          const result = await db
+            .from("member_reminders")
+            .insert({ ...base, member_user_id: memberUserId, created_by: createdBy })
+            .select("id")
+            .single();
+          if (result.error) throw result.error;
+        }
+      }
       await refresh();
       setOpen(false);
       toast.success(editing ? "Reminder updated" : "Reminder created");
@@ -307,7 +327,7 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
     [rows, filter, members.data, query],
   );
   const memberOptions = members.data ?? [];
-  const selectedMember = memberOptions.find((member) => member.user_id === memberId);
+  const selectedMembers = memberOptions.filter((member) => memberIds.includes(member.user_id));
 
   return (
     <section className="ng-reminders">
@@ -516,7 +536,7 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
                   onChange={(e) => setVisibility(e.target.value as Reminder["visibility"])}
                 >
                   <option value="public">All approved members</option>
-                  <option value="member">One specific member</option>
+                  <option value="member">Specific members</option>
                 </select>
               </div>
               {visibility === "member" && (
@@ -544,25 +564,18 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
                       <option>No members available</option>
                     </select>
                   ) : (
-                    <select
+                    <ReminderMemberPicker
                       id="reminder-member"
-                      className="rem-select"
-                      required
-                      value={memberId}
-                      onChange={(e) => setMemberId(e.target.value)}
-                    >
-                      <option value="">Choose a member…</option>
-                      {memberOptions.map((member) => (
-                        <option key={member.user_id} value={member.user_id}>
-                          {`${member.first_name} ${member.last_name} · ${member.email}`.trim()}
-                        </option>
-                      ))}
-                    </select>
+                      members={memberOptions}
+                      selectedIds={memberIds}
+                      onChange={setMemberIds}
+                    />
                   )}
-                  {selectedMember && (
+                  {selectedMembers.length > 0 && (
                     <p className="rem-hint">
-                      Only {selectedMember.first_name} {selectedMember.last_name} will receive this
-                      reminder.
+                      {selectedMembers.length === 1 && selectedMembers[0]
+                        ? `Only ${selectedMembers[0].first_name} ${selectedMembers[0].last_name} will receive this reminder.`
+                        : `${selectedMembers.length} members will each receive this reminder.`}
                     </p>
                   )}
                 </div>
@@ -696,7 +709,7 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
               <Button
                 disabled={
                   busy ||
-                  (visibility === "member" && (!memberId || members.isError)) ||
+                  (visibility === "member" && (memberIds.length === 0 || members.isError)) ||
                   (recurrence === "custom" && days.length === 0)
                 }
               >
