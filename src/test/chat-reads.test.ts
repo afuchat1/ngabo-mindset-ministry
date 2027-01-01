@@ -83,4 +83,36 @@ describe("unread until reply", () => {
     expect(supportTicketUnread(answered, "member")).toBe(0);
     expect(supportTicketUnread(answered, "staff")).toBe(1);
   });
+
+  it("never counts a closed support ticket as unread", () => {
+    const closed = {
+      status: "resolved",
+      messages: [
+        { sender_role: "member", created_at: "2026-12-20T09:00:00.000Z" },
+        { sender_role: "support", created_at: "2026-12-20T09:05:00.000Z" },
+        { sender_role: "support", created_at: "2026-12-20T09:06:00.000Z" },
+      ],
+    };
+    expect(supportTicketUnread(closed, "member")).toBe(0);
+    expect(supportTicketUnread(closed, "staff")).toBe(0);
+  });
+
+  it("clears unread on an open ticket once it is opened, then counts new replies", () => {
+    const ticket = {
+      status: "open",
+      messages: [
+        { sender_role: "member", created_at: "2026-12-20T09:00:00.000Z" },
+        { sender_role: "support", created_at: "2026-12-20T09:05:00.000Z" },
+      ],
+    };
+    expect(supportTicketUnread(ticket, "member", "2026-12-20T09:05:00.000Z")).toBe(0);
+    const withNewReply = {
+      ...ticket,
+      messages: [
+        ...ticket.messages,
+        { sender_role: "support", created_at: "2026-12-20T09:15:00.000Z" },
+      ],
+    };
+    expect(supportTicketUnread(withNewReply, "member", "2026-12-20T09:05:00.000Z")).toBe(1);
+  });
 });
