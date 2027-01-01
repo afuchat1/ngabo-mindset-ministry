@@ -137,7 +137,7 @@
 .chat-composer .chat-attach-remove { display: grid; width: 24px; height: 24px; flex: none; place-items: center; border-radius: 999px; background: var(--muted); color: var(--foreground); }
 
 .chat-attachment-image { display: block; margin-top: 5px; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
-.chat-attachment-image img { display: block; width: 100%; max-width: 260px; max-height: 260px; border-radius: 12px; object-fit: cover; background: var(--muted); }
+.chat-attachment-image img { display: block; width: min(320px, 72vw); height: auto; max-height: 70vh; border-radius: 12px; object-fit: contain; background: var(--muted); }
 .chat-attachment-loading { display: grid; width: 160px; height: 120px; place-items: center; border-radius: 12px; background: var(--muted); color: var(--muted-foreground); }
 .chat-attachment-file { display: flex; max-width: 280px; align-items: center; gap: 10px; margin-top: 5px; border: 1px solid var(--border); border-radius: 12px; background: var(--background); padding: 8px 10px; color: var(--foreground); text-decoration: none; font: inherit; text-align: left; cursor: pointer; }
 
@@ -160,7 +160,7 @@
 .chat-attachment-video video { display: block; width: 100%; max-width: 320px; max-height: 320px; border-radius: 12px; background: #000; }
 .chat-attachment-video figcaption { margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .72rem; opacity: .85; }
 .chat-uploading { display: flex; max-width: 280px; flex-direction: column; gap: 6px; margin-top: 5px; }
-.chat-uploading-preview { display: block; width: 100%; max-width: 260px; max-height: 220px; border-radius: 12px; object-fit: cover; background: var(--muted); opacity: .85; }
+.chat-uploading-preview { display: block; width: min(260px, 72vw); height: auto; max-height: 60vh; border-radius: 12px; object-fit: contain; background: var(--muted); opacity: .85; }
 .chat-uploading-info { display: flex; align-items: center; gap: 10px; }
 .chat-uploading-text { display: flex; min-width: 0; flex-direction: column; }
 .chat-uploading-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; }
