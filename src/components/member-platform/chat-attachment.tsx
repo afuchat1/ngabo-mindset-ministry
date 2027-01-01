@@ -2,20 +2,93 @@ import { useEffect, useRef, useState } from "react";
 import { FileText, Loader2, Paperclip, X } from "lucide-react";
 import {
   CHAT_ATTACHMENT_ACCEPT,
+  createPendingAttachment,
   formatAttachmentSize,
   isImageAttachment,
   isVideoAttachment,
-  uploadChatAttachment,
+  releasePendingAttachment,
   useChatAttachmentUrl,
-  type ChatAttachment,
   type ChatAttachmentMeta,
   type ChatAttachmentScope,
+  type PendingChatAttachment,
 } from "./chat-attachments";
+import type { FileUploadProgress } from "@/lib/afucloud";
+
+/** Circular progress that fills as bytes are sent, with the share already sent. */
+export function UploadProgressRing({ progress }: { progress: FileUploadProgress }) {
+  const total = Math.max(progress.total, 1);
+  const loaded = Math.min(Math.max(progress.loaded, 0), total);
+  const percent = Math.round((loaded / total) * 100);
+  const radius = 15;
+  const circumference = 2 * Math.PI * radius;
+  return (
+    <span
+      className="chat-upload-ring"
+      role="img"
+      aria-label={`Uploading ${percent}%`}
+    >
+      <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
+        <circle className="chat-upload-ring-track" cx="18" cy="18" r={radius} />
+        <circle
+          className="chat-upload-ring-fill"
+          cx="18"
+          cy="18"
+          r={radius}
+          strokeDasharray={circumference}
+          strokeDashoffset={circumference * (1 - loaded / total)}
+        />
+      </svg>
+      <span className="chat-upload-ring-percent" aria-hidden="true">
+        {percent}%
+      </span>
+    </span>
+  );
+}
+
+/** How much of the file is left, e.g. "320 KB left". */
+export function remainingUploadLabel(progress: FileUploadProgress) {
+  const remaining = Math.max(progress.total - progress.loaded, 0);
+  const size = formatAttachmentSize(remaining);
+  return size ? `${size} left` : "Finishing…";
+}
+
+function UploadingAttachment({ attachment }: { attachment: ChatAttachmentMeta }) {
+  const progress = attachment.uploading ?? { loaded: 0, total: attachment.attachment_size ?? 0 };
+  const label = attachment.attachment_name ?? "Attachment";
+  const meta = { mime: attachment.attachment_mime ?? null, name: label };
+  const preview =
+    attachment.attachment_path?.startsWith("blob:") ? attachment.attachment_path : null;
+  return (
+    <span className="chat-uploading" role="status" aria-live="polite">
+      {preview && isImageAttachment(meta) && (
+        <img className="chat-uploading-preview" src={preview} alt="" aria-hidden="true" />
+      )}
+      {preview && isVideoAttachment(meta) && (
+        <video
+          className="chat-uploading-preview"
+          src={preview}
+          muted
+          playsInline
+          preload="metadata"
+          aria-hidden="true"
+        />
+      )}
+      <span className="chat-uploading-info">
+        <UploadProgressRing progress={progress} />
+        <span className="chat-uploading-text">
+          <strong>{label}</strong>
+          <span>{remainingUploadLabel(progress)}</span>
+        </span>
+      </span>
+    </span>
+  );
+}
 
 /** Renders the file carried by a chat message: images inline, other files as a download chip. */
 export function MessageAttachment({ attachment }: { attachment: ChatAttachmentMeta }) {
   const path = attachment.attachment_path;
   const { data: url, isError } = useChatAttachmentUrl(path);
+  if (attachment.uploading) return <UploadingAttachment attachment={attachment} />;
   if (!path) return null;
   const label = attachment.attachment_name ?? "Attachment";
   const meta: { mime?: string | null; name?: string | null } = {
@@ -78,60 +151,51 @@ export function MessageAttachment({ attachment }: { attachment: ChatAttachmentMe
 }
 
 /**
- * Paperclip control for a chat composer. The file uploads as soon as it is chosen,
- * so sending the message only writes the row.
+ * Paperclip control for a chat composer. The file is only previewed here; it
+ * uploads when the message is sent, so an abandoned pick never reaches the cloud.
  */
 export function AttachmentPicker({
-  scope,
   value,
   onChange,
   disabled = false,
 }: {
-  scope: ChatAttachmentScope;
-  value: ChatAttachment | null;
-  onChange: (attachment: ChatAttachment | null) => void;
+  scope?: ChatAttachmentScope | undefined;
+  value: PendingChatAttachment | null;
+  onChange: (attachment: PendingChatAttachment | null) => void;
   disabled?: boolean | undefined;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [preview, setPreview] = useState<string | null>(null);
+  const current = useRef(value);
+  current.current = value;
 
-  // The local preview of the chosen image lives only as long as the chip does.
+  // Free the local preview when the chip is removed or the composer closes.
   useEffect(
     () => () => {
-      if (preview) URL.revokeObjectURL(preview);
+      releasePendingAttachment(current.current);
     },
-    [preview],
+    [],
   );
 
-  async function pick(file?: File | null) {
+  function pick(file?: File | null) {
     if (!file) return;
-    setBusy(true);
     setError("");
-    const objectUrl = file.type.startsWith("image/") ? URL.createObjectURL(file) : null;
-    try {
-      const uploaded = await uploadChatAttachment(file, scope);
-      setPreview(objectUrl);
-      onChange(uploaded);
-    } catch (err) {
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-      setError(err instanceof Error ? err.message : "Could not upload this file.");
-    } finally {
-      setBusy(false);
-      if (inputRef.current) inputRef.current.value = "";
+    if (!file.size) {
+      setError("That file is empty.");
+      return;
     }
+    releasePendingAttachment(value);
+    onChange(createPendingAttachment(file));
+    if (inputRef.current) inputRef.current.value = "";
   }
 
   function clear() {
-    setPreview(null);
     setError("");
+    releasePendingAttachment(value);
     onChange(null);
   }
 
-  const showsPreview = Boolean(
-    value && preview && isImageAttachment({ mime: value.mime, name: value.name }),
-  );
+  const meta = value ? { mime: value.mime, name: value.name } : null;
 
   return (
     <div className="chat-attach">
@@ -141,27 +205,36 @@ export function AttachmentPicker({
         accept={CHAT_ATTACHMENT_ACCEPT}
         className="sr-only"
         aria-label="Attach a file"
-        disabled={disabled || busy}
-        onChange={(event) => void pick(event.target.files?.[0])}
+        disabled={disabled}
+        onChange={(event) => pick(event.target.files?.[0])}
       />
       <button
         type="button"
         className="chat-attach-button"
         aria-label="Attach a file"
         title="Attach a file or a video"
-        disabled={disabled || busy}
+        disabled={disabled}
         onClick={() => inputRef.current?.click()}
       >
-        {busy ? <Loader2 size={18} className="animate-spin" /> : <Paperclip size={18} />}
+        <Paperclip size={18} />
       </button>
 
-      {value && (
+      {value && meta && (
         <span className="chat-attach-chip">
-          {showsPreview ? (
+          {value.previewUrl && isImageAttachment(meta) ? (
             <img
-              src={preview as string}
+              src={value.previewUrl}
               alt=""
               className="chat-attach-chip-thumb"
+              aria-hidden="true"
+            />
+          ) : value.previewUrl && isVideoAttachment(meta) ? (
+            <video
+              src={value.previewUrl}
+              className="chat-attach-chip-thumb"
+              muted
+              playsInline
+              preload="metadata"
               aria-hidden="true"
             />
           ) : (
@@ -175,6 +248,7 @@ export function AttachmentPicker({
             type="button"
             className="chat-attach-remove"
             aria-label="Remove attachment"
+            disabled={disabled}
             onClick={clear}
           >
             <X size={14} />

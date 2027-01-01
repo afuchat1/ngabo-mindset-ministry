@@ -6,7 +6,14 @@ import { unreadUntilReply } from "./chat-reads";
 import { AttachmentPicker, MessageAttachment } from "./chat-attachment";
 import { ChatVideoPreview } from "./chat-video";
 import { videoLink } from "@/lib/video-links";
-import { chatPreviewText, type ChatAttachment, type ChatAttachmentMeta } from "./chat-attachments";
+import {
+  chatPreviewText,
+  releasePendingAttachment,
+  uploadChatAttachment,
+  type ChatAttachment,
+  type ChatAttachmentMeta,
+  type PendingChatAttachment,
+} from "./chat-attachments";
 import { SwipeToReply } from "./swipe-to-reply";
 import { LetterShareCard } from "./letter-share-card";
 import { CourseShareCard } from "./course-share-card";
@@ -341,7 +348,8 @@ export function GroupChatWorkspace({
   const [selected, setSelected] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState("");
-  const [attachment, setAttachment] = useState<ChatAttachment | null>(null);
+  const [attachment, setAttachment] = useState<PendingChatAttachment | null>(null);
+  const [sending, setSending] = useState(false);
   const [replyTo, setReplyTo] = useState<NetworkMessage | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -401,33 +409,68 @@ export function GroupChatWorkspace({
   async function send(event?: FormEvent) {
     event?.preventDefault();
     const body = draft.trim();
-    if (!me || !selected || (!body && !attachment)) return;
-    const files = attachment;
+    const groupId = selected;
+    if (!me || !groupId || sending || (!body && !attachment)) return;
+    const pending = attachment;
     const answered = replyTo;
+    const tempId = "tmp-" + Date.now();
     setDraft("");
     setAttachment(null);
     setReplyTo(null);
+    setSending(true);
+    // The chosen file shows in its bubble straight away and only uploads now.
     const temp: NetworkMessage = {
-      id: "tmp-" + Date.now(), user_id: me, body, created_at: new Date().toISOString(), pending: true,
+      id: tempId, user_id: me, body, created_at: new Date().toISOString(), pending: true,
       reply_to_id: answered?.id ?? null,
-      ...(files ? { attachment_path: files.path, attachment_name: files.name, attachment_mime: files.mime, attachment_size: files.size } : {}),
+      ...(pending
+        ? {
+            attachment_path: pending.previewUrl,
+            attachment_name: pending.name,
+            attachment_mime: pending.mime,
+            attachment_size: pending.size,
+            uploading: { loaded: 0, total: pending.size },
+          }
+        : {}),
     };
     client.setQueryData<NetworkMessage[]>(messagesKey, old => [...(old ?? []), temp]);
-    const { error } = await db.from("network_group_messages").insert({
-      group_id: selected, user_id: me, body,
-      reply_to_id: answered?.id ?? null,
-      ...(files ? { attachment_path: files.path, attachment_name: files.name, attachment_mime: files.mime, attachment_size: files.size } : {}),
-    });
-    if (error) {
-      client.setQueryData<NetworkMessage[]>(messagesKey, old => (old ?? []).filter(item => item.id !== temp.id));
+    function fail(message: string) {
+      client.setQueryData<NetworkMessage[]>(messagesKey, old => (old ?? []).filter(item => item.id !== tempId));
       setDraft(body);
-      setAttachment(files);
+      setAttachment(pending);
       setReplyTo(answered);
-      window.alert(error.message);
-      return;
+      window.alert(message);
     }
-    void client.invalidateQueries({ queryKey: messagesKey });
-    void client.invalidateQueries({ queryKey: groupsKey });
+    try {
+      let uploaded: ChatAttachment | null = null;
+      if (pending) {
+        uploaded = await uploadChatAttachment(pending.file, { kind: "group", id: groupId }, progress => {
+          client.setQueryData<NetworkMessage[]>(messagesKey, old =>
+            (old ?? []).map(item => (item.id === tempId ? { ...item, uploading: progress } : item)),
+          );
+        });
+        client.setQueryData<NetworkMessage[]>(messagesKey, old =>
+          (old ?? []).map(item =>
+            item.id === tempId ? { ...item, uploading: null, attachment_path: uploaded!.path } : item,
+          ),
+        );
+      }
+      const { error } = await db.from("network_group_messages").insert({
+        group_id: groupId, user_id: me, body,
+        reply_to_id: answered?.id ?? null,
+        ...(uploaded ? { attachment_path: uploaded.path, attachment_name: uploaded.name, attachment_mime: uploaded.mime, attachment_size: uploaded.size } : {}),
+      });
+      if (error) {
+        fail(error.message);
+        return;
+      }
+      releasePendingAttachment(pending);
+      void client.invalidateQueries({ queryKey: messagesKey });
+      void client.invalidateQueries({ queryKey: groupsKey });
+    } catch (err) {
+      fail(err instanceof Error ? err.message : "Could not upload this file.");
+    } finally {
+      setSending(false);
+    }
   }
   function onKey(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(); }
@@ -511,9 +554,10 @@ export function GroupChatWorkspace({
                   scope={{ kind: "group", id: active.id }}
                   value={attachment}
                   onChange={setAttachment}
+                  disabled={sending}
                 />
                 <textarea ref={inputRef} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={onKey} rows={1} maxLength={3000} placeholder={replyTo ? `Reply to ${replyTo.user_id === me ? "your message" : "this message"}` : "Message"} aria-label="Group message" />
-                <button type="submit" disabled={!draft.trim() && !attachment} aria-label="Send message"><Send size={18} /></button>
+                <button type="submit" disabled={sending || (!draft.trim() && !attachment)} aria-label="Send message"><Send size={18} /></button>
               </form>
             </div>
           }

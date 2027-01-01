@@ -147,6 +147,21 @@
 .chat-attachment-video { display: block; margin: 5px 0 0; }
 .chat-attachment-video video { display: block; width: 100%; max-width: 320px; max-height: 320px; border-radius: 12px; background: #000; }
 .chat-attachment-video figcaption { margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .72rem; opacity: .85; }
+.chat-uploading { display: flex; max-width: 280px; flex-direction: column; gap: 6px; margin-top: 5px; }
+.chat-uploading-preview { display: block; width: 100%; max-width: 260px; max-height: 220px; border-radius: 12px; object-fit: cover; background: var(--muted); opacity: .85; }
+.chat-uploading-info { display: flex; align-items: center; gap: 10px; }
+.chat-uploading-text { display: flex; min-width: 0; flex-direction: column; }
+.chat-uploading-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; }
+.chat-uploading-text span { font-size: .72rem; opacity: .85; }
+.chat-upload-ring { position: relative; display: inline-grid; width: 36px; height: 36px; flex: none; place-items: center; }
+.chat-upload-ring svg { transform: rotate(-90deg); }
+.chat-upload-ring-track { fill: none; stroke: currentColor; stroke-width: 3; opacity: .22; }
+.chat-upload-ring-fill { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset .2s linear; }
+.chat-upload-ring-percent { position: absolute; font-size: 9px; font-weight: 700; line-height: 1; }
+.chat-upload-inline { display: inline-flex; align-items: center; gap: 6px; font-size: .76rem; color: var(--muted-foreground); }
+.chat-upload-inline .chat-upload-ring { width: 28px; height: 28px; }
+.chat-upload-inline .chat-upload-ring svg { width: 28px; height: 28px; }
+.chat-upload-inline .chat-upload-ring-percent { font-size: 8px; }
 
 .chat-closed { display: flex; align-items: center; gap: 10px; padding: 12px max(12px, calc((100% - 760px) / 2)); padding-bottom: max(12px, env(safe-area-inset-bottom)); background: var(--background); border-top: 1px solid var(--border); color: var(--muted-foreground); font-size: .82rem; }
 .chat-room .chat-composer textarea { field-sizing: content; }

@@ -13,7 +13,14 @@ import {
 } from "./chat-kit";
 import { unreadUntilReply } from "./chat-reads";
 import { AttachmentPicker } from "./chat-attachment";
-import { chatPreviewText, type ChatAttachment, type ChatAttachmentMeta } from "./chat-attachments";
+import {
+  chatPreviewText,
+  releasePendingAttachment,
+  uploadChatAttachment,
+  type ChatAttachment,
+  type ChatAttachmentMeta,
+  type PendingChatAttachment,
+} from "./chat-attachments";
 import {
   formatRecordDate,
   memberDisplayName,
@@ -235,7 +242,7 @@ export function ReportTicketWorkspace({
   const [activeId, setActiveId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState("");
-  const [attachment, setAttachment] = useState<ChatAttachment | null>(null);
+  const [attachment, setAttachment] = useState<PendingChatAttachment | null>(null);
   const [replyTo, setReplyTo] = useState<ReportTicketMessage | null>(null);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
@@ -284,60 +291,98 @@ export function ReportTicketWorkspace({
   async function send(event: FormEvent) {
     event.preventDefault();
     const body = draft.trim();
-    if (!active || !me || (!body && !attachment)) return;
+    if (!active || !me || sending || (!body && !attachment)) return;
     const role = staff ? "admin" : "member";
-    const file = attachment;
+    const pending = attachment;
     const answered = replyTo;
-    const fileMeta = file
-      ? {
-          attachment_path: file.path,
-          attachment_name: file.name,
-          attachment_mime: file.mime,
-          attachment_size: file.size,
-        }
-      : {};
+    const ticketId = active.id;
+    const tempId = "tmp-" + Date.now();
     setDraft("");
     setAttachment(null);
     setReplyTo(null);
     setError("");
     setSending(true);
+    // The chosen file shows in its bubble straight away and only uploads now.
     const temp: ReportTicketMessage = {
-      id: "tmp-" + Date.now(),
-      report_id: active.id,
+      id: tempId,
+      report_id: ticketId,
       author_id: me,
       author_role: role,
       body,
       created_at: new Date().toISOString(),
       reply_to_id: answered?.id ?? null,
-      ...fileMeta,
+      ...(pending
+        ? {
+            attachment_path: pending.previewUrl,
+            attachment_name: pending.name,
+            attachment_mime: pending.mime,
+            attachment_size: pending.size,
+            uploading: { loaded: 0, total: pending.size },
+          }
+        : {}),
       pending: true,
     };
     client.setQueryData<ReportTicketMessage[]>(messagesKey, (old) => [...(old ?? []), temp]);
-    const { error: failure } = await db.from("course_report_messages").insert({
-      report_id: active.id,
-      author_id: me,
-      author_role: role,
-      body,
-      reply_to_id: answered?.id ?? null,
-      ...fileMeta,
-    });
-    setSending(false);
-    if (failure) {
+    function fail(message: string) {
       client.setQueryData<ReportTicketMessage[]>(messagesKey, (old) =>
-        (old ?? []).filter((message) => message.id !== temp.id),
+        (old ?? []).filter((item) => item.id !== tempId),
       );
       setDraft(body);
-      setAttachment(file);
+      setAttachment(pending);
       setReplyTo(answered);
-      setError(
-        /course_report_messages|schema cache|does not exist/i.test(failure.message)
-          ? "Replies need the newest database migration applied."
-          : failure.message,
-      );
-      return;
+      setError(message);
     }
-    void client.invalidateQueries({ queryKey: messagesKey });
-    void client.invalidateQueries({ queryKey: ["report-ticket-previews"] });
+    try {
+      let uploaded: ChatAttachment | null = null;
+      if (pending) {
+        uploaded = await uploadChatAttachment(
+          pending.file,
+          { kind: "report", id: ticketId },
+          (progress) => {
+            client.setQueryData<ReportTicketMessage[]>(messagesKey, (old) =>
+              (old ?? []).map((item) =>
+                item.id === tempId ? { ...item, uploading: progress } : item,
+              ),
+            );
+          },
+        );
+        client.setQueryData<ReportTicketMessage[]>(messagesKey, (old) =>
+          (old ?? []).map((item) =>
+            item.id === tempId ? { ...item, uploading: null, attachment_path: uploaded!.path } : item,
+          ),
+        );
+      }
+      const { error: failure } = await db.from("course_report_messages").insert({
+        report_id: ticketId,
+        author_id: me,
+        author_role: role,
+        body,
+        reply_to_id: answered?.id ?? null,
+        ...(uploaded
+          ? {
+              attachment_path: uploaded.path,
+              attachment_name: uploaded.name,
+              attachment_mime: uploaded.mime,
+              attachment_size: uploaded.size,
+            }
+          : {}),
+      });
+      if (failure) {
+        fail(
+          /course_report_messages|schema cache|does not exist/i.test(failure.message)
+            ? "Replies need the newest database migration applied."
+            : failure.message,
+        );
+        return;
+      }
+      releasePendingAttachment(pending);
+      void client.invalidateQueries({ queryKey: messagesKey });
+      void client.invalidateQueries({ queryKey: ["report-ticket-previews"] });
+    } catch (err) {
+      fail(err instanceof Error ? err.message : "Could not upload this file.");
+    } finally {
+      setSending(false);
+    }
   }
 
   const term = search.trim().toLowerCase();

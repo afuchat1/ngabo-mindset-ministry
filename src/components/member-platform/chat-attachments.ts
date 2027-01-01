@@ -1,6 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { isHostedFileUrl, uploadFileToAfuCloud } from "@/lib/afucloud";
+import {
+  isHostedFileUrl,
+  uploadFileToAfuCloud,
+  type FileUploadProgressHandler,
+} from "@/lib/afucloud";
 import { parseLetterShareToken } from "@/lib/letter-shares";
 import { parseCourseShareToken } from "@/lib/course-shares";
 import { videoMessageLabel } from "@/lib/video-links";
@@ -23,7 +27,34 @@ export type ChatAttachmentMeta = {
   attachment_name?: string | null;
   attachment_mime?: string | null;
   attachment_size?: number | null;
+  /** Local-only: set on a bubble while its file is still uploading. */
+  uploading?: { loaded: number; total: number } | null;
 };
+
+/** A chosen file kept on the device until the message is sent. */
+export type PendingChatAttachment = {
+  file: File;
+  name: string;
+  mime: string;
+  size: number;
+  /** Object URL for a local picture/video preview; never uploaded. */
+  previewUrl: string | null;
+};
+
+export function createPendingAttachment(file: File): PendingChatAttachment {
+  const mime = file.type || "application/octet-stream";
+  const canPreview =
+    (mime.startsWith("image/") || mime.startsWith("video/")) &&
+    typeof URL.createObjectURL === "function";
+  const previewUrl = canPreview ? URL.createObjectURL(file) : null;
+  return { file, name: file.name.slice(0, 160), mime, size: file.size, previewUrl };
+}
+
+export function releasePendingAttachment(pending?: PendingChatAttachment | null) {
+  if (pending?.previewUrl && typeof URL.revokeObjectURL === "function") {
+    URL.revokeObjectURL(pending.previewUrl);
+  }
+}
 
 export type ChatAttachmentScope =
   | { kind: "group"; id: string }
@@ -60,12 +91,15 @@ export function formatAttachmentSize(bytes?: number | null) {
 export async function uploadChatAttachment(
   file: File,
   _scope?: ChatAttachmentScope,
+  onProgress?: FileUploadProgressHandler,
 ): Promise<ChatAttachment> {
   if (!file.size) throw new Error("That file is empty.");
 
   // Every attachment goes straight to AfuCloud and is referenced by the public
   // URL it returns.
-  const url = await uploadFileToAfuCloud(file);
+  const url = onProgress
+    ? await uploadFileToAfuCloud(file, onProgress)
+    : await uploadFileToAfuCloud(file);
   return {
     path: url,
     name: file.name.slice(0, 160),

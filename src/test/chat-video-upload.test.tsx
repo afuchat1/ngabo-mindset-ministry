@@ -27,11 +27,16 @@ import { AttachmentPicker } from "@/components/member-platform/chat-attachment";
 beforeEach(() => {
   api.upload.mockReset().mockResolvedValue({ error: null });
   api.uploadFile.mockReset().mockResolvedValue("https://cdn.afuchat.com/cloud/images/photo.jpg");
+  Object.defineProperty(URL, "createObjectURL", {
+    writable: true,
+    value: vi.fn(() => "blob:local-preview"),
+  });
+  Object.defineProperty(URL, "revokeObjectURL", { writable: true, value: vi.fn() });
 });
 
 afterEach(cleanup);
 
-it("uploads a member's video straight to AfuCloud", async () => {
+it("previews a chosen video locally without uploading it yet", async () => {
   const onChange = vi.fn();
   render(
     <AttachmentPicker scope={{ kind: "report", id: "r1" }} value={null} onChange={onChange} />,
@@ -45,36 +50,34 @@ it("uploads a member's video straight to AfuCloud", async () => {
   await waitFor(() =>
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({
-        path: "https://cdn.afuchat.com/cloud/images/photo.jpg",
+        file: video,
         mime: "video/mp4",
         name: "teaching.mp4",
+        previewUrl: "blob:local-preview",
       }),
     ),
   );
-  expect(api.uploadFile).toHaveBeenCalledWith(video);
+  expect(api.uploadFile).not.toHaveBeenCalled();
   expect(api.upload).not.toHaveBeenCalled();
 });
 
-it("shows the cloud error when a video cannot be uploaded", async () => {
-  api.uploadFile.mockRejectedValue(new Error("AfuCloud could not accept this file."));
+it("rejects an empty file before anything is attached", async () => {
   const onChange = vi.fn();
   render(
     <AttachmentPicker scope={{ kind: "report", id: "r1" }} value={null} onChange={onChange} />,
   );
 
-  const video = new File([new Uint8Array([1, 2, 3])], "teaching.mp4", { type: "video/mp4" });
+  const empty = new File([], "empty.mp4", { type: "video/mp4" });
   fireEvent.change(screen.getByLabelText("Attach a file", { selector: "input" }), {
-    target: { files: [video] },
+    target: { files: [empty] },
   });
 
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "AfuCloud could not accept this file.",
-  );
+  expect(await screen.findByRole("alert")).toHaveTextContent("That file is empty.");
   expect(onChange).not.toHaveBeenCalled();
-  expect(api.upload).not.toHaveBeenCalled();
+  expect(api.uploadFile).not.toHaveBeenCalled();
 });
 
-it("still attaches a picture to a report ticket", async () => {
+it("still previews a picture for a report ticket without uploading it", async () => {
   const onChange = vi.fn();
   render(
     <AttachmentPicker scope={{ kind: "report", id: "r1" }} value={null} onChange={onChange} />,
@@ -87,8 +90,8 @@ it("still attaches a picture to a report ticket", async () => {
 
   await waitFor(() =>
     expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({ path: "https://cdn.afuchat.com/cloud/images/photo.jpg" }),
+      expect.objectContaining({ file: photo, previewUrl: "blob:local-preview" }),
     ),
   );
-  expect(api.uploadFile).toHaveBeenCalledWith(photo);
+  expect(api.uploadFile).not.toHaveBeenCalled();
 });
