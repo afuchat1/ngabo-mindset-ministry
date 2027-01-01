@@ -481,7 +481,7 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
           <DialogHeader>
             <DialogTitle>{editing ? "Edit reminder" : "New reminder"}</DialogTitle>
             <DialogDescription>
-              Reminders appear in members’ inboxes and notify them when the date arrives.
+              Reminders appear in members’ and administrators’ inboxes and notify them when the date arrives.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={save} className="rem-form">
@@ -574,8 +574,8 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
                   {selectedMembers.length > 0 && (
                     <p className="rem-hint">
                       {selectedMembers.length === 1 && selectedMembers[0]
-                        ? `Only ${selectedMembers[0].first_name} ${selectedMembers[0].last_name} will receive this reminder.`
-                        : `${selectedMembers.length} members will each receive this reminder.`}
+                        ? `Only ${selectedMembers[0].first_name} ${selectedMembers[0].last_name} will receive this reminder, along with administrators.`
+                        : `${selectedMembers.length} members will each receive this reminder, along with administrators.`}
                     </p>
                   )}
                 </div>
@@ -583,7 +583,8 @@ export function AdminRemindersPage({ limited = false }: { limited?: boolean }) {
               {visibility === "public" && (
                 <p className="rem-note">
                   <BellRing />
-                  Every approved member receives this reminder in their inbox.
+                  Every approved member receives this reminder in their inbox, along with
+                  administrators.
                 </p>
               )}
             </fieldset>

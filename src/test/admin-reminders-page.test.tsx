@@ -128,7 +128,9 @@ it("opens a searchable member dropdown and selects a member", () => {
     "aria-selected",
     "true",
   );
-  expect(screen.getByText(/Only Amina Nakato will receive this reminder/)).toBeInTheDocument();
+  expect(
+    screen.getByText(/Only Amina Nakato will receive this reminder, along with administrators/),
+  ).toBeInTheDocument();
 });
 
 it("filters the member dropdown with the search bar", () => {
@@ -151,7 +153,9 @@ it("allows selecting multiple members", () => {
   fireEvent.click(screen.getByRole("option", { name: /Amina Nakato/ }));
   fireEvent.click(screen.getByRole("option", { name: /Brian Okello/ }));
   expect(screen.getByLabelText("Member")).toHaveTextContent("2 members selected");
-  expect(screen.getByText("2 members will each receive this reminder.")).toBeInTheDocument();
+  expect(
+    screen.getByText("2 members will each receive this reminder, along with administrators."),
+  ).toBeInTheDocument();
   expect(
     screen.getByText("2 members selected", { selector: ".rem-picker-foot span" }),
   ).toBeInTheDocument();
