@@ -620,7 +620,13 @@ export function ReportTicketWorkspace({
           ) : (
             (messages.data ?? []).map((message, index, list) => {
               const fromTeam = message.author_role === "admin";
-              const mine = staff ? fromTeam : !fromTeam;
+              // On the team side each administrator is their own sender: replies from
+              // another admin sit on the left, never alongside your own on the right.
+              const mine = staff
+                ? message.author_id
+                  ? message.author_id === me
+                  : fromTeam
+                : !fromTeam;
               const previous = list[index - 1];
               const newDay =
                 !previous ||

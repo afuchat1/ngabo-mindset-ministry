@@ -714,6 +714,7 @@ export type SupportTeamTicket = {
   member: { user_id: string; first_name: string; last_name: string; email: string };
   messages: Array<{
     id: string;
+    sender_id?: string | null;
     sender_role: string;
     body: string;
     created_at: string;
