@@ -26,6 +26,53 @@ export function isHttpsLink(value?: string | null) {
   return typeof value === "string" && /^https:\/\/\S+$/i.test(value.trim());
 }
 
+/** MMRadio UG stations a course audio lesson can stream. */
+export type RadioStationKey = "english" | "luganda";
+
+export const radioStations: Array<{
+  key: RadioStationKey;
+  label: string;
+  available: boolean;
+}> = [
+  { key: "english", label: "English", available: true },
+  { key: "luganda", label: "Luganda", available: false },
+];
+
+/** The proxy path the browser plays; the real station address stays on the server. */
+export function radioStreamSrc(station?: string | null) {
+  const found = radioStations.find((item) => item.key === station && item.available);
+  return found ? `/api/radio-stream?station=${found.key}` : null;
+}
+
+export function hasRadioStation(station?: string | null) {
+  return radioStreamSrc(station) !== null;
+}
+
+export type CourseAudioSource =
+  | { kind: "link"; src: string }
+  | { kind: "radio"; src: string; station: RadioStationKey; label: string };
+
+/** The audio lesson a course plays: a pasted HTTPS link or an MMRadio UG station. */
+export function courseAudioSource(course: {
+  audio_url?: string | null;
+  audio_station?: string | null;
+}): CourseAudioSource | null {
+  const station = radioStations.find(
+    (item) => item.key === course.audio_station && item.available,
+  );
+  if (station) {
+    return {
+      kind: "radio",
+      src: `/api/radio-stream?station=${station.key}`,
+      station: station.key,
+      label: `MMRadio UG · ${station.label}`,
+    };
+  }
+  return isHttpsLink(course.audio_url)
+    ? { kind: "link", src: (course.audio_url as string).trim() }
+    : null;
+}
+
 /**
  * The format a course is filed under, taken from the media it actually carries.
  * Notes, an audio lesson and a video lesson are independent: a course may have
@@ -34,9 +81,10 @@ export function isHttpsLink(value?: string | null) {
 export function courseFormatFromLinks(
   audioUrl?: string | null,
   videoUrl?: string | null,
+  audioStation?: string | null,
 ): CourseFormat {
   if (isHttpsLink(videoUrl)) return "video";
-  if (isHttpsLink(audioUrl)) return "audio";
+  if (isHttpsLink(audioUrl) || hasRadioStation(audioStation)) return "audio";
   return "text";
 }
 
@@ -44,9 +92,10 @@ export function courseFormatFromLinks(
 export function courseFormatLabelFor(course: {
   content_format?: string | null;
   audio_url?: string | null;
+  audio_station?: string | null;
   video_url?: string | null;
 }) {
-  const audio = isHttpsLink(course.audio_url);
+  const audio = isHttpsLink(course.audio_url) || hasRadioStation(course.audio_station);
   const video = isHttpsLink(course.video_url);
   if (audio && video) return "Audio & video";
   if (video) return "Video";

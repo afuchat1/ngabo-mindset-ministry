@@ -36,6 +36,17 @@ const courseLink = z
   .optional()
   .transform((value) => (value ? value : null));
 
+// An audio lesson can stream from MMRadio UG instead of a pasted link. The
+// station name is stored; its stream address stays on the server. Luganda is
+// listed but cannot be used until it is marked available.
+const courseAudioStation = z
+  .union([z.literal('english'), z.literal('luganda'), z.literal(''), z.null()])
+  .optional()
+  .transform((value) => (value === 'english' || value === 'luganda' ? value : null))
+  .refine((value) => value !== 'luganda', {
+    message: 'The Luganda stream is coming soon.',
+  });
+
 export const courseSchema = z.object({
   id: z.string().uuid().optional(),
   title: z.string().trim().min(1).max(160),
@@ -46,6 +57,7 @@ export const courseSchema = z.object({
   banner_url: courseLink,
   content_format: z.enum(['text', 'audio', 'video']).default('text'),
   audio_url: courseLink,
+  audio_station: courseAudioStation,
   video_url: courseLink,
   body_html: z.string().trim().max(40000).optional().default(''),
 });

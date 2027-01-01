@@ -29,6 +29,7 @@ const base = {
   banner_url: null,
   content_format: "text",
   audio_url: null,
+  audio_station: null,
   video_url: null,
   body_html: "<p>Lesson body</p>",
   price: 0,

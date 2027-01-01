@@ -297,6 +297,36 @@ describe("Admin course catalogue", () => {
     expect(payload.content_format).toBe("video");
   });
 
+  it("streams an MMRadio UG station without storing or showing its address", async () => {
+    fixture.admin = adminData();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AdminLearningSection fixedSection="courses" />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /edit foundations/i }));
+    fireEvent.change(screen.getByLabelText("Audio lesson (optional)"), {
+      target: { value: "mmradio" },
+    });
+
+    const station = screen.getByLabelText("Station") as HTMLSelectElement;
+    expect(station.value).toBe("english");
+    expect(screen.getByRole("option", { name: "Luganda (coming soon)" })).toBeDisabled();
+    expect(document.querySelector("audio")?.getAttribute("src")).toBe(
+      "/api/radio-stream?station=english",
+    );
+    expect(document.body.innerHTML).not.toContain("mmradioug.org");
+
+    fireEvent.click(screen.getByRole("button", { name: /save & preview/i }));
+
+    await screen.findByText("Preview and share");
+    const payload = fixture.saveCourse.mock.calls[0]?.[0] as CourseInput;
+    expect(payload.audio_station).toBe("english");
+    expect(payload.audio_url).toBeNull();
+    expect(payload.content_format).toBe("audio");
+  });
+
   it("saves an audio-only course without asking for a video", async () => {
     fixture.admin = adminData();
     render(
@@ -344,6 +374,25 @@ describe("Course preview", () => {
     expect(document.querySelector("video")).toBeTruthy();
     expect(screen.getByText("Read this first.")).toBeInTheDocument();
     expect(screen.getByText("Audio & video")).toBeInTheDocument();
+  });
+
+  it("plays an MMRadio UG lesson through the private stream path", () => {
+    render(
+      <CoursePreview
+        course={{
+          ...base,
+          audio_url: null,
+          audio_station: "english",
+          body_html: "<p>Listen in.</p>",
+        }}
+      />,
+    );
+
+    const player = document.querySelector("audio");
+    expect(player?.getAttribute("src")).toBe("/api/radio-stream?station=english");
+    expect(screen.getByText("MMRadio UG · English")).toBeInTheDocument();
+    expect(screen.getByText("Audio")).toBeInTheDocument();
+    expect(document.body.innerHTML).not.toContain("mmradioug.org");
   });
 
   it("shows written notes alone when a course has no media", () => {
