@@ -3,6 +3,9 @@
   "name": "ngabo-mindset-ministry",
   "main": "src/server.ts",
   "compatibility_date": "2026-11-24",
+  // Server functions read Worker secrets (AfuCloud uploads, Resend email) from
+  // process.env, which needs Node.js compatibility enabled explicitly.
+  "compatibility_flags": ["nodejs_compat"],
   "observability": {
     "enabled": true
   },

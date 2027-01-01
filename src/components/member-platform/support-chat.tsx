@@ -16,7 +16,7 @@ import { ChatAvatar, ChatDay, ChatRoomShell, MessageBubble, ReplyBar, chatTime, 
 import { AttachmentPicker } from "./chat-attachment";
 import { chatPreviewText, type ChatAttachment, type ChatAttachmentMeta } from "./chat-attachments";
 import { latestMemberMessageId, markAdminInboxRead } from "./inbox-reads";
-import { isTeamRole, supportTicketUnread } from "./chat-reads";
+import { isTeamRole, loadChatReads, markChatRead, onChatReadsChange, supportTicketReadKey, supportTicketUnread } from "./chat-reads";
 import { supabase } from "@/integrations/supabase/client";
 import "./workspace.css";
 
@@ -126,6 +126,12 @@ export function SupportChatWorkspace({
   const [closingMessage, setClosingMessage] = useState("This conversation is closed. If you still need help, open a new request and our team will pick it up.");
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const [reads, setReads] = useState(() => loadChatReads());
+
+  useEffect(() => {
+    setReads(loadChatReads());
+    return onChatReadsChange(() => setReads(loadChatReads()));
+  }, []);
 
   const active = tickets.find(ticket => ticket.id === activeId) ?? null;
 
@@ -140,14 +146,29 @@ export function SupportChatWorkspace({
     if (active) endRef.current?.scrollIntoView({ block: "end" });
   }, [active?.id, active?.messages.length, active?.status]);
 
+  // Opening a conversation clears its unread count and indicator.
+  function markTicketRead(ticket: SupportChatTicket) {
+    const latest = ticket.messages.at(-1);
+    if (latest) markChatRead(supportTicketReadKey(viewer, ticket.id), latest.created_at);
+  }
+
   function openTicket(ticket: SupportChatTicket) {
     setActiveId(ticket.id);
     setDraft("");
     setAttachment(null);
     setReplyTo(null);
     setError("");
+    markTicketRead(ticket);
     onOpenTicket?.(ticket);
   }
+
+  // While a conversation is open, new replies mark themselves read.
+  const activeLatestAt = active?.messages.at(-1)?.created_at;
+  useEffect(() => {
+    if (activeId && activeLatestAt) {
+      markChatRead(supportTicketReadKey(viewer, activeId), activeLatestAt);
+    }
+  }, [activeId, activeLatestAt, viewer]);
 
   function startReply(message: SupportChatMessage) {
     setReplyTo(message);
@@ -222,8 +243,13 @@ export function SupportChatWorkspace({
             <ul className="chat-list">
               {filtered.map(ticket => {
                 const last = ticket.messages.at(-1);
-                // Unread messages stay counted until this viewer replies.
-                const unread = supportTicketUnread(ticket, staff ? "staff" : "member");
+                // Open tickets count replies until this viewer replies or opens
+                // the chat; closed tickets never count as unread.
+                const unread = supportTicketUnread(
+                  ticket,
+                  viewer,
+                  reads[supportTicketReadKey(viewer, ticket.id)],
+                );
                 return (
                   <li key={ticket.id}>
                     <button type="button" className={`chat-row w-full text-left ${unread ? "is-unread" : ""}`} onClick={() => openTicket(ticket)}>

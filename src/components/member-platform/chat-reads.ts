@@ -71,14 +71,31 @@ export function isTeamRole(role: string) {
 }
 
 type SupportTicketLike = {
+  status?: string | null;
   messages: Array<{ sender_role: string; created_at: string }>;
 };
 
-// Support tickets use the same reply-gated rule: a member sees unread replies
-// from the team until they answer, and the team sees unread member messages
-// until they answer.
-export function supportTicketUnread(ticket: SupportTicketLike, viewer: "member" | "staff") {
-  return viewer === "staff"
-    ? unreadUntilReply(ticket.messages, (message) => isTeamRole(message.sender_role))
-    : unreadUntilReply(ticket.messages, (message) => !isTeamRole(message.sender_role));
+export function supportTicketReadKey(viewer: "member" | "staff", ticketId: string) {
+  return `support-${viewer}-${ticketId}`;
+}
+
+// Support tickets: a closed (resolved) ticket never counts as unread — its row
+// only shows the last message. An open ticket counts replies from the other
+// side until the viewer answers or opens the conversation.
+export function supportTicketUnread(
+  ticket: SupportTicketLike,
+  viewer: "member" | "staff",
+  readAt?: string | undefined,
+) {
+  if (ticket.status === "resolved") return 0;
+  const mine = viewer === "staff"
+    ? (message: { sender_role: string }) => isTeamRole(message.sender_role)
+    : (message: { sender_role: string }) => !isTeamRole(message.sender_role);
+  let floor = readAt ? Date.parse(readAt) || 0 : 0;
+  for (const message of ticket.messages) {
+    if (mine(message)) floor = Math.max(floor, Date.parse(message.created_at) || 0);
+  }
+  return ticket.messages.filter(
+    (message) => !mine(message) && (Date.parse(message.created_at) || 0) > floor,
+  ).length;
 }

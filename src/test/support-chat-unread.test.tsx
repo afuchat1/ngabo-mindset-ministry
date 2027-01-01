@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-query", () => ({
   useQuery: () => ({ data: { unread_count: 0, unread_ticket_ids: [], items: [] } }),
@@ -52,13 +52,15 @@ const baseTicket: SupportChatTicket = {
   ],
 };
 
+beforeEach(() => window.localStorage.clear());
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
 
-describe("support chat unread until reply", () => {
-  it("keeps team replies counted until the member replies", async () => {
+describe("support chat unread behavior", () => {
+  it("clears unread when the chat is opened and counts new replies again", async () => {
     const { rerender } = render(
       <SupportChatWorkspace viewer="member" tickets={[baseTicket]} onSend={async () => undefined} />,
     );
@@ -66,40 +68,22 @@ describe("support chat unread until reply", () => {
     const row = () => screen.getByRole("button", { name: /Certificate question/ });
     expect(within(row()).getByLabelText("1 unread message")).toBeInTheDocument();
 
-    // Opening the conversation does not clear the unread count.
+    // Opening the conversation clears the unread indicator.
     fireEvent.click(row());
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     await act(async () => {
       await Promise.resolve();
     });
     fireEvent.click(screen.getByLabelText("Back to conversations"));
-    expect(within(row()).getByLabelText("1 unread message")).toBeInTheDocument();
+    expect(within(row()).queryByLabelText(/unread message/)).toBeNull();
 
-    // Once the member answers, the count clears.
-    const answered: SupportChatTicket = {
+    // A new team reply after the chat was opened counts again.
+    const followUp: SupportChatTicket = {
       ...baseTicket,
       messages: [
         ...baseTicket.messages,
         {
           id: "msg-3",
-          sender_role: "member",
-          body: "Found it, thank you.",
-          created_at: "2026-12-20T09:10:00.000Z",
-        },
-      ],
-    };
-    rerender(
-      <SupportChatWorkspace viewer="member" tickets={[answered]} onSend={async () => undefined} />,
-    );
-    expect(within(row()).queryByLabelText(/unread message/)).toBeNull();
-
-    // A new team reply after the member's answer counts again.
-    const followUp: SupportChatTicket = {
-      ...answered,
-      messages: [
-        ...answered.messages,
-        {
-          id: "msg-4",
           sender_role: "support",
           body: "You are welcome.",
           created_at: "2026-12-20T09:15:00.000Z",
@@ -110,5 +94,16 @@ describe("support chat unread until reply", () => {
       <SupportChatWorkspace viewer="member" tickets={[followUp]} onSend={async () => undefined} />,
     );
     expect(within(row()).getByLabelText("1 unread message")).toBeInTheDocument();
+  });
+
+  it("never shows an unread count for a closed ticket", () => {
+    const closed: SupportChatTicket = { ...baseTicket, status: "resolved" };
+    render(
+      <SupportChatWorkspace viewer="member" tickets={[closed]} onSend={async () => undefined} />,
+    );
+    const row = screen.getByRole("button", { name: /Certificate question/ });
+    expect(within(row).queryByLabelText(/unread message/)).toBeNull();
+    // The closed ticket still previews its last message.
+    expect(within(row).getByText(/NGABO team: Open your member dashboard\./)).toBeInTheDocument();
   });
 });

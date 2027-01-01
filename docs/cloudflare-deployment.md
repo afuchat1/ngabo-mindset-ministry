@@ -29,6 +29,11 @@ returns. The API key is read only on the server, so add both values as Worker se
 Without them uploads report that file uploads are not configured yet; nothing else in
 the app depends on them.
 
+The live custom domain `ngabomma.org` is served by the `afu-ngabo-mindset-ministry-*`
+Worker, while `wrangler deploy` from this repository publishes
+`ngabo-mindset-ministry`. Worker secrets are per Worker, so set the AfuCloud and Resend
+values on the Worker that serves the live domain as well.
+
 ## Edge protection
 
 The `ngabomma.org` zone has Cloudflare Bot Fight Mode and JavaScript detections enabled, security level High, HTTPS redirection enabled, crawler protection enabled, content-bot blocking enabled, and AI-training use disallowed. Cloudflare DDoS protection remains active at the zone edge.

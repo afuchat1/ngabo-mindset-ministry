@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { useMemberDashboard, useMemberSupportTickets } from "./use-platform";
 import { prefetchMemberRoute } from "./prefetch";
 import { SupportFab } from "./support-fab";
-import { isTeamRole, supportTicketUnread } from "./chat-reads";
+import { isTeamRole, loadChatReads, onChatReadsChange, supportTicketReadKey, supportTicketUnread } from "./chat-reads";
 import {
   useGroupUnreadItems,
   useMemberReportUnreadItems,
@@ -72,10 +72,15 @@ export function MemberWorkspace({ active, title, description, pendingAccess = fa
   const avatarMenuRef = useRef<HTMLDivElement>(null);
   const inboxTriggerRef = useRef<HTMLButtonElement>(null);
   const [inboxTop, setInboxTop] = useState(80);
+  const [chatReads, setChatReads] = useState(() => loadChatReads());
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const profileQuery = useMemberDashboard();
   const supportQuery = useMemberSupportTickets();
+  useEffect(() => {
+    setChatReads(loadChatReads());
+    return onChatReadsChange(() => setChatReads(loadChatReads()));
+  }, []);
   const notificationsQuery = useQuery({
     queryKey: ["member-notifications"],
     queryFn: async () => {
@@ -90,9 +95,10 @@ export function MemberWorkspace({ active, title, description, pendingAccess = fa
   const groupUnread = useGroupUnreadItems();
   const reportUnread = useMemberReportUnreadItems();
   const recordUnread = useRecordUnreadItems();
-  // Support replies stay counted until the member answers the ticket.
+  // Support replies stay counted until the member answers or opens the ticket;
+  // closed tickets never count as unread.
   const supportUnreadItems = (supportQuery.data ?? []).flatMap(ticket => {
-    const unread = supportTicketUnread(ticket, "member");
+    const unread = supportTicketUnread(ticket, "member", chatReads[supportTicketReadKey("member", ticket.id)]);
     if (!unread) return [];
     const latest = [...(ticket.messages ?? [])].reverse().find(message => isTeamRole(message.sender_role));
     return [{
