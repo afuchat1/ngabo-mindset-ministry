@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FileText, Loader2, Paperclip, X } from "lucide-react";
+import { Download, FileText, Loader2, Paperclip, X } from "lucide-react";
 import {
   CHAT_ATTACHMENT_ACCEPT,
   createPendingAttachment,
@@ -84,10 +84,78 @@ function UploadingAttachment({ attachment }: { attachment: ChatAttachmentMeta })
   );
 }
 
+function isPdfAttachment(meta: { mime?: string | null; name?: string | null }) {
+  return meta.mime === "application/pdf" || /\.pdf$/i.test(meta.name ?? "");
+}
+
+/** Large preview shown inside the app instead of opening a new tab. */
+function AttachmentPreview({
+  label,
+  url,
+  meta,
+  onClose,
+}: {
+  label: string;
+  url: string | null;
+  meta: { mime?: string | null; name?: string | null };
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      // The chat room also closes on Escape; only the preview should close here.
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
+    }
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [onClose]);
+
+  const image = isImageAttachment(meta);
+  const pdf = isPdfAttachment(meta);
+
+  return (
+    <div
+      className="chat-preview-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Preview ${label}`}
+      onClick={onClose}
+    >
+      <div className="chat-preview-panel" onClick={(event) => event.stopPropagation()}>
+        <header className="chat-preview-head">
+          <strong>{label}</strong>
+          <button type="button" onClick={onClose} aria-label="Close preview">
+            <X size={18} />
+          </button>
+        </header>
+        {url && image ? (
+          <img className="chat-preview-full-image" src={url} alt={label} />
+        ) : url && pdf ? (
+          <iframe className="chat-preview-frame" src={url} title={label} />
+        ) : (
+          <div className="chat-preview-fallback">
+            <FileText size={28} />
+            <span>{label}</span>
+            {url && (
+              <a className="chat-preview-download" href={url} download={label}>
+                <Download size={15} />
+                Download
+              </a>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /** Renders the file carried by a chat message: images inline, other files as a download chip. */
 export function MessageAttachment({ attachment }: { attachment: ChatAttachmentMeta }) {
   const path = attachment.attachment_path;
   const { data: url, isError } = useChatAttachmentUrl(path);
+  const [previewOpen, setPreviewOpen] = useState(false);
   if (attachment.uploading) return <UploadingAttachment attachment={attachment} />;
   if (!path) return null;
   const label = attachment.attachment_name ?? "Attachment";
@@ -98,21 +166,25 @@ export function MessageAttachment({ attachment }: { attachment: ChatAttachmentMe
 
   if (isImageAttachment(meta)) {
     return (
-      <a
-        className="chat-attachment-image"
-        href={url ?? undefined}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`Open image ${label}`}
-      >
-        {url ? (
-          <img src={url} alt={label} loading="lazy" />
-        ) : (
-          <span className="chat-attachment-loading">
-            {isError ? <FileText size={16} /> : <Loader2 size={16} className="animate-spin" />}
-          </span>
+      <>
+        <button
+          type="button"
+          className="chat-attachment-image"
+          onClick={() => setPreviewOpen(true)}
+          aria-label={`Preview image ${label}`}
+        >
+          {url ? (
+            <img src={url} alt={label} loading="lazy" />
+          ) : (
+            <span className="chat-attachment-loading">
+              {isError ? <FileText size={16} /> : <Loader2 size={16} className="animate-spin" />}
+            </span>
+          )}
+        </button>
+        {previewOpen && (
+          <AttachmentPreview label={label} url={url ?? null} meta={meta} onClose={() => setPreviewOpen(false)} />
         )}
-      </a>
+      </>
     );
   }
 
@@ -132,21 +204,25 @@ export function MessageAttachment({ attachment }: { attachment: ChatAttachmentMe
   }
 
   return (
-    <a
-      className="chat-attachment-file"
-      href={url ?? undefined}
-      target="_blank"
-      rel="noopener noreferrer"
-      download={label}
-    >
-      <FileText size={18} />
-      <span className="chat-attachment-file-text">
-        <strong>{label}</strong>
-        <span>
-          {isError ? "Could not open this file" : formatAttachmentSize(attachment.attachment_size)}
+    <>
+      <button
+        type="button"
+        className="chat-attachment-file"
+        onClick={() => setPreviewOpen(true)}
+        aria-label={`Preview file ${label}`}
+      >
+        <FileText size={18} />
+        <span className="chat-attachment-file-text">
+          <strong>{label}</strong>
+          <span>
+            {isError ? "Could not open this file" : formatAttachmentSize(attachment.attachment_size)}
+          </span>
         </span>
-      </span>
-    </a>
+      </button>
+      {previewOpen && (
+        <AttachmentPreview label={label} url={url ?? null} meta={meta} onClose={() => setPreviewOpen(false)} />
+      )}
+    </>
   );
 }
 

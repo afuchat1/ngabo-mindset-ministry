@@ -309,7 +309,7 @@
 .chat-back:hover { background: var(--muted); }
 .chat-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 6px; padding: 16px max(14px, calc((100% - 760px) / 2)); }
 .chat-day { align-self: center; margin: 10px 0 4px; padding: 3px 12px; border-radius: 999px; background: var(--background); color: var(--muted-foreground); font-size: 13px; }
-.chat-bubble { max-width: min(78%, 520px); padding: 8px 12px 6px; border-radius: 18px; font-size: 15px; line-height: 1.4; box-shadow: 0 1px 1px color-mix(in oklab, var(--foreground) 8%, transparent); }
+.chat-bubble { max-width: min(88%, 680px); padding: 8px 12px 6px; border-radius: 18px; font-size: 15px; line-height: 1.4; box-shadow: 0 1px 1px color-mix(in oklab, var(--foreground) 8%, transparent); }
 .chat-bubble.is-mine { align-self: flex-end; background: var(--primary); color: var(--primary-foreground); border-bottom-right-radius: 6px; }
 .chat-bubble.is-theirs { align-self: flex-start; background: var(--background); color: var(--foreground); border-bottom-left-radius: 6px; }
 .chat-bubble.is-grouped { margin-top: -3px; }

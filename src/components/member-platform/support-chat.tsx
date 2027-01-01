@@ -30,6 +30,7 @@ import "./workspace.css";
 
 export type SupportChatMessage = {
   id: string;
+  sender_id?: string | null;
   sender_role: string;
   body: string;
   created_at: string;
@@ -124,6 +125,7 @@ export function SupportChatWorkspace({
   newRequestLabel?: string | undefined;
 }) {
   const staff = viewer === "staff";
+  const [me, setMe] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [attachment, setAttachment] = useState<PendingChatAttachment | null>(null);
@@ -148,6 +150,10 @@ export function SupportChatWorkspace({
   useEffect(() => {
     setReads(loadChatReads());
     return onChatReadsChange(() => setReads(loadChatReads()));
+  }, []);
+
+  useEffect(() => {
+    void supabase.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null));
   }, []);
 
   const active = tickets.find(ticket => ticket.id === activeId) ?? null;
@@ -363,7 +369,13 @@ export function SupportChatWorkspace({
           {!active.messages.length ? <p className="m-auto text-sm text-muted-foreground">This conversation has no messages yet.</p>
             : active.messages.map((message, index) => {
               const teamMessage = isTeamMessage(message.sender_role);
-              const mine = staff ? teamMessage : !teamMessage;
+              // On the team side each teammate is their own sender: messages from
+              // another admin sit on the left, never alongside your own on the right.
+              const mine = staff
+                ? message.sender_id
+                  ? message.sender_id === me
+                  : teamMessage
+                : !teamMessage;
               const previous = active.messages[index - 1];
               const newDay = !previous || new Date(previous.created_at).toDateString() !== new Date(message.created_at).toDateString();
               return (
