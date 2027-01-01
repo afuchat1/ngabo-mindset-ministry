@@ -4,19 +4,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { HumanVerification } from '@/components/human-verification';
-import { useHumanVerification } from '@/lib/use-human-verification';
 
 export function ForgotPasswordForm({ initialEmail = '', onBack }: { initialEmail?: string; onBack: () => void }) {
   const [email, setEmail] = useState(initialEmail);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const {
-    onToken: handleHumanToken,
-    resetSignal: humanResetSignal,
-    requireVerification: requireHumanVerification,
-  } = useHumanVerification();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -29,7 +22,6 @@ export function ForgotPasswordForm({ initialEmail = '', onBack }: { initialEmail
     setError('');
     setMessage('');
     try {
-      await requireHumanVerification();
       const result = await supabase.auth.resetPasswordForEmail(address, {
         redirectTo: `${window.location.origin}/reset-password`,
       });
@@ -69,7 +61,6 @@ export function ForgotPasswordForm({ initialEmail = '', onBack }: { initialEmail
             required
           />
         </div>
-        <HumanVerification onToken={handleHumanToken} resetSignal={humanResetSignal} />
         {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
         {message && (
           <p role="status" className="flex gap-2 rounded-lg bg-primary/10 p-3 text-sm text-foreground">

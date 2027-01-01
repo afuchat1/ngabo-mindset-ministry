@@ -16,25 +16,12 @@ Branch and pull-request builds deploy with `wrangler preview`, which refuses to 
 
 The application uses Supabase directly. Supabase project configuration remains in the generated client module; no Vercel runtime is required.
 
-## Human verification
-
-The sign-in and registration form uses Cloudflare Turnstile in managed mode. The browser receives only the public site key. Every submitted token is validated by the Worker against Cloudflare Siteverify, and the hostname is restricted to `ngabomma.org` and `www.ngabomma.org`.
-
-Before enabling the custom domains, add this Worker secret:
-
-- Name: `TURNSTILE_SECRET_KEY`
-- Value: the secret key for the NGABO Human Verification Turnstile widget
-
-In Cloudflare Dashboard, open **Workers & Pages → ngabo-mindset-ministry → Settings → Variables and Secrets**, add it as a **Secret**, and redeploy. Never put the secret in source control or a `vars` block.
-
-A Turnstile token can only be checked once, so `POST /api/verify-human` sets a short-lived (30 minute) signed, HttpOnly cookie after the first successful check. Later sign-in, registration, resend and password-reset attempts from the same browser are accepted on that cookie without re-running the widget; the widget is only reset when a token is rejected or the session expires.
-
 ## File uploads (AfuCloud)
 
 Every upload (chat pictures, videos, documents, course banners and letter images)
 goes straight to AfuCloud (cloud.afuchat.com) and is referenced by the public URL it
 returns. The API key is read only on the server, so add both values as Worker secrets
-(same place as the Turnstile secret) and redeploy:
+(same place as the other Worker secrets) and redeploy:
 
 - `AFUCLOUD_API_KEY` — AfuCloud API key
 - `AFUCLOUD_PROJECT_ID` — AfuCloud project that stores the files

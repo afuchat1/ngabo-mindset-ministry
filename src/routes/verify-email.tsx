@@ -3,9 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, CheckCircle2, MailCheck, RefreshCw } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
-import { HumanVerification } from '@/components/human-verification';
 import { AuthBrandHeader } from '@/components/auth-brand-header';
-import { useHumanVerification } from '@/lib/use-human-verification';
 
 const RESEND_COOLDOWN_MS = 60_000;
 
@@ -30,11 +28,6 @@ function VerifyEmailPage() {
   const [message, setMessage] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
-  const {
-    onToken: handleHumanToken,
-    resetSignal,
-    requireVerification: verifyHuman,
-  } = useHumanVerification();
 
   const refreshCountdown = useCallback(() => {
     let until = 0;
@@ -63,7 +56,6 @@ function VerifyEmailPage() {
     setMessage('');
     setNotice('');
     try {
-      await verifyHuman();
       const result = await supabase.auth.resend({
         type: 'signup',
         email: email.trim(),
@@ -123,7 +115,6 @@ function VerifyEmailPage() {
               </div>
             ) : (
               <>
-                <HumanVerification onToken={handleHumanToken} resetSignal={resetSignal} />
                 <Button type="button" onClick={resendVerification} disabled={busy || !email.trim()} className="w-full">
                   <RefreshCw className={busy ? 'animate-spin' : ''} />
                   {busy ? 'Requesting email…' : 'Resend verification email'}
