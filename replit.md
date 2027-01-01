@@ -17,12 +17,6 @@ and the official brand guidance in `README.md`.
 
 - The app retains the repository's existing Supabase project and public
   publishable configuration. No database was migrated or replaced.
-- Sign-in and registration use Cloudflare Turnstile. The imported server expects
-  `TURNSTILE_SECRET_KEY` through a Cloudflare Worker environment and accepts only
-  `ngabomma.org` and `www.ngabomma.org` as verification hostnames.
-  Replit sign-in needs an explicit environment adapter and an approved preview
-  hostname configuration, plus the matching secret through Replit Secrets.
-  Do not disable verification or use invented credentials.
 - The email signup redirect in `src/routes/auth.tsx` points at the original
   production domain. Preview auth also requires an appropriate Supabase
   redirect allowlist and a deliberate callback configuration.

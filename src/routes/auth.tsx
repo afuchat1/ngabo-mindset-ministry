@@ -1,6 +1,5 @@
 import { createFileRoute, useNavigate, Link } from '@tanstack/react-router';
 import { useEffect, useState, type FormEvent } from 'react';
-import { HumanVerification } from '@/components/human-verification';
 import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, LogIn, UserPlus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { AuthBrandHeader } from '@/components/auth-brand-header';
@@ -9,7 +8,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SearchableSelect } from '@/components/searchable-select';
 import { genderOptions, memberProfileSchema, signupSchema } from '@/lib/member-platform';
-import { useHumanVerification } from '@/lib/use-human-verification';
 import { clearAccessCache, getAccess } from '@/lib/access';
 import { DeveloperCredit } from '@/components/developer-credit';
 import { ForgotPasswordForm } from '@/components/forgot-password-form';
@@ -54,11 +52,6 @@ function AuthPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [canResend, setCanResend] = useState(false);
-  const {
-    onToken: handleHumanToken,
-    resetSignal: humanResetSignal,
-    requireVerification: requireHumanVerification,
-  } = useHumanVerification();
 
   useEffect(() => {
     let active = true;
@@ -115,7 +108,6 @@ function AuthPage() {
           password,
         });
         if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Check your details and try again.');
-        await requireHumanVerification();
         const origin = window.location.origin;
         const result = await supabase.auth.signUp({
           email: parsed.data.email,
@@ -146,7 +138,6 @@ function AuthPage() {
         return;
       }
 
-      await requireHumanVerification();
       const result = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (result.error || !result.data.user) {
         const text = result.error?.message.toLowerCase() ?? '';
@@ -182,7 +173,6 @@ function AuthPage() {
     setError('');
     setMessage('');
     try {
-      await requireHumanVerification();
       const result = await supabase.auth.resend({
         type: 'signup',
         email: email.trim(),
@@ -424,7 +414,6 @@ function AuthPage() {
                   )}
                 </>
               )}
-              {(!signup || signupStep === 2) && <HumanVerification onToken={handleHumanToken} resetSignal={humanResetSignal} />}
               {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
               {message && <p role="status" className="flex gap-2 rounded-lg bg-primary/10 p-3 text-sm text-foreground"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />{message}</p>}
               {canResend && <Button type="button" variant="outline" className="w-full" disabled={busy || !email.trim()} onClick={resendVerification}>Resend verification email</Button>}
